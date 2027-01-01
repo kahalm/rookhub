@@ -1,5 +1,7 @@
 import { EndlessRun } from './kids-endless';
 import { Injectable, computed, signal } from '@angular/core';
+import { localStore, writeJson } from '@rh/core/local-json-store';
+import { onOtherTabWrite } from './kids-other-tab';
 
 /** Stand einer Stufe. */
 export interface LevelProgress {
@@ -51,6 +53,22 @@ export function starsFor(mistakes: number): number {
   return 1;
 }
 
+const asStored = (raw: Partial<StoredProgress>): StoredProgress =>
+  ({ levels: raw.levels ?? {}, courses: raw.courses ?? {}, owner: raw.owner ?? null });
+
+function toDto(s: StoredProgress): KidsProgressDto {
+  return {
+    levels: Object.entries(s.levels).map(([level, l]) => ({
+      level: Number(level), stars: l.stars, runIndex: l.runIndex, runMistakes: l.runMistakes, runAt: l.runAt ?? 0,
+    })),
+    courses: Object.entries(s.courses).map(([bookId, c]) => ({
+      bookId: Number(bookId),
+      resetAt: c.resetAt ?? 0,
+      solved: c.solved.map(id => ({ id, at: Math.max(1, c.solvedAt?.[id] ?? 1) })),
+    })),
+  };
+}
+
 /**
  * Zwei Staende zusammenfuehren — Sterne nach Hoehe, der laufende Durchgang der juengere (Gleichstand:
  * der erste), Kurs-Linien vereinigt, aber nur nach dem juengsten „Von vorn".
@@ -95,6 +113,22 @@ export function mergeProgress(a: KidsProgressDto, b: KidsProgressDto): KidsProgr
 }
 
 /**
+ * `more` zu `own` dazunehmen, ohne dass `own` etwas verliert — beliebig oft mit demselben Ergebnis. Wie
+ * {@link mergeProgress}, aber: ein „Von vorn" aus `more` wirft hier keine Linien weg, und ein laufender Durchgang faellt
+ * nicht auf eine fruehere Aufgabe zurueck.
+ */
+export function addProgress(own: KidsProgressDto, more: KidsProgressDto): KidsProgressDto {
+  const levels = new Map(own.levels.map(l => [l.level, l]));
+  return mergeProgress(own, {
+    levels: more.levels.map(l => {
+      const o = levels.get(l.level);
+      return o && l.runIndex < o.runIndex ? { ...o, stars: l.stars } : l;
+    }),
+    courses: more.courses.map(c => ({ ...c, resetAt: 0 })),
+  });
+}
+
+/**
  * Der Fortschritt der Kinderseite im Browser (localStorage). Ohne Konto ist das alles; angemeldet
  * gleicht `KidsProgressSync` ihn mit dem Konto ab (`toDto` hinauf, `adopt` herunter). Faellt der
  * Speicher aus (privates Fenster, gesperrt), laeuft alles im Arbeitsspeicher weiter.
@@ -106,6 +140,14 @@ export class KidsProgressStore {
 
   /** Zaehlt jede Aenderung durch das Kind (nicht die Uebernahme aus dem Konto) — Ausloeser fuer den Abgleich. */
   readonly revision = this.changes.asReadonly();
+
+  constructor() {
+    onOtherTabWrite(STORAGE_KEY, stored => {
+      const other = asStored(stored as Partial<StoredProgress>);
+      // Ein anderes Konto: dieser Tab wechselt gleich selbst (AuthService), vermischt wird nichts.
+      if ((other.owner ?? null) === this.owner()) this.setMerged(mergeProgress(this.toDto(), toDto(other)), this.owner());
+    });
+  }
 
   /**
    * Zahl der geschafften Stufen unter `levels` (die Leiter, wie der Server sie gerade liefert). Nur ueber die
@@ -179,26 +221,30 @@ export class KidsProgressStore {
 
   /** Der Stand in der Form des Servers. Linien ohne Zeit (von vor dem Abgleich) gelten als „irgendwann
    *  frueher" = 1 ms — mit 0 fielen sie durch „nach dem letzten Von vorn" (wie am Server). */
-  toDto(): KidsProgressDto {
-    const s = this.state();
-    return {
-      levels: Object.entries(s.levels).map(([level, l]) => ({
-        level: Number(level), stars: l.stars, runIndex: l.runIndex, runMistakes: l.runMistakes, runAt: l.runAt ?? 0,
-      })),
-      courses: Object.entries(s.courses).map(([bookId, c]) => ({
-        bookId: Number(bookId),
-        resetAt: c.resetAt ?? 0,
-        solved: c.solved.map(id => ({ id, at: Math.max(1, c.solvedAt?.[id] ?? 1) })),
-      })),
-    };
-  }
+  toDto(): KidsProgressDto { return toDto(this.state()); }
 
   /**
    * Stand aus dem Konto uebernehmen — ZUSAMMENGEFUEHRT mit dem hiesigen, nicht ersetzt: waehrend die
    * Anfrage unterwegs war, kann das Kind weitergespielt haben. Zaehlt nicht als Aenderung.
    */
   adopt(dto: KidsProgressDto, owner: number): void {
-    const merged = mergeProgress(this.toDto(), dto);
+    this.replaceWith(mergeProgress(this.toDto(), dto), owner);
+  }
+
+  /**
+   * Ohne Konto Gespieltes von der alten Adresse dazunehmen (`KidsMoveService`). Anders als beim Konto-Abgleich geht hier
+   * nie etwas zurueck ({@link addProgress}); wem der Stand gehoert, bleibt. `false` = nicht gespeichert.
+   */
+  takeOver(dto: KidsProgressDto): boolean {
+    return this.replaceWith(addProgress(this.toDto(), dto), this.owner());
+  }
+
+  private replaceWith(merged: KidsProgressDto, owner: number | null): boolean {
+    this.setMerged(merged, owner);
+    return this.save();
+  }
+
+  private setMerged(merged: KidsProgressDto, owner: number | null): void {
     const levels: Record<string, LevelProgress> = {};
     for (const l of merged.levels) {
       levels[l.level] = { stars: l.stars, runIndex: l.runIndex, runMistakes: l.runMistakes, runAt: l.runAt };
@@ -212,7 +258,6 @@ export class KidsProgressStore {
       };
     }
     this.state.set({ levels, courses, owner });
-    this.save();
   }
 
   /** Abgemeldet: der Stand gehoert dem Konto und bleibt dort — hier faengt das naechste Kind frisch an. */
@@ -239,17 +284,13 @@ export class KidsProgressStore {
   private load(): StoredProgress {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as Partial<StoredProgress>;
-        return { levels: parsed.levels ?? {}, courses: parsed.courses ?? {}, owner: parsed.owner ?? null };
-      }
+      if (raw) return asStored(JSON.parse(raw) as Partial<StoredProgress>);
     } catch { /* kein Speicher oder kaputter Eintrag: frisch anfangen */ }
     return { levels: {}, courses: {}, owner: null };
   }
 
-  private save(): void {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state()));
-    } catch { /* Speicher voll/gesperrt: im Arbeitsspeicher weiter */ }
+  /** `false`: Speicher voll/gesperrt — es geht im Arbeitsspeicher weiter. */
+  private save(): boolean {
+    return writeJson(localStore(), STORAGE_KEY, this.state());
   }
 }

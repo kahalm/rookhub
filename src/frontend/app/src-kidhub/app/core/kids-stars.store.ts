@@ -1,7 +1,11 @@
 import { Injectable, computed, signal } from '@angular/core';
+import { localStore, writeJson } from '@rh/core/local-json-store';
+import { onOtherTabWrite } from './kids-other-tab';
 import { STAR_STAGES } from './kids-stars';
 
 const STORAGE_KEY = 'rh-kids-stars-v1';
+/** Zuletzt gewaehlte Figur und Sternzahl des freien Spiels (`stars-play`). */
+export const STARS_FREE_KEY = 'rh-kids-stars-free';
 
 /**
  * Geschaffte Stufen der Sternenjagd (localStorage). Seit 1.020.0 auch im Konto (`KidsProgressSync`, {@link adopt}).
@@ -16,6 +20,10 @@ export class KidsStarsStore {
   readonly total = STAR_STAGES.length;
   /** Die erste noch nicht geschaffte Stufe — `null`, wenn alle geschafft sind. */
   readonly current = computed(() => STAR_STAGES.find(s => !this.state().has(s.stage))?.stage ?? null);
+
+  constructor() {
+    onOtherTabWrite(STORAGE_KEY, stored => this.adopt(stored as { done?: number[]; unlocked?: number[] }));
+  }
 
   isDone(stage: number): boolean {
     return this.state().has(stage);
@@ -50,16 +58,16 @@ export class KidsStarsStore {
     return { done: sorted(this.state()), unlocked: sorted(this.unlocked()) };
   }
 
-  /** Vereinigten Stand aus dem Konto übernehmen (`null` = nichts ändern). */
-  adopt(d: { done?: number[]; unlocked?: number[] } | null | undefined): void {
-    if (!d) return;
+  /** Vereinigten Stand aus dem Konto übernehmen (`null` = nichts ändern). `false` = nicht gespeichert. */
+  adopt(d: { done?: number[]; unlocked?: number[] } | null | undefined): boolean {
+    if (!d) return true;
     const ok = (l: unknown) => (Array.isArray(l) ? l : []).filter((n): n is number => Number.isInteger(n) && n >= 1);
     const done = new Set([...this.state(), ...ok(d.done)]);
     const unlocked = new Set([...this.unlocked(), ...ok(d.unlocked)]);
-    if (done.size === this.state().size && unlocked.size === this.unlocked().size) return;
+    if (done.size === this.state().size && unlocked.size === this.unlocked().size) return true;
     this.state.set(done);
     this.unlocked.set(unlocked);
-    this.save();
+    return this.save();
   }
 
   /** Abmelden (F7-013): geschaffte und per Link freigeschaltete Stufen gehoerten dem angemeldeten Kind. */
@@ -69,13 +77,12 @@ export class KidsStarsStore {
     this.save();
   }
 
-  private save(): void {
+  /** `false`: Speicher voll/gesperrt — es geht im Arbeitsspeicher weiter. */
+  private save(): boolean {
     const sorted = (set: ReadonlySet<number>) => [...set].sort((a, b) => a - b);
     const data: { done: number[]; unlocked?: number[] } = { done: sorted(this.state()) };
     if (this.unlocked().size) data.unlocked = sorted(this.unlocked());
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-    } catch { /* Speicher voll/gesperrt: im Arbeitsspeicher weiter */ }
+    return writeJson(localStore(), STORAGE_KEY, data);
   }
 
   private load(field: 'done' | 'unlocked'): ReadonlySet<number> {

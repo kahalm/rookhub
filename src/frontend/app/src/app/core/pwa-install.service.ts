@@ -12,6 +12,12 @@ declare global {
   }
 }
 
+/** Laeuft die Seite als installierte App (Standalone-Fenster, TWA)? */
+export function isStandaloneDisplay(): boolean {
+  return !!window.matchMedia?.('(display-mode: standalone)').matches
+    || (navigator as unknown as { standalone?: boolean }).standalone === true;
+}
+
 /**
  * Kapselt die PWA-Installierbarkeit fuer die Installationsseite (/install):
  * - faengt `beforeinstallprompt` ab (auch das frueh in index.html abgefangene) und
@@ -59,7 +65,7 @@ export class PwaInstallService {
       });
     });
 
-    this.isInstalled.set(this.detectStandalone());
+    this.isInstalled.set(isStandaloneDisplay());
   }
 
   /** Stellt sicher, dass der Service zum App-Start existiert (Aufruf aus AppComponent). */
@@ -73,11 +79,6 @@ export class PwaInstallService {
     const ua = navigator.userAgent;
     // iPadOS 13+ meldet sich als "Macintosh" mit Touch -> zusaetzlich pruefen.
     return /iphone|ipad|ipod/i.test(ua) || (/macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
-  }
-
-  private detectStandalone(): boolean {
-    return !!window.matchMedia?.('(display-mode: standalone)').matches
-      || (navigator as unknown as { standalone?: boolean }).standalone === true;
   }
 
   /** Loest den nativen Installations-Dialog aus. Liefert true, wenn der User akzeptiert hat. */

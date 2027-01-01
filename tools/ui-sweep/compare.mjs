@@ -60,14 +60,16 @@ function runChunk(self, oldDir, runDir, part) {
 }
 
 // Trägt `diff` in jede Aufnahme ein. `fresh` = Bilder, die in diesem Aufruf neu aufgenommen wurden (ihr alter Vergleich
-// gilt nicht mehr). `log` bekommt den Fortschritt.
-export async function compareWith(oldDir, runDir, shots, { chunk = CHUNK, parallel = PARALLEL, fresh = new Set(), log = () => {} } = {}) {
+// gilt nicht mehr). `log` bekommt den Fortschritt. `strips` (Läufe mit --ui-scale): auch „Erster Blick“ und Streifen
+// vergleichen; die Ganzseite ist dort halb so groß und teils unten leer, sie allein hieße „gleich“, obwohl sich etwas änderte.
+export async function compareWith(oldDir, runDir, shots, { chunk = CHUNK, parallel = PARALLEL, fresh = new Set(), strips = false, log = () => {} } = {}) {
   if (!fs.existsSync(oldDir)) { console.log(`Vergleich: ${oldDir} gibt es nicht.`); return; }
   fs.mkdirSync(path.join(runDir, 'diff'), { recursive: true });
   sealLines(path.join(runDir, DIFF_JOURNAL));
   const known = loadDiffJournal(runDir, oldDir);
-  for (const f of fresh) known.delete(f);
-  const files = shots.filter(s => s.file && !known.has(s.file)).map(s => s.file);
+  const stripsOf = s => strips ? [s.firstShot, ...(s.strips ?? [])].filter(Boolean) : [];
+  for (const s of shots) if (fresh.has(s.file)) for (const f of [s.file, ...stripsOf(s)]) known.delete(f);
+  const files = shots.filter(s => s.file).flatMap(s => [s.file, ...stripsOf(s)]).filter(f => !known.has(f));
   const self = fileURLToPath(import.meta.url);
   const parts = [];
   for (let i = 0; i < files.length; i += chunk) parts.push(files.slice(i, i + chunk));
@@ -81,7 +83,13 @@ export async function compareWith(oldDir, runDir, shots, { chunk = CHUNK, parall
     }
   }));
   const all = loadDiffJournal(runDir, oldDir);
-  for (const s of shots) if (s.file && all.has(s.file)) s.diff = all.get(s.file);
+  for (const s of shots) {
+    if (!s.file || !all.has(s.file)) continue;
+    s.diff = all.get(s.file);
+    if (s.diff.status !== 'same') continue;
+    const part = stripsOf(s).find(f => all.get(f)?.status !== 'same');
+    if (part) s.diff = { ...all.get(part), status: 'changed', note: `Ganzseite gleich, anders: ${path.basename(part)}` };
+  }
 }
 
 // Kindprozess: node compare.mjs <alt-lauf> <lauf>, Liste der Bilder als JSON auf der Standardeingabe.

@@ -15,6 +15,7 @@ import {
 } from '../../core/notification-text';
 import { PushService } from '../../core/push.service';
 import { AuthService } from '../../core/auth.service';
+import { HandoffService } from '../../core/handoff.service';
 import { SnackbarService } from '../../core/snackbar.service';
 import { LoadingSpinnerComponent } from '../../shared/loading-spinner/loading-spinner.component';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
@@ -214,6 +215,7 @@ export class NotificationsComponent implements OnInit {
     private push: PushService,
     private auth: AuthService,
     private snackbar: SnackbarService,
+    private handoff: HandoffService,
   ) {
     this.hidden = readHiddenCategories();
     // „admin"-Bereich (neue Registrierungen) nur für die Nutzerverwaltung anbieten — wie der Server seit F5-005.
@@ -333,7 +335,7 @@ export class NotificationsComponent implements OnInit {
 
   open(n: AppNotification): void {
     if (!n.seen) { this.notif.markSeen(n.id).subscribe({ error: () => {} }); n.seen = true; }
-    openNotificationLink(this.router, n.link);
+    openNotificationLink(this.router, n.link, this.handoff);
   }
 
   text(n: AppNotification): string { return notificationText(this.translate, n); }
