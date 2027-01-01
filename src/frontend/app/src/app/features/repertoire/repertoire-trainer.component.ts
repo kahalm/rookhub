@@ -263,6 +263,7 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
   private framed = false;
 
   ngDoCheck(): void {
+    this.syncReviewEngine();   // Blättern in einer Variante meldet sich nicht eigens
     const line = this.shownLine, learning = this.learning, framed = learning && this.phone();
     if (framed !== this.framed) document.body.classList.toggle(LEARN_FRAME, this.framed = framed);
     if (!learning || !line || this.reading.isOpen) return;
@@ -581,10 +582,10 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
     this.cdr.markForCheck();
   }
 
-  /** Engine nur im „Linie fertig"-Kasten mit eingeschaltetem Schalter; sonst aus (bei jedem Zustandswechsel abgeglichen). */
+  /** Engine nur nach der Linie mit eingeschaltetem Schalter. Sie rechnet, was man gerade ansieht, auch Züge auf dem zweiten Brett. */
   private syncReviewEngine(): void {
-    const want = this.s.canReview && !this.reading.isOpen && !this.peek.isOpen && this.reviewEngineOn && this.reviewEngineAvailable && !this.destroyed;
-    this.reviewEngine.sync(want ? this.s.viewFen : null);
+    const want = this.s.canReview && !this.reading.isOpen && this.reviewEngineOn && this.reviewEngineAvailable && !this.destroyed;
+    this.reviewEngine.sync(want ? this.fen : null);
   }
 
   private treeOf: { line: ParsedGame; fen: string; link: string | null } | null = null;

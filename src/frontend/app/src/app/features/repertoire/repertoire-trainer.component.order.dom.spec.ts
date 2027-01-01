@@ -166,6 +166,28 @@ describe('RepertoireTrainerComponent — Knopf „Reihenfolge“ (gerendert)', (
     localStorage.removeItem('rookhub_rep_train_learn');
   });
 
+  it('Engine nach der Linie: der Knopf wirkt auch, wenn auf dem zweiten Brett ein Zug steht, und rechnet dessen Stellung', async () => {
+    localStorage.removeItem('rookhub_rep_train_review_engine');
+    const el = await render({ pgn: '[Event "Rep"]\n[White "A"]\n[Black "Chapter A"]\n\n1. e4 {Nach 1...c5 2.Nf3 wird es sizilianisch.} e5 2. Nf3 Nc6 *' });
+    const c = fixture.componentInstance, s = (c as unknown as { session: { phase: string; currentPly: number; reviewPly: number } }).session;
+    const sync = spyOn((c as unknown as { reviewEngine: { sync(fen: string | null): void } }).reviewEngine, 'sync');
+    spyOnProperty(c, 'reviewEngineAvailable').and.returnValue(true);
+    spyOnProperty(c, 'reviewEngineRunning').and.callFake(() => !!sync.calls.mostRecent()?.args[0]);
+    const refresh = async () => { fixture.componentRef.injector.get(ChangeDetectorRef).markForCheck(); await fixture.whenStable(); };
+    s.phase = 'LINE_DONE'; s.currentPly = 3; s.reviewPly = 1; await refresh();
+    expect(c.variants.down()).toBeTrue(); await refresh();
+    expect([sync.calls.mostRecent().args[0], el.querySelector('.review-eval')]).withContext('ausgeschaltet').toEqual([null, null]);
+    c.toggleReviewEngine(); await refresh();
+    expect(sync.calls.mostRecent().args[0]).toBe(c.variants.view.position!.fen);
+    expect(el.querySelector('.side-task .review-eval')).not.toBeNull();
+    c.variants.step('next'); await refresh();
+    expect(sync.calls.mostRecent().args[0]).withContext('folgt beim Blättern').toBe(c.variants.view.position!.fen);
+    c.endPeek(); await refresh();
+    expect(sync.calls.mostRecent().args[0]).withContext('zurück in der Linie').toBe(c.fen);
+    c.toggleReviewEngine();
+    localStorage.removeItem('rookhub_rep_train_review_engine');
+  });
+
   it('mitten im Abfragen: ein Zug im Kommentar eines gespielten Zugs läuft auf dem zweiten Brett, die Aufgabe bleibt stehen', async () => {
     const el = await render({ pgn: '[Event "Rep"]\n[White "A"]\n[Black "Chapter A"]\n\n1. e4 {Nach 1...c5 2.Nf3 wird es sizilianisch.} e5 2. Nf3 Nc6 *' });
     const c = fixture.componentInstance;

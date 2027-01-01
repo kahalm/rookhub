@@ -355,6 +355,7 @@
         }
         <div class="side-task">
           @if (peek.isOpen) {
+            <ng-container [ngTemplateOutlet]="engineView" />
             <div class="peek-actions">
               <button mat-flat-button color="primary" class="peek-end" (click)="endPeek(); $event.stopPropagation()" [matTooltip]="'repertoireTrainer.withKey' | translate: { label: ((mode === 'learn' ? 'repertoireTrainer.resumeLearning' : 'repertoireTrainer.continue') | translate), key: ('advance' | shortcutKey) }" [attr.aria-keyshortcuts]="'advance' | shortcutKey: true">
                 {{ (mode === 'learn' ? 'repertoireTrainer.resumeLearning' : 'repertoireTrainer.continue') | translate }}
@@ -478,14 +479,7 @@
                   }
                   <app-repertoire-share-button kind="text" [target]="shareTarget" [offline]="offlineSession" />
                 </div>
-                @if (reviewEngineRunning) {
-                  <div class="review-eval">
-                    <div class="eval-strip" [attr.aria-label]="reviewEvalText"><div class="eval-white" [style.width.%]="reviewWhiteHeight"></div></div>
-                    <span class="eval-text">{{ reviewEvalText || '…' }}</span>
-                    @if (reviewDepth) { <span class="eval-depth">{{ 'analysis.depth' | translate }} {{ reviewDepth }}</span> }
-                  </div>
-                  @if (reviewBestLine) { <p class="best-line">{{ reviewBestLine | san:'text' }}</p> }
-                }
+                <ng-container [ngTemplateOutlet]="engineView" />
                 <p class="tap-hint keys-hint">{{ 'repertoireTrainer.reviewKeys' | keyHint: 'previous' : 'next' : 'first' : 'last' : 'advance' }}</p>
               </div>
               <!-- Beim Analysieren (Engine an / weggeblättert) führt ein Tipp aufs Brett NICHT weiter — dann kein „Aufs Brett tippen". -->
@@ -501,6 +495,17 @@
     }
     </ng-container>
   </ng-container>
+
+  <ng-template #engineView>
+    @if (reviewEngineRunning) {
+      <div class="review-eval">
+        <div class="eval-strip" [attr.aria-label]="reviewEvalText"><div class="eval-white" [style.width.%]="reviewWhiteHeight"></div></div>
+        <span class="eval-text">{{ reviewEvalText || '…' }}</span>
+        @if (reviewDepth) { <span class="eval-depth">{{ 'analysis.depth' | translate }} {{ reviewDepth }}</span> }
+      </div>
+      @if (reviewBestLine) { <p class="best-line">{{ reviewBestLine | san:'text' }}</p> }
+    }
+  </ng-template>
 
   <!-- Lernbildschirm und Leseansicht teilen sich Kopf, Alternativen und Schalter: Gleiches steht in beiden gleich da. -->
   <ng-template #lineHead>
