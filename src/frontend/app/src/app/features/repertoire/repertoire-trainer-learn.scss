@@ -17,7 +17,7 @@
 /* Beim Abfragen hat das Brett eine eigene Spalte über die ganze Höhe: links Kommentar und Züge, der Kommentar rollt. */
 .side-info > .info-row.two { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) clamp(240px, 56%, 480px); grid-template-rows: minmax(0, 1fr); gap: 8px; }
 .info-row.two .info-left { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
-.info-row.two .info-left .comments-row { flex: 0 1 auto; }
+.info-row.two .info-left .comments-row, .info-row.two .info-left .side-comments { flex: 0 1 auto; }
 .info-row.two .line-moves { max-height: 200px; }
 .info-row.two app-variation-board { container-type: size; overflow: hidden auto; }
 .text-row.two app-variation-board { container-type: size; padding: 8px 12px 0 4px; overflow: hidden auto; }

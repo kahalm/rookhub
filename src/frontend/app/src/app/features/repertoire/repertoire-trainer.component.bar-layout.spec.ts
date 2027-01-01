@@ -174,6 +174,8 @@ describe('RepertoireTrainerComponent Seitenspalte mit langem Kommentar', () => {
         expect(Math.min(brett.width, brett.height - 100)).toBeGreaterThanOrEqual(mindestens);
         expect(brett.left).toBeGreaterThanOrEqual(Math.max(text.right, zuege.right));
         expect([text.width >= 200, text.height >= 72, zuege.top >= text.bottom, zuege.bottom <= weiter.top]).toEqual([true, true, true, true]);
+        const feld = doc.getElementById('text')!;
+        expect(feld.scrollHeight > feld.clientHeight).withContext('rollt nur, wenn der Platz nicht reicht').toBe(absaetze > 1);
         expect([brett.right <= w, brett.bottom <= weiter.top, weiter.bottom <= h]).toEqual([true, true, true]);
       }
     });
