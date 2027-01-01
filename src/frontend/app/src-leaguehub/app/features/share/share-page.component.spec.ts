@@ -40,7 +40,7 @@ describe('SharePageComponent', () => {
     api.fixtureGames.and.resolveTo([]);
     api.forecastStats.and.resolveTo({ season: null, total: { fixtures: 0, top1: 0, top2: 0, top3: 0, of: 0 }, rounds: [], leagues: [] });
     api.sources.and.resolveTo({
-      board: [{ key: 'Lumbra', label: 'Lumbra', games: 34838 }], boardTotal: 34838,
+      board: [{ key: 'Lumbra', label: 'Lumbras GigaBase', games: 34838 }], boardTotal: 34838,
       online: [{ key: 'chess.com', label: 'chess.com', games: 29522 }], onlineTotal: 29522, countedAt: '2026-10-01T14:30:00Z',
       league: { players: 226, board: { Lumbra: 12106 }, boardTotal: 12106, online: { 'chess.com': { games: 13132, accounts: 25 } }, onlineTotal: 13132, onlineAccounts: 25 },
       opponent: { players: 11, board: { Lumbra: 187 }, boardTotal: 187, online: { 'chess.com': { games: 12, accounts: 1 } }, onlineTotal: 12, onlineAccounts: 1 },
@@ -54,7 +54,7 @@ describe('SharePageComponent', () => {
   ];
   it('Runde wechseln: Auswahl der teilbaren Runden, Wahl lädt über {token}~{runde} und steht in der Adresse', async () => {
     api.shared.and.callFake(async (t: string) => ({
-      league: 'Landesliga', season: '2026/27', round: t.endsWith('~3') ? 3 : 2, team: 'Schwaz/', generated: '27.09.2026 21:00',
+      league: 'Landesliga', season: '2026/27', round: t.endsWith('~3') ? 3 : 2, team: 'Schwaz/', generated: '27.09.2026, 21:00',
       expires: '2027-01-24', rounds: ROUNDS,
       fixture: { opp: t.endsWith('~3') ? 'Kufstein' : 'Wörgl', home: !t.endsWith('~3'), status: 'open', boards: [], roster: [] },
     }) as any);
@@ -80,7 +80,7 @@ describe('SharePageComponent', () => {
   // UI-Sweep 2026-11-09: am Handy (390 px) war die Auswahl so breit wie ihr längster Eintrag — die Seite scrollte waagerecht.
   it('Rundenauswahl bleibt in schmaler Breite in ihrem Kasten (kein waagerechtes Scrollen)', async () => {
     api.shared.and.resolveTo({
-      league: 'Landesliga', season: '2026/27', round: 2, team: 'Schwaz/', generated: '27.09.2026 21:00', expires: '2027-01-24',
+      league: 'Landesliga', season: '2026/27', round: 2, team: 'Schwaz/', generated: '27.09.2026, 21:00', expires: '2027-01-24',
       rounds: [...ROUNDS, { round: 4, date: 'Sa 21.11.2026', opp: 'Spielgemeinschaft Fügen-Zillertal mit sehr langem Namen 2', home: true, status: 'open' }],
       fixture: { opp: 'Wörgl', home: true, status: 'open', boards: [], roster: [] },
     } as any);
@@ -121,7 +121,7 @@ describe('SharePageComponent', () => {
 
   it('Runde aus der Adresse (?runde=3) gilt gleich beim Laden; nur eine Runde → keine Auswahl', async () => {
     api.shared.and.resolveTo({
-      league: 'Landesliga', season: '2026/27', round: 3, team: 'Schwaz/', generated: '27.09.2026 21:00', expires: '2027-01-24',
+      league: 'Landesliga', season: '2026/27', round: 3, team: 'Schwaz/', generated: '27.09.2026, 21:00', expires: '2027-01-24',
       rounds: [ROUNDS[1]], fixture: { opp: 'Kufstein', home: false, status: 'open', boards: [], roster: [] },
     } as any);
     const f = create({ runde: '3' });
@@ -133,7 +133,7 @@ describe('SharePageComponent', () => {
 
   it('zeigt die geteilte Begegnung ohne „Link teilen"', async () => {
     api.shared.and.resolveTo({
-      league: 'Landesliga', season: '2026/27', round: 2, team: 'Schwaz/', generated: '27.09.2026 21:00', expires: '2026-10-11',
+      league: 'Landesliga', season: '2026/27', round: 2, team: 'Schwaz/', generated: '27.09.2026, 21:00', expires: '2026-10-11',
       fixture: { opp: 'Wörgl', home: true, status: 'open', boards: [], roster: [] },
     });
     const f = create();
@@ -171,17 +171,17 @@ describe('SharePageComponent', () => {
     f.detectChanges();
     // Liga und Gegner bestimmt über den Link der Server — die Seite schickt nichts mit.
     const rows = Array.from(el.querySelectorAll('.src-tbl tbody tr')).map(r => Array.from(r.children).map(c => c.textContent!.trim()));
-    expect(rows).toEqual([['Brett', '34.838', '12.106', '187'], ['Lumbra', '34.838', '12.106', '187'],
+    expect(rows).toEqual([['Brett', '34.838', '12.106', '187'], ['Lumbras GigaBase', '34.838', '12.106', '187'],
       ['Online', '29.522', '13.132', '12'], ['chess.com', '29.522', '13.132', '12']]);
     const head = el.querySelector('.src-tbl thead')!.textContent!;
-    expect(head).toContain('Landesliga · 226 Spieler');
-    expect(head).toContain('Wörgl · 11 Spieler');
+    expect(head).toContain('Landesliga226\xa0Spieler');
+    expect(head).toContain('Wörgl11\xa0Spieler');
   });
 
   // 0.838.0, Wunsch 2026-10-25: „die Aufstellung für die Runde soll auch bei den anonymen Links verfügbar sein".
   it('„Alle Aufstellungen der Runde" klappt die Aufstellungen über den Link auf (nur lesen)', async () => {
     api.shared.and.resolveTo({
-      league: 'Landesliga', season: '2026/27', round: 2, team: 'Schwaz/', generated: '27.09.2026 21:00', expires: '2026-10-11',
+      league: 'Landesliga', season: '2026/27', round: 2, team: 'Schwaz/', generated: '27.09.2026, 21:00', expires: '2026-10-11',
       fixture: { opp: 'Wörgl', home: true, status: 'open', boards: [], roster: [] },
     });
     lineups.lineups.and.resolveTo({ tnr: 4711, round: 2, date: '2026-10-11', canEdit: false, matches: [
@@ -236,8 +236,21 @@ describe('SharePageComponent', () => {
     expect((f.nativeElement as HTMLElement).textContent).not.toContain('Link ungültig');
   });
 
+  // d16-l-teilen-link-ungueltig-ziel-ohne-recht: „Zu den Prognosen“ endete ohne das Recht auf der Sperrkarte
+  it('widerrufen, angemeldet ohne Leserecht: Weg zur Startseite statt zu den Prognosen', async () => {
+    auth.isLoggedIn = true;
+    api.shared.and.rejectWith(new HttpErrorResponse({ status: 404 }));
+    api.shareTarget.and.rejectWith(new HttpErrorResponse({ status: 404 }));
+    const f = create();
+    await f.whenStable();
+    f.detectChanges();
+    const links = Array.from((f.nativeElement as HTMLElement).querySelectorAll('.gate a'));
+    expect(links.map(a => [a.textContent!.trim(), a.getAttribute('href')])).toEqual([['← Zur Startseite', '/']]);
+  });
+
   it('widerrufen, aber angemeldet: „Link ungültig" mit „Zu den Prognosen"', async () => {
     auth.isLoggedIn = true;
+    auth.has = () => true;
     api.shared.and.rejectWith(new HttpErrorResponse({ status: 404 }));
     api.shareTarget.and.rejectWith(new HttpErrorResponse({ status: 404 }));
     const f = create();
@@ -268,7 +281,7 @@ describe('SharePageComponent', () => {
     api.shared.and.returnValues(
       Promise.reject(new HttpErrorResponse({ status: 429 })),
       Promise.resolve({
-        league: 'Landesliga', season: '2026/27', round: 2, team: 'Schwaz/', generated: '27.09.2026 21:00', expires: '2026-10-11',
+        league: 'Landesliga', season: '2026/27', round: 2, team: 'Schwaz/', generated: '27.09.2026, 21:00', expires: '2026-10-11',
         fixture: { opp: 'Wörgl', home: true, status: 'open', boards: [], roster: [] },
       }),
     );

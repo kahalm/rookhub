@@ -86,7 +86,7 @@ export class RepertoireLineActions {
     const lines = this.viewer.lines;
     const ref = this.dialog.open<CreateSubsetDialogComponent, CreateSubsetDialogData, CreateSubsetDialogResult>(
       CreateSubsetDialogComponent,
-      { data: { repertoireName: source.name, lines, markedKeys }, width: '640px', maxWidth: '96vw', autoFocus: false });
+      { data: { repertoireName: source.name, lines, markedKeys }, width: '640px', maxWidth: '94vw', autoFocus: false });
     ref.afterClosed().subscribe(result => {
       if (!result) return;
       const { pgn, count } = subsetPgn(this.viewer.rawGames, result.gameIndices);

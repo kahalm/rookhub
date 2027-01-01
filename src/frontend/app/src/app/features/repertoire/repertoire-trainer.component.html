@@ -1,6 +1,6 @@
 <div class="trainer" [class.learning]="learning">
   <div class="bar" [class.reading-hide]="reading.isOpen && !learning">
-    <a mat-button class="back" [routerLink]="['/repertoires', repertoireId]"><mat-icon>arrow_back</mat-icon> <span>{{ 'common.back' | translate }}</span></a>
+    <a mat-stroked-button class="back" [routerLink]="['/repertoires', repertoireId]" [attr.aria-label]="'common.back' | translate"><mat-icon>arrow_back</mat-icon> <span>{{ 'common.back' | translate }}</span></a>
     <!-- d3-rk-trainer-leer-zwei-aktionen: Name des Repertoires als Titel (Weiß/Schwarz/Endspiel sahen gleich aus),
          „Repertoire-Trainer“ leise dahinter; ohne Namen der bisherige Titel. -->
     <span class="title">
@@ -308,10 +308,11 @@
           </div>
           <!-- Nur dieser Bereich rollt; der Kommentar zum Zug, um den es gerade geht, steht oben.
                Neuer Zug = neuer Bereich, der wieder oben beginnt. -->
+          @let commented = peek.isOpen && !peek.inPlace ? peek.ply > 0 : playedComments.length > 0;
           <div class="info-left">
           <div class="comments-row">
           @for (key of [commentKey]; track key) {
-          <div class="side-comments panel">
+          <div class="side-comments" [class.panel]="commented">
             @if (peek.isOpen && !peek.inPlace) {
               @if (peek.ply > 0) {
                 <div class="ctx-comment peek-comment" role="status">
@@ -340,6 +341,7 @@
           </div>
           }
           </div>
+          @if (shownMoves.length > 0) {
           <div class="move-panel panel" (click)="$event.stopPropagation()">
             <div class="line-moves" [attr.aria-label]="'repertoireTrainer.movesInLine' | translate">
               @for (m of shownMoves; track m.ply) {
@@ -349,6 +351,7 @@
               }
             </div>
           </div>
+          }
           </div>
           @if (second === 'beside') { <app-variation-board [view]="variants.view" [taker]="taker" [flipped]="userColorName === 'black'" (step)="variants.step($event)" (play)="playVariation($event)" (pick)="variants.pick($event)" /> }
         </div>

@@ -8,7 +8,7 @@ import { TakeMovesService } from '../repertoire/take/take-moves.service';
 import { isStandardStart } from './analysis-game-pgn';
 import { AnalysisNode, numberedSan, pathTo } from './analysis-tree';
 
-/** „Bis … ins Repertoire“: die Züge ab der Grundstellung bis zur gezeigten Stellung übernehmen. */
+/** „Bis … ins Repertoire übernehmen“: die Züge ab der Grundstellung bis zur gezeigten Stellung übernehmen. */
 @Component({
   selector: 'app-analysis-take-button',
   standalone: true,
@@ -36,7 +36,7 @@ export class AnalysisTakeButtonComponent {
     const path = this.path();
     return path.length && isStandardStart(path[0].parent!) ? path.map(n => n.san) : null;
   });
-  readonly last = computed(() => numberedSan(this.node()).replace('...', '…'));
+  readonly last = computed(() => numberedSan(this.node()));
   private readonly done = signal<TakeMovesResult | null>(null);
   readonly saved = computed(() => {
     const done = this.done(), path = this.moves();

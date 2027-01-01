@@ -18,12 +18,12 @@ import { MOVE_CLASS_COLORS } from '@rh/features/games/game-review.util';
   template: `
     @if (marks() > 0) {
       <button type="button" class="gb gb-mark" [style.background]="markColor" [style.color]="markText" (click)="pick.emit('mark')"
-              [title]="(marks() === 1 ? '1 interessante Stellung' : marks() + ' interessante Stellungen') + ' — anspringen'"
+              [title]="(marks() === 1 ? '1 interessante Stellung' : marks() + ' interessante Stellungen') + ' – anspringen'"
               [attr.aria-label]="(marks() === 1 ? '1 interessante Stellung' : marks() + ' interessante Stellungen') + ', anspringen'">+{{ marks() > 1 ? marks() : '' }}</button>
     } @else if (columns()) { <span class="gb gb-slot" aria-hidden="true"></span> }
     @if (brilliant() > 0) {
       <button type="button" class="gb gb-brilliant" [style.background]="brilliantColor" [style.color]="brilliantText" (click)="pick.emit('brilliant')"
-              [title]="(brilliant() === 1 ? '1 brillanter Zug' : brilliant() + ' brillante Züge') + ' — anspringen'"
+              [title]="(brilliant() === 1 ? '1 brillanter Zug' : brilliant() + ' brillante Züge') + ' – anspringen'"
               [attr.aria-label]="(brilliant() === 1 ? '1 brillanter Zug' : brilliant() + ' brillante Züge') + ', anspringen'">!!{{ brilliant() > 1 ? brilliant() : '' }}</button>
     } @else if (columns()) { <span class="gb gb-slot" aria-hidden="true"></span> }
   `,

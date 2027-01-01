@@ -7,6 +7,7 @@ import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
+import { MatMenuModule } from '@angular/material/menu';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { SnackbarService } from '../../core/snackbar.service';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
@@ -26,7 +27,7 @@ import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
   selector: 'app-reconstruct-list',
   standalone: true,
   imports: [IconLabelDirective, CommonModule, FormsModule, RouterLink, MatButtonModule, MatCardModule,
-    MatFormFieldModule, MatIconModule, MatInputModule, TranslatePipe, HelpHintComponent],
+    MatFormFieldModule, MatIconModule, MatInputModule, MatMenuModule, TranslatePipe, HelpHintComponent],
   template: `
     <div class="page">
       <div class="header">
@@ -81,10 +82,15 @@ import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
                 <a mat-button [routerLink]="['/reconstruct', item.id]">
                   <mat-icon>edit</mat-icon> {{ 'reconstruct.open' | translate }}
                 </a>
-                <button mat-icon-button [disabled]="busy()" (click)="remove(item)"
-                        [appIconLabel]="'common.delete' | translate">
-                  <mat-icon>delete</mat-icon>
+                <button mat-icon-button [matMenuTriggerFor]="itemMenu" [appIconLabel]="'common.moreActions' | translate">
+                  <mat-icon>more_vert</mat-icon>
                 </button>
+                <mat-menu #itemMenu="matMenu">
+                  <button mat-menu-item class="delete-item" [disabled]="busy()" (click)="remove(item)">
+                    <mat-icon>delete</mat-icon>
+                    <span>{{ 'common.delete' | translate }}</span>
+                  </button>
+                </mat-menu>
               </div>
             </mat-card>
           }

@@ -50,7 +50,8 @@ export interface AnalyzeChoice {
       padding: 12px; border-radius: 12px; background: none;
       border: 1px solid color-mix(in srgb, currentColor 25%, transparent); }
     .option:hover { background: color-mix(in srgb, currentColor 6%, transparent); }
-    .text { display: flex; flex-direction: column; gap: 2px; }
+    .option mat-icon { flex: none; }
+    .text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
     .desc { color: var(--mat-sys-on-surface-variant); font-size: 13px; }
     .remember { margin-top: 12px; display: block; }
   `],

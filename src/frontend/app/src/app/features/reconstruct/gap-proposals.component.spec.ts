@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { inFrame } from '../../testing/phone-frame';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
 import { GapProposalsComponent } from './gap-proposals.component';
@@ -76,5 +77,44 @@ describe('GapProposalsComponent', () => {
     expect(create({ messageKey: 'reconstruct.gap.tooFar', result }).nativeElement.querySelector('.gap-note')?.textContent)
       .toContain('reconstruct.gap.tooFar');
     expect(create().nativeElement.querySelector('.gap-note')).toBeNull();
+  });
+});
+
+describe('GapProposalsComponent Tiefenwahl am Handy (d16)', () => {
+  /** Lückenzeile mit der Auswahl der Seite (gapPlyChoices), dem längsten Etikett und den Seitenrändern der Rekonstruktion. */
+  function phone(widths: number[], check: (root: HTMLElement, width: number) => void) {
+    TestBed.configureTestingModule({ imports: [GapProposalsComponent], providers: [provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' })] });
+    const fixture = TestBed.createComponent(GapProposalsComponent);
+    fixture.componentRef.setInput('target', part({}));
+    fixture.componentRef.setInput('plyChoices', [2, 4, 6, 8, 10, 12]);
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    el.querySelector('.depth-label')!.textContent = 'Half-moves';
+    for (const width of widths) inFrame(el, width, root => {
+      root.style.display = 'block';
+      Object.assign(root.ownerDocument.body.style, { margin: '0 2vw', padding: '0 16px' });
+      check(root, width);
+    });
+  }
+
+  it('ein langes Etikett bricht nicht im Wort um und nichts ragt hinaus', () => {
+    phone([320, 360, 390], (root, width) => {
+      const text = root.ownerDocument.createRange();
+      text.selectNodeContents(root.querySelector('.depth-label')!);
+      expect(text.getClientRects().length).withContext(`${width} px`).toBe(1);
+      expect(root.ownerDocument.documentElement.scrollWidth).withContext(`${width} px`).toBeLessThanOrEqual(width);
+    });
+  });
+
+  // d3-rk-recon-halbzuege-tippziel-klein: am Handy waren die Segmente 32 × 26 px (DESIGN 2 Grundsatz 5: ≥ 44 px).
+  it('alle sechs Segmente sind 44 px hoch, unter 320 px nur schmaler', () => {
+    phone([312, 320, 360, 390], (root, width) => {
+      const boxes = Array.from(root.querySelectorAll('.depth-toggle button')).map(b => b.getBoundingClientRect());
+      expect(boxes.length).toBe(6);
+      for (const b of boxes) {
+        expect(b.height).withContext(`${width} px`).toBeGreaterThanOrEqual(44);
+        if (width >= 320) expect(b.width).withContext(`${width} px`).toBeGreaterThanOrEqual(44);
+      }
+    });
   });
 });

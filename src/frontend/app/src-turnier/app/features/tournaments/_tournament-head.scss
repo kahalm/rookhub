@@ -22,6 +22,8 @@ mat-card-title, mat-card-subtitle { overflow-wrap: anywhere; }
 .title-row { display: flex; align-items: center; flex-wrap: wrap; column-gap: 0.5rem; }
 .title-row mat-card-header { flex: 1 1 18rem; min-width: 0; }
 .title-row .action-bar { flex: 0 1 auto; justify-content: flex-end; padding: 8px 16px; }
+.detail-back { flex: none; margin-left: 4px; }
+.detail-back + mat-card-header { padding-left: 4px; }
 .more-actions { display: none; flex: none; margin: 8px 4px 0 0; }
 
 @media (min-width: 769px) {
@@ -36,6 +38,7 @@ mat-card-title, mat-card-subtitle { overflow-wrap: anywhere; }
   mat-card { margin-bottom: 0.75rem; }
   // UI-Sweep t-head-buttons: Teilen und chess-results stehen am Handy im ⋮-Menue neben dem Titel.
   .more-actions { display: inline-flex; }
+  .detail-back { margin-top: 10px; }   // Mitte auf der ersten Titelzeile
   .title-row { flex-wrap: wrap; align-items: flex-start; }
   .title-row mat-card-header { flex: 1 1 0; }
   .title-row .action-bar { flex: 1 1 100%; padding: 8px 16px; }   // oben 8 px: die Knöpfe klebten am Titel (d14)
@@ -58,6 +61,11 @@ mat-card-title, mat-card-subtitle { overflow-wrap: anywhere; }
   .title-row mat-card-header { --mat-card-title-text-size: 1.125rem; --mat-card-title-text-line-height: 1.5rem; }
   // Das ⋮ bestimmte mit 8 px Rand oben die Höhe der Titelzeile.
   .more-actions { margin-top: 0; }
+  // Symbolknöpfe ohne Außenabstand, ihr Innenabstand trennt genug: lange Turniernamen brachen neben dem Pfeil um.
+  .title-row { column-gap: 0; }
+  .more-actions { margin-right: 0; }
+  .detail-back { margin: -4px 0 0; }
+  .detail-back + mat-card-header { padding-inline: 0; }
 }
 
 /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */

@@ -108,8 +108,8 @@ export class EndgameDuelComponent {
   readonly failed = signal(false);
   /** Die Endspiel-Datenbank antwortet nicht: `busy` = sie bremst uns, `down` = Ausfall, `given-up` = es fragt nur noch der Knopf. */
   readonly waiting = signal<'busy' | 'down' | 'given-up' | null>(null);
-  /** Hinter der Zugnummer: eigene Züge als Schwarz „1… Ke6“, als Weiß „1. Ke6“. */
-  protected readonly dots = computed(() => this.start()?.user === 'b' ? '… ' : '. ');
+  /** Hinter der Zugnummer: eigene Züge als Schwarz „1…Ke6“, als Weiß „1.Ke6“. */
+  protected readonly dots = computed(() => this.start()?.user === 'b' ? '…' : '.');
   readonly progress = computed(() => {
     this.sync.revision();
     return this.duel() ? this.store().of(this.key()) : NO_PROGRESS;

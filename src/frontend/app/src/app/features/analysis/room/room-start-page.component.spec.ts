@@ -96,7 +96,20 @@ describe('RoomStartPageComponent (/analysis/room/new)', () => {
       if (arrives) { file.next({ analysisRoom: { defaultTitle: 'Analysis {{date}}' } }); file.complete(); } else file.error(new Error('weg'));
       fixture.detectChanges();
       expect(el.querySelector('.name-card')).not.toBeNull();
-      if (arrives) expect(fixture.componentInstance.title).toMatch(/^Analysis \d/);
+      if (arrives) expect(fixture.componentInstance.title).toMatch(/^Analysis [A-Z][a-z]{2} \d{1,2}, \d{4}$/);
     });
   }
+
+  it('Kopf mit Zurück-Pfeil zum Analysebrett, Namensfeld mit Zähler', async () => {
+    const { fixture } = await setup({ title: 'U12' });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const back = el.querySelector('.header a.back')!;
+    expect(back.getAttribute('href')).toBe('/analysis');
+    expect(back.getAttribute('aria-label')).toBe('analysisRoom.toBoard');
+    expect(el.querySelector('mat-hint')!.textContent).toBe('3 / 120');
+    expect(el.querySelector('input')!.maxLength).toBe(120);
+  });
 });

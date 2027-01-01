@@ -94,7 +94,7 @@ describe('MovesEditorComponent', () => {
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
     expect(c.plies()).toEqual(['e4', 'e5']);
-    expect(el.querySelector('.err')?.textContent).toContain('Zug 2. Ke3');
+    expect(el.querySelector('.err')?.textContent).toContain('Zug 2.Ke3');
     expect((el.querySelector('.me-save') as HTMLButtonElement).disabled).toBeTrue();
   });
 
@@ -230,7 +230,7 @@ describe('MovesEditorComponent', () => {
     await c.suggest();
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('.me-none')?.textContent).toContain('Der Explorer kennt diese Stellung nicht (0 Partien) — Figuren und Seite am Zug prüfen');
+    expect(el.querySelector('.me-none')?.textContent).toContain('Der Explorer kennt diese Stellung nicht (0 Partien) – Figuren und Seite am Zug prüfen');
     expect(el.querySelector('.me-truncated')).toBeNull();
     // Stellung bekannt, aber kein Weg dorthin (ohne Budget-Abbruch)
     explorer.paths.and.resolveTo({ ...RESULT, opening: null, games: 523125, paths: [] });
@@ -299,7 +299,7 @@ describe('MovesEditorComponent', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(explorer.paths).toHaveBeenCalledTimes(3);
     expect(el.querySelector('.me-none')?.textContent).toContain(
-      'Stellung bekannt (≈ 146 Partien), aber in 3 Runden keine Zugfolge gefunden — tiefe');
+      'Stellung bekannt (≈ 146 Partien), aber in 3 Runden keine Zugfolge gefunden – tiefe');
     expect(el.querySelector('.me-none')?.textContent).toContain('„Weiter suchen“ setzt fort');
     const more = el.querySelector<HTMLButtonElement>('.me-continue');
     expect(more?.textContent).toContain('Weiter suchen');
@@ -391,7 +391,7 @@ describe('MovesEditorComponent', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('.me-auto-side')).toBeNull();
     expect(el.querySelector('.me-side-warn')?.textContent)
-      .toContain('Weiß am Zug passt nicht zur Figurenstellung — Schwarz hat weniger Züge gemacht');
+      .toContain('Weiß am Zug passt nicht zur Figurenstellung – Schwarz hat weniger Züge gemacht');
     c.startPosition();   // neue Stellung: Automatik wieder an
     c.onPieceMoved({ from: 52, to: 36 });
     expect(c.side()).toBe('b');

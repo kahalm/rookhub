@@ -90,7 +90,10 @@ describe('RepcheckByeComponent (/repcheck/bye)', () => {
       reason: 'no_repertoire', text: 'Wusste nicht, womit' });
     req.flush(null, { status: 204, statusText: 'No Content' });
     await f.whenStable();
-    expect(el(f).querySelector('[data-testid="bye-done"]')).not.toBeNull();
+    const done = el(f).querySelector('[data-testid="bye-done"]')!;
+    expect(done).not.toBeNull();
+    const mid = (n: Element) => { const r = n.getBoundingClientRect(); return r.left + r.width / 2; };
+    expect(Math.abs(mid(done.querySelector('app-gold-icon')!) - mid(done))).withContext('Herz mittig').toBeLessThanOrEqual(1);
     expect(el(f).querySelector('form')).toBeNull();
   });
 

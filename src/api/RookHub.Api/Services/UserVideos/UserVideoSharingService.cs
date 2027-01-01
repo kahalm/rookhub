@@ -118,7 +118,7 @@ public sealed class UserVideoSharingService
         new("", UserVideoUploadMeta.Done, [], UserVideoService.Langs(langs), videoId, alreadyExists, null);
 
     private static ForbiddenException Denied() =>
-        new("Nachweis passt nicht — das Video bitte hochladen.") { Code = "video_proof_mismatch" };
+        new("Nachweis passt nicht – das Video bitte hochladen.") { Code = "video_proof_mismatch" };
 
     private static (string Source, string VimeoId) Key(string? source, string? vimeoId)
     {

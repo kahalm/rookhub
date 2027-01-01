@@ -1,10 +1,16 @@
+import { OverlayContainer } from '@angular/cdk/overlay';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService, TranslateService, TranslationObject } from '@ngx-translate/core';
 import { of } from 'rxjs';
+import { setEinkActive } from '../../core/eink';
 import { SnackbarService } from '../../core/snackbar.service';
+import { expectEdgeInFront, expectEinkDialog } from '../../testing/eink-dialog';
+import { inFrame } from '../../testing/phone-frame';
 import { CourseListItem, CourseService } from '../courses/course.service';
 import { WoodpeckerCreateDialogComponent } from './woodpecker-create-dialog.component';
 import { WoodpeckerService } from './woodpecker.service';
@@ -236,4 +242,33 @@ describe('Woodpecker-Texte halten Zyklus und Zahl zusammen (c2-wp-dialog-zyklus-
       }
     });
   }
+});
+
+describe('WoodpeckerCreateDialogComponent im Dialog (d16, E-Ink 480 × 640)', () => {
+  afterEach(() => setEinkActive(false));
+
+  for (const kind of ['collect', 'fixed'] as const) it(`Titel und Knöpfe ganz sichtbar, nur die Kursliste rollt, Linie durchgehend: ${kind}`, async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]), provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }), provideHttpClient(), provideHttpClientTesting(),
+        { provide: CourseService, useValue: { getCourses: () => of(Array.from({ length: 30 }, (_, i) => course(i + 1, 'Kurs ' + i, 40))) } },
+        { provide: WoodpeckerService, useValue: {} },
+      ],
+    });
+    TestBed.inject(TranslateService).setTranslation('en', await loadI18n('en') as unknown as TranslationObject);
+    TestBed.inject(TranslateService).use('en');
+    const ref = TestBed.inject(MatDialog).open(WoodpeckerCreateDialogComponent, { width: '560px', maxWidth: '94vw', data: { mode: 'create' } });
+    try {
+      ref.componentRef!.changeDetectorRef.detectChanges();
+      ref.componentInstance.setKind(kind);
+      ref.componentRef!.changeDetectorRef.detectChanges();
+      await new Promise(r => setTimeout(r));
+      setEinkActive(true);
+      inFrame(TestBed.inject(OverlayContainer).getContainerElement(), 480, root => {
+        expect(root.querySelectorAll('mat-dialog-actions button').length).toBe(kind === 'fixed' ? 3 : 2);
+        expectEinkDialog(root, 640);
+        expectEdgeInFront(root.querySelector('.mat-mdc-dialog-content')!);
+      }, 640);
+    } finally { ref.close(); await new Promise(r => setTimeout(r)); }
+  });
 });

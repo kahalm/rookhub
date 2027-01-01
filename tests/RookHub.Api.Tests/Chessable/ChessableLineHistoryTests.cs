@@ -152,7 +152,7 @@ public class ChessableLineHistoryTests : IDisposable
         var annotated = ChessableLineHistory.Annotate(section, status, "987", startsWithBlack: false, startMoveNumber: 1);
 
         Assert.Contains("[ChessableLastTrained \"2026.11.05\"]\n[ChessableLevel \"7\"]\n[ChessableUrl \"https://www.chessable.com/variation/987/\"]\n", annotated);
-        Assert.Contains("\n\n{Chessable: zuletzt trainiert 05.11.2026, Stufe 7 — https://www.chessable.com/variation/987/} 1. e4", annotated);
+        Assert.Contains("\n\n{Chessable: zuletzt trainiert 05.11.2026, Stufe 7 – https://www.chessable.com/variation/987/} 1. e4", annotated);
         Assert.Contains("{Hauptlinie} {Chessable: hier 3× falsch (zuletzt 2.Nc3)} 2. Nf3 (2. Bc4 Nf6)", annotated);
         Assert.Contains("{Chessable: hier 1× falsch} 3. Bb5 $1 a6 *", annotated);
         Assert.StartsWith("[Event \"x\"]\n[White \"Spanisch\"]", annotated);
@@ -167,7 +167,7 @@ public class ChessableLineHistoryTests : IDisposable
 
         // ohne Stand: nur „noch nicht trainiert" + Link
         var unknown = ChessableLineHistory.Annotate(section, null, "987", false, 1);
-        Assert.Contains("{Chessable: noch nicht trainiert — https://www.chessable.com/variation/987/} 1. e4", unknown);
+        Assert.Contains("{Chessable: noch nicht trainiert – https://www.chessable.com/variation/987/} 1. e4", unknown);
         Assert.DoesNotContain("ChessableLevel", unknown);
         Assert.DoesNotContain("ChessableLastTrained", unknown);
     }

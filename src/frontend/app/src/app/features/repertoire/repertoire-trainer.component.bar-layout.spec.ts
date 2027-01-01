@@ -23,7 +23,7 @@ describe('RepertoireTrainerComponent Kopfleiste bei 600–768 px', () => {
 
   type Parts = { order?: boolean; more?: 'normal' | 'solo' | false };
 
-  /** Die Leiste wie im Trainer: Zurück (98 px), Name, Moduswahl (152 px), Reihenfolge-Knopf (229 px = längste deutsche
+  /** Die Leiste wie im Trainer: Zurück (98 px, bis 768 px nur der Pfeil mit 44 px), Name, Moduswahl (152 px), Reihenfolge-Knopf (229 px = längste deutsche
    *  Beschriftung), ⋮ (40 px). */
   async function render(width: number, parts: Parts = {}): Promise<Document> {
     const { order = true, more = 'normal' } = parts;
@@ -43,7 +43,7 @@ describe('RepertoireTrainerComponent Kopfleiste bei 600–768 px', () => {
         .stub { display: block; flex: none; border: 0; padding: 0; }
         ${componentCss()}
       </style></head><body><div class="trainer"><div class="bar" id="bar">
-        <a class="stub" id="back" style="width:98px;height:40px"></a>
+        <a class="stub" id="back" style="width:${width <= 768 ? 44 : 98}px;height:40px"></a>
         <span class="title" id="title"><span class="rep-name" id="name">Schwarz: Caro-Kann (ui-sweep)</span></span>
         <div class="stub mode-toggle" id="mode" style="min-width:152px;height:42px"></div>
         ${order ? '<button class="stub order-btn" id="order" style="width:229px;height:40px"></button>' : ''}
@@ -65,7 +65,7 @@ describe('RepertoireTrainerComponent Kopfleiste bei 600–768 px', () => {
 
       // erste Zeile: Zurück, Name, Moduswahl — der Name füllt, was übrig ist (statt auf „S…“ zu schrumpfen)
       expect(Math.abs(middle(title) - middle(mode))).withContext('Name und Moduswahl in einer Zeile').toBeLessThanOrEqual(2);
-      expect(title.width).withContext('Platz für den Namen').toBeGreaterThanOrEqual(bar.width - 98 - 152 - 2 * 12 - 1);
+      expect(title.width).withContext('Platz für den Namen').toBeGreaterThanOrEqual(bar.width - 44 - 152 - 2 * 12 - 1);
       expect(title.width).withContext('vorher blieben dem Namen hier 28–190 px').toBeGreaterThan(250);
       // zweite Zeile: Knopf links, ⋮ rechts — beide zusammen, keiner allein
       expect(order.top).withContext('Knopf unter der ersten Zeile').toBeGreaterThanOrEqual(mode.bottom);
@@ -143,7 +143,7 @@ describe('RepertoireTrainerComponent Seitenspalte mit langem Kommentar', () => {
         app-puzzle-board { display: block; aspect-ratio: 1; } ${css}
       </style></head><body><div _nghost-rt class="${brett ? 'two-boards' : ''}"><div class="trainer"><div style="height:100px"></div><div class="play">
         <div class="board-col"><app-puzzle-board id="brett"></app-puzzle-board><div class="board-nav" style="height:44px"></div></div>
-        <div class="side ${brett ? 'two' : ''}"><div class="side-info"><div class="info-head"><div class="counts">Linie 1</div></div><div class="info-left"><div class="comments-row"><div class="side-comments" id="text">
+        <div class="side ${brett ? 'two' : ''}"><div class="side-info"><div class="info-head"><div class="counts">Linie 1</div></div><div class="info-left"><div class="comments-row"><div class="side-comments panel" id="text">
           <div class="ctx-comment">${'<p>Ein langer Absatz zum Zug, der über mehrere Zeilen geht und Platz braucht.</p>'.repeat(absaetze)}</div></div></div><div class="move-panel panel" id="zuege" style="height:120px"></div></div>${brett ? '<app-variation-board id="zweites"></app-variation-board>' : ''}</div>
         <div class="side-task"><div class="comment-hold"><button id="weiter" style="height:${aufgabe}px">Weiter</button></div></div></div>
       </div></div></div></body></html>`);
@@ -154,7 +154,7 @@ describe('RepertoireTrainerComponent Seitenspalte mit langem Kommentar', () => {
   }
   const rect = (doc: Document, id: string) => doc.getElementById(id)!.getBoundingClientRect();
 
-  for (const [width, height] of [[1280, 640], [1400, 900], [820, 1100], [390, 844]]) {
+  for (const [width, height] of [[1280, 640], [1400, 900], [820, 1100], [390, 844], [480, 640]]) {
     it(`${width} × ${height} px: „Weiter“ bleibt sichtbar und steht mit kurzem wie langem Text gleich`, async () => {
       const kurz = rect(await render(width, height, 12), 'weiter').top;
       const doc = await render(width, height, 40);

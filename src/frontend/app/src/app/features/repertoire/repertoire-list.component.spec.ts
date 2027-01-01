@@ -139,7 +139,7 @@ describe('RepertoireListComponent convertToCourse Rückfrage', () => {
   it('ohne Bestätigung wird nichts umgewandelt und das Repertoire bleibt', () => {
     const { comp, repertoireService, ask } = make(false);
     comp.convertToCourse(comp.repertoires[0]);
-    expect(ask).toHaveBeenCalledWith('repertoire.list.convertMoveConfirm', { name: 'Nimzo' });
+    expect(ask).toHaveBeenCalledWith('repertoire.list.convertMoveConfirm', { name: 'Nimzo' }, { confirm: 'common.convert' });
     expect(repertoireService.convertToCourse).not.toHaveBeenCalled();
     expect(comp.repertoires.map(r => r.id)).toEqual([7]);
     expect(comp.converting).toBeNull();
@@ -620,7 +620,7 @@ describe('RepertoireListComponent: Reihenfolge der Zeilen', () => {
  */
 describe('RepertoireListComponent: ganze Zeile klickbar', () => {
   const rep = (id: number, extra: object = {}): any =>
-    ({ id, name: `Prep: Schett, Franz 2026 (${id})`, description: 'Trainingslinien gegen Schett, Franz — er hat Schwarz, ich spiele Weiß',
+    ({ id, name: `Prep: Schett, Franz 2026 (${id})`, description: 'Trainingslinien gegen Schett, Franz – er hat Schwarz, ich spiele Weiß',
        kind: 'Opening', fileCount: 1, isPublic: false, useForExtension: true, needsReimport: true, isShared: false, ...extra });
 
   async function render(list: () => any) {

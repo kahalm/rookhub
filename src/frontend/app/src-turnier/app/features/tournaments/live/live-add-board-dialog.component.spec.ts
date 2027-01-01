@@ -1,9 +1,13 @@
+import { OverlayContainer } from '@angular/cdk/overlay';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
+import { setEinkActive } from '@rh/core/eink';
+import { expectEdgeInFront, expectEinkDialog } from '@rh/testing/eink-dialog';
+import { inFrame } from '@rh/testing/phone-frame';
 import { AddBoardDialogData, LiveAddBoardDialogComponent } from './live-add-board-dialog.component';
 import { ExternalRoundView } from './live-boards.models';
 import { useRealTranslations } from '@rh/testing/real-translations';
@@ -57,6 +61,31 @@ describe('LiveAddBoardDialogComponent', () => {
     expect((fixture.nativeElement as HTMLElement).querySelectorAll('.ab-head').length).toBe(1);
   });
 
+  it('leeres Link-Feld nennt den Grund für „Laden“, mit der Eingabe verschwindet er', async () => {
+    await setup({ rows: [], added: [], ext: [] });
+    const el = fixture.nativeElement as HTMLElement;
+    const load = el.querySelector<HTMLButtonElement>('.ab-load')!;
+    expect(load.disabled).toBeTrue();
+    expect(el.querySelector('.why[role="status"]')?.textContent).toBe('tournaments.live.linkFirst');
+    fixture.componentInstance.link.set('https://lichess.org/broadcast/x');
+    await fixture.whenStable();
+    expect(load.disabled).toBeFalse();
+    expect(el.querySelector('.why')).toBeNull();
+  });
+
+  it('Trennpunkte aus rh-dots statt im Text, Liste der Runde mit gemeinsamem Weiterscroll-Hinweis', async () => {
+    await setup({ rows, added: [], ext: [] });
+    fixture.componentInstance.round.set(WM);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    for (const line of [el.querySelector('.ab-round')!, el.querySelector('.ab-scroll .ab-meta')!]) {
+      expect(line.classList).toContain('rh-dots');
+      expect(line.children.length).toBe(2);
+      expect(line.textContent).not.toContain('·');
+    }
+    expect(el.querySelector('.ab-scroll')!.classList).toContain('rh-scroll-hint-y');
+  });
+
   it('ungültiger Link: Fehler im Browser, keine Anfrage', async () => {
     await setup({ rows: [], added: [], ext: [] });
     const c = fixture.componentInstance;
@@ -74,7 +103,7 @@ describe('LiveAddBoardDialogComponent', () => {
     http.expectOne(r => r.url === '/api/live-boards/external').flush(WM);
     await fixture.whenStable();
     expect(c.ext()).toEqual(['fnmEB1kH.RD8sbYw1']);
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('FIDE World Championship 2026 · Game 3');
+    expect(Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.ab-round > span')).map(s => s.textContent)).toEqual(['FIDE World Championship 2026', 'Game 3']);
     c.done();
     expect(close).toHaveBeenCalledWith({ added: [], ext: ['fnmEB1kH.RD8sbYw1'] });
   });
@@ -127,7 +156,7 @@ describe('LiveAddBoardDialogComponent', () => {
     await fixture.whenStable();
     expect(c.ext()).toEqual(['fnmEB1kH.RD8sbYw1', `${round}.Verma_Aditya-Zwirs_Nico`]);
     expect(c.canAddExt(round)).toBeTrue();                 // dieselbe Runde kostet keinen neuen Platz
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('LCC Swiss · Round 2');
+    expect(Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.ab-round > span')).map(s => s.textContent)).toEqual(['LCC Swiss', 'Round 2']);
 
     c.link.set('https://www.chess.com/events/2026-fide-chess-world-championship');
     c.lookup();
@@ -143,6 +172,45 @@ describe('LiveAddBoardDialogComponent', () => {
     c.lookup();
     expect(c.linkError()).toBe('apiErrors.live_invalid_url');
     http.expectNone(() => true);
+  });
+
+  it('E-Ink, 480 × 640: Kante der Brettliste vor der angeschnittenen Zeile, Linie über den Knöpfen durchgehend (d16)', async () => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' })] });
+    await useRealTranslations('de');
+    const many = Array.from({ length: 12 }, (_, i) => ({ ...rows[0], key: '4.' + i, board: i + 1 }));
+    const ref = TestBed.inject(MatDialog).open(LiveAddBoardDialogComponent, { width: '560px', maxWidth: '94vw', data: { rows: many, added: [], ext: [] } });
+    ref.componentRef!.changeDetectorRef.detectChanges();
+    await new Promise(r => setTimeout(r));   // Material setzt die Klasse „mit Knöpfen“ erst danach
+    setEinkActive(true);
+    try {
+      inFrame(TestBed.inject(OverlayContainer).getContainerElement(), 480, root => {
+        expectEinkDialog(root, 640);
+        expectEdgeInFront(root.querySelector('.ab-scroll')!);
+      }, 640);
+    } finally { setEinkActive(false); ref.close(); await new Promise(r => setTimeout(r)); }
+  });
+
+  // Nachprüfung d16: der neue Grund unter „Laden“ machte den Inhalt am Laptop ein paar Pixel zu hoch, er rollte und schnitt die Zeile an.
+  it('Laptop 1366 × 768, 30 Bretter, leeres Link-Feld: nur die Brettliste rollt, der Grund unter „Laden“ steht ganz im Bild', async () => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' })] });
+    await useRealTranslations('de');
+    const many = Array.from({ length: 30 }, (_, i) => ({ ...rows[0], key: '4.' + i, board: i + 1 }));
+    const ref = TestBed.inject(MatDialog).open(LiveAddBoardDialogComponent, { width: '560px', maxWidth: '94vw', data: { rows: many, added: [], ext: [] } });
+    ref.componentRef!.changeDetectorRef.detectChanges();
+    await new Promise(r => setTimeout(r));
+    try {
+      for (const height of [704, 768, 800, 900]) {
+        inFrame(TestBed.inject(OverlayContainer).getContainerElement(), 1366, root => {
+          const content = root.querySelector<HTMLElement>('.mat-mdc-dialog-content')!, list = root.querySelector<HTMLElement>('.ab-scroll')!;
+          const why = root.querySelector<HTMLElement>('.why')!.getBoundingClientRect(), c = content.getBoundingClientRect();
+          expect(content.scrollHeight).withContext(`Inhalt rollt nicht bei ${height} px`).toBeLessThanOrEqual(content.clientHeight);
+          expect(why.height).withContext('Grund sichtbar').toBeGreaterThan(10);
+          expect(why.bottom).withContext(`Grund ganz im Inhalt bei ${height} px`).toBeLessThanOrEqual(c.bottom + 0.5);
+          expect(list.scrollHeight).withContext('die Brettliste rollt').toBeGreaterThan(list.clientHeight + 40);
+          expect(list.clientHeight).withContext(`mindestens drei Zeilen bei ${height} px`).toBeGreaterThanOrEqual(132);
+        }, height);
+      }
+    } finally { ref.close(); await new Promise(r => setTimeout(r)); }
   });
 
   // UI-Sweep 2026-12-14 (d13-t-live-dialog-kaestchen-abgeschnitten / -scroll-ohne-hinweis / -ergebnis-roh)

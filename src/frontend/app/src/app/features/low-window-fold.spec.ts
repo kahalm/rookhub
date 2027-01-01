@@ -26,33 +26,34 @@ import { RepertoirePlansComponent } from './repertoire/plans/repertoire-plans.co
  * der Vorlauf lag auf diesen Seiten bei 42–54 %, die Lernkarte ragte unter die Falz. Eine globale Regel (styles.scss)
  * und je Seite eine Abfrage `(max-width: 768px) and (max-height: 720px)`. Gelesen werden die KOMPILIERTEN Stile.
  */
-const LOW = '@media (max-width: 768px) and (max-height: 720px)';
+const LOW = '(max-width: 768px) and (max-height: 720px)';
 
 function css(cmp: Type<unknown>): string {
   return ((cmp as unknown as { ɵcmp: { styles: string[] } }).ɵcmp.styles).join('\n')
     .replace(/%NS%/g, '').replace(/\[_ngcontent-%COMP%\]/g, '').replace(/\s+/g, ' ');
 }
 
+/** Anfänge aller Blöcke, die im niedrigen Fenster gelten: die Abfrage allein oder als Teil einer Liste („Handy, niedriges Fenster“). */
+function lowStarts(all: string): number[] {
+  return Array.from(all.matchAll(/@media ([^{]+)\{/g)).filter(m => m[1].split(',').some(c => c.trim() === LOW)).map(m => m.index);
+}
+
 /** Inhalt aller Blöcke der Niedrig-Abfrage, in Reihenfolge. */
 function lowBlocks(cmp: Type<unknown>): string {
   const all = css(cmp);
-  const out: string[] = [];
-  let at = all.indexOf(LOW);
-  while (at >= 0) {
+  return lowStarts(all).map(at => {
     const open = all.indexOf('{', at);
     let depth = 1, i = open + 1;
     for (; i < all.length && depth > 0; i++) depth += all[i] === '{' ? 1 : all[i] === '}' ? -1 : 0;
-    out.push(all.slice(open + 1, i - 1));
-    at = all.indexOf(LOW, i);
-  }
-  return out.join(' ');
+    return all.slice(open + 1, i - 1);
+  }).join(' ');
 }
 
 /** Die Niedrig-Regel steht NACH der Grundregel desselben Selektors (gleiche Spezifität — die spätere gewinnt). */
 function lowAfterBase(cmp: Type<unknown>, selector: string): boolean {
   const all = css(cmp);
   const base = all.indexOf(`${selector} {`);
-  return base >= 0 && all.lastIndexOf(LOW) > base;
+  return base >= 0 && Math.max(...lowStarts(all)) > base;
 }
 
 describe('Niedrige Fenster (Boox 200 %): gemeinsame Regel in styles.scss', () => {

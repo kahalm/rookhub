@@ -32,7 +32,7 @@ function localInputToIso(local: string): string | null {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [FormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatButtonModule, MatIconModule, DateTimeFieldsComponent, TranslatePipe],
   template: `
-    <h2 mat-dialog-title>{{ (data.edition ? 'calc.series.editEdition' : 'calc.series.newEdition') | translate }} — {{ data.chapter }}</h2>
+    <h2 mat-dialog-title>{{ (data.edition ? 'calc.series.editEdition' : 'calc.series.newEdition') | translate }} – {{ data.chapter }}</h2>
     <mat-dialog-content class="ced">
       <mat-form-field appearance="outline" class="full">
         <mat-label>{{ 'calc.series.videoUrl' | translate }}</mat-label>

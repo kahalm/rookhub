@@ -3,12 +3,10 @@ import { HttpClient } from '@angular/common/http';
 import { EMPTY, Observable, catchError, expand, map, of, shareReplay, switchMap, timer } from 'rxjs';
 import { Chess } from 'chess.js';
 import type { RepertoireScope } from '../../core/repertoire.service';
-import { START_FEN } from '../../shared/pgn-viewer/pgn-parser';
-import { startNumbering } from './repertoire-move-format.util';
 import { TrainColor } from '../../shared/repertoire/repertoire-color.util';
 import { localStore, readJson, writeJson } from '../../core/local-json-store';
 import { formatPct } from '../../shared/format/pct';
-import { whiteToMove } from '../../shared/chess/fen-side';
+import { numberedLine } from '../../shared/chess/move-number';
 
 /**
  * Lochfinder + Linien-Häufigkeiten aus dem Lichess-Explorer (`POST /api/repertoires/{id}/explorer-analysis`).
@@ -211,19 +209,9 @@ export function nextRoundDelayMs(res: ExplorerAnalysisResult, previous: Explorer
   return 0;
 }
 
-/** Zugfolge mit Nummern ab der Startstellung („1. e4 c5 2. Nf3" bzw. „12… Nf6 13. Bg5"). */
+/** Zugfolge mit Nummern ab der Startstellung („1.e4 c5 2.Nf3“ bzw. „12…Nf6 13.Bg5“). */
 export function formatPath(startFen: string | null, sans: string[]): string {
-  const { side, fullMove } = startNumbering(startFen || START_FEN);
-  const parts: string[] = [];
-  let cur = side;
-  let num = fullMove;
-  sans.forEach((san, i) => {
-    if (cur === 'w') parts.push(`${num}. ${san}`);
-    else parts.push(i === 0 ? `${num}… ${san}` : san);
-    if (cur === 'b') num++;
-    cur = cur === 'w' ? 'b' : 'w';
-  });
-  return parts.join(' ');
+  return numberedLine(startFen, sans);
 }
 
 /**
@@ -250,11 +238,9 @@ export function formatPercent(x: number, lang?: string | null): string {
   return formatPct(p, lang, digits, digits);
 }
 
-/** Beschriftung des fehlenden Zugs mit Nummer („5… g6"). */
+/** Beschriftung des fehlenden Zugs mit Nummer („5…g6“). */
 export function holeMoveLabel(hole: RepertoireHole): string {
-  const parts = hole.fen.split(/\s+/);
-  const num = parseInt(parts[5] || '1', 10) || 1;
-  return whiteToMove(hole.fen) ? `${num}. ${hole.san}` : `${num}… ${hole.san}`;
+  return numberedLine(hole.fen, [hole.san]);
 }
 
 /** Stellung NACH dem fehlenden Zug samt Zugfeldern — fürs Brett. `null`, wenn der Zug nicht geht. */

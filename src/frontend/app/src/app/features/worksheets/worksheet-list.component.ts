@@ -154,7 +154,7 @@ export class WorksheetListComponent implements OnInit {
   clearClipboard(): void {
     const clip = this.clipboard;
     if (!clip || clip.itemCount === 0) return;
-    this.confirm.ask(clip.itemCount === 1 ? 'worksheets.list.clearConfirmOne' : 'worksheets.list.clearConfirm', { n: clip.itemCount }).subscribe(ok => {
+    this.confirm.ask(clip.itemCount === 1 ? 'worksheets.list.clearConfirmOne' : 'worksheets.list.clearConfirm', { n: clip.itemCount }, { confirm: this.translate.instant('worksheets.list.clear') }).subscribe(ok => {
       if (!ok) return;
       this.worksheets.clear(clip.id).subscribe({ next: () => this.load(), error: () => this.failed() });
     });
@@ -169,7 +169,7 @@ export class WorksheetListComponent implements OnInit {
 
   /** Mitbearbeiter verlässt ein geteiltes Blatt (beim Besitzer bleibt es). */
   leave(sheet: WorksheetSummary): void {
-    this.confirm.ask('worksheets.collab.leaveConfirm', { name: sheet.name }).subscribe(ok => {
+    this.confirm.ask('worksheets.collab.leaveConfirm', { name: sheet.name }, { confirm: this.translate.instant('worksheets.collab.leave') }).subscribe(ok => {
       if (!ok) return;
       this.worksheets.leave(sheet.id).subscribe({ next: () => this.load(), error: () => this.failed() });
     });

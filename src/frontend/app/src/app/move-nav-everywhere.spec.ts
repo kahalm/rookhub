@@ -31,6 +31,22 @@ export function hasOwnNav(source: string): boolean {
   return START_ICON.test(source.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, ''));
 }
 
+/** Nur „zurück“ und „vor“ (ohne „Anfang“) neben einem Brett, mit dem Grund. */
+const CHEVRONS: Readonly<Record<string, string>> = {
+  'src/app/features/courses/calc/calculation.component.html': 'blättert durch Aufgaben, nicht durch Züge',
+  'src/app/features/worksheets/worksheet-solve.component.html': 'blättert durch Aufgaben, nicht durch Züge',
+  'src/app/features/games/summary/summary-inline-board.component.ts': 'kleines Brett im Text: die Linie hat nur wenige Züge',
+  'src/app/features/repertoire/plans/plan-pin-tray.component.ts': 'kleine angepinnte Bretter: für vier Knöpfe ist die Karte zu schmal',
+};
+
+/** Ein Brett, neben dem nur Pfeile „zurück“/„vor“ stehen, ohne die gemeinsame Leiste (d16-rk-partieanalyse-eigene-zugleiste)? */
+export function hasChevronNav(source: string): boolean {
+  const code = source.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '');
+  const icon = (name: string) => new RegExp('<mat-icon[^>]*>\\s*' + name + '\\s*</mat-icon>').test(code);
+  return /<app-(chess|puzzle|analysis)-board\b/.test(code) && icon('chevron_left') && icon('chevron_right')
+    && !/<app-(move|review)-nav\b/.test(code);
+}
+
 /** Eigene Leisten ohne Rückfrage am Anfang/Ende: ohne beide Knöpfe oder nicht für Züge. */
 const NO_CONFIRM = [
   'src/app/features/ebooks/ebook-reader.component.html', 'src/app/features/ebooks/ebook-tree-panel.component.ts',
@@ -69,6 +85,14 @@ describe('Unter jedem Brett dieselbe Zugleiste (oder begründet eine eigene)', (
     expect(hasOwnNav('/** ⏮: an den Anfang */ <!-- ⏮ --><app-move-nav />')).toBeFalse();
   });
 
+  it('erkennt ein Brett, unter dem nur Pfeile „zurück“ und „vor“ stehen', () => {
+    const arrows = '<mat-icon>chevron_left</mat-icon><mat-icon>chevron_right</mat-icon>';
+    expect(hasChevronNav('<app-chess-board />' + arrows)).toBeTrue();
+    expect(hasChevronNav('<app-chess-board /><app-move-nav />' + arrows)).toBeFalse();
+    expect(hasChevronNav('<app-chess-board /><mat-icon>chevron_right</mat-icon>')).toBeFalse();
+    expect(hasChevronNav(arrows)).toBeFalse();
+  });
+
   it('erkennt ein Brett mit Zugleiste ohne Tippzonen', () => {
     expect(lacksTap('<app-chess-board /><app-move-nav />')).toBeTrue();
     expect(lacksTap('<app-puzzle-board /><mat-icon>first_page</mat-icon><!-- <app-board-tap /> -->')).toBeTrue();
@@ -82,17 +106,20 @@ describe('Unter jedem Brett dieselbe Zugleiste (oder begründet eine eigene)', (
     const urls = Object.keys(files).filter(u => /^\/base\/src[\w-]*\/.+\.(ts|html)$/.test(u) && !u.endsWith('.spec.ts')
       && !u.includes('/environments/changelog'));
     expect(urls.length).withContext('Quelltexte nicht ausgeliefert — files in karma.conf.js?').toBeGreaterThan(500);
-    const own: string[] = [], noTap: string[] = [], noConfirm: string[] = [];
+    const own: string[] = [], noTap: string[] = [], noConfirm: string[] = [], chevrons: string[] = [];
     await Promise.all(urls.map(async url => {
       const res = await fetch(url);
       if (!res.ok) throw new Error(url + ': HTTP ' + res.status);
       const source = await res.text(), file = url.slice('/base/'.length);
       if (hasOwnNav(source)) own.push(file);
       if (hasOwnNav(source) && !(source.includes('appConfirmJump="start"') && source.includes('appConfirmJump="end"'))) noConfirm.push(file);
+      if (hasChevronNav(source) && !hasOwnNav(source)) chevrons.push(file);
       if (lacksTap(source)) noTap.push(file);
     }));
     expect(own.filter(f => !OWN[f])).withContext('app-move-nav benutzen oder mit Begründung in OWN eintragen').toEqual([]);
     expect(Object.keys(OWN).filter(f => !own.includes(f))).withContext('hat keine eigene Leiste mehr').toEqual([]);
+    expect(chevrons.filter(f => !CHEVRONS[f])).withContext('app-move-nav benutzen oder mit Begründung in CHEVRONS eintragen').toEqual([]);
+    expect(Object.keys(CHEVRONS).filter(f => !chevrons.includes(f))).withContext('hat keine eigenen Pfeile mehr').toEqual([]);
     expect(noConfirm.sort()).withContext('Anfang/Ende fragen nach: appConfirmJump (DESIGN 5.12)').toEqual([...NO_CONFIRM].sort());
     expect(noTap.filter(f => !NO_TAP[f])).withContext('app-board-tap über das Brett legen oder mit Begründung in NO_TAP eintragen').toEqual([]);
     expect(Object.keys(NO_TAP).filter(f => !noTap.includes(f))).withContext('hat Tippzonen oder keine Zugleiste mehr').toEqual([]);

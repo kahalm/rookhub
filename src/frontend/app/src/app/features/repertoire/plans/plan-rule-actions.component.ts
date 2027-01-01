@@ -11,7 +11,7 @@ import { PlanSavedStore } from './plan-saved.store';
 import { PLAN_TEXT_MAX } from './plans.models';
 
 /**
- * „Übernehmen“, „Umformulieren“ und „Verwerfen“ an einer vorgeschlagenen Merkregel. Umformulieren öffnet den Satz als Feld und
+ * „Umformulieren“, „Übernehmen“ und „Verwerfen“ an einer vorgeschlagenen Merkregel. Umformulieren öffnet den Satz als Feld und
  * übernimmt ihn in den eigenen Worten. Ohne Speicher (reine Anzeige) bleibt die Zeile leer.
  */
 @Component({
@@ -24,15 +24,16 @@ import { PLAN_TEXT_MAX } from './plans.models';
       @if (saved.isKept(ruleKey())) {
         <span class="kept"><mat-icon>bookmark_added</mat-icon>{{ 'plans.saved.isKept' | translate }}</span>
       } @else {
+        <!-- „Umformulieren“ vorn: fällt das „Übernehmen“ dahinter weg, bleibt es stehen, und „Verwerfen“ rückt nicht unter den Zeiger. -->
+        <button mat-button type="button" class="reword" [attr.aria-expanded]="draft() !== null" (click)="edit()">
+          <mat-icon>edit</mat-icon>{{ 'plans.saved.reword' | translate }}
+        </button>
         <!-- Offenes Formular: dort steht „Übernehmen“ mit dem eigenen Wortlaut. -->
         @if (!draft()) {
           <button mat-button type="button" class="keep" [disabled]="saved.locked(ruleKey())" (click)="saved.keep(ruleKey())">
             <mat-icon>bookmark_add</mat-icon>{{ 'plans.saved.keep' | translate }}
           </button>
         }
-        <button mat-button type="button" class="reword" [attr.aria-expanded]="draft() !== null" (click)="edit()">
-          <mat-icon>edit</mat-icon>{{ 'plans.saved.reword' | translate }}
-        </button>
         <button mat-button type="button" class="dismiss" [disabled]="saved.locked(ruleKey())" (click)="saved.dismiss(ruleKey())">
           <mat-icon>close</mat-icon>{{ 'plans.saved.dismiss' | translate }}
         </button>

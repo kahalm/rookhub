@@ -7,6 +7,7 @@ import { MAT_DIALOG_DATA, MatDialog } from '@angular/material/dialog';
 import { SnackbarService } from '../../core/snackbar.service';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
+import { parseColor, resolveColor } from '../../testing/contrast';
 import { SharePuzzleDialogComponent } from './share-puzzle-dialog.component';
 
 /** Direkter Konstruktor-Test der Link-Auswahl. */
@@ -93,6 +94,7 @@ describe('SharePuzzleDialogComponent', () => {
     expect(document.activeElement?.closest('.link-row button')).not.toBeNull();
     expect(input.scrollLeft).toBe(0);
     expect(getComputedStyle(input).textOverflow).toBe('ellipsis');
+    expect(parseColor(getComputedStyle(input).borderTopColor)).toEqual(resolveColor('var(--mat-sys-outline)'));   // d16: in E-Ink schwarz
     dialog.closeAll();
     TestBed.resetTestingModule();
   });

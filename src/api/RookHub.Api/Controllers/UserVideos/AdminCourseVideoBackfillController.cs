@@ -25,7 +25,7 @@ public class AdminCourseVideoBackfillController(CourseVideoBackfill backfill) : 
     [DenyWhileImpersonating]
     public async Task<ActionResult<CourseVideoBackfillDto>> Start([FromQuery] bool dryRun = true, [FromQuery] bool restart = false, CancellationToken ct = default)
         => Accepted(await backfill.StartAsync(dryRun, restart, ct)
-            ?? throw new ConflictException("A backfill run is already in progress — see GET /api/admin/course-video-backfill."));
+            ?? throw new ConflictException("A backfill run is already in progress – see GET /api/admin/course-video-backfill."));
 
     /// <summary>Anhalten; der nächste Start derselben Art macht dort weiter.</summary>
     [HttpDelete]

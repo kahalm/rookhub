@@ -86,7 +86,7 @@ describe('PositionSetupComponent', () => {
         root.style.width = '560px';
         const top = root.getBoundingClientRect().top;
         const actions = root.querySelector('.ps-actions')!.getBoundingClientRect();
-        expect(root.querySelector('.ps-board')!.getBoundingClientRect().width).toBeCloseTo(372, 0);
+        expect(root.querySelector('.ps-board-wrap')!.getBoundingClientRect().width).toBeCloseTo(372, 0);
         // Über dem Editor stehen 132 px (Kopfleiste, Überschrift).
         expect(132 + actions.bottom - top).toBeLessThanOrEqual(768);
         // Werkzeugzeile und Knöpfe stehen an den Kanten des Bretts, die Werkzeugzeile einzeilig.
@@ -100,6 +100,36 @@ describe('PositionSetupComponent', () => {
         expect(root.querySelector('.ps-tools')!.getBoundingClientRect().height).toBeLessThanOrEqual(56);
       }, 768);
     } finally { el.remove(); }
+  });
+
+  it('rastet ein: Brett und Figurenleisten an denselben Kanten, mittig; unter 300 px kleine Koordinaten, auf E-Ink unter 340 px keine', async () => {
+    await TestBed.configureTestingModule({
+      imports: [PositionSetupComponent],
+      providers: [provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' })],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(PositionSetupComponent);
+    const el = fixture.nativeElement as HTMLElement;
+    el.style.cssText = 'display:block;width:366px';
+    document.body.appendChild(el);
+    try {
+      fixture.detectChanges();
+      for (const [room, drawn] of [[366, 360], [372, 368], [400, 400], [344, 344], [339, 336], [306, 304], [300, 296], [210, 208]]) {
+        el.style.width = `${room}px`;
+        await new Promise(r => setTimeout(r, 80));
+        const box = (sel: string) => el.querySelector(sel)!.getBoundingClientRect();
+        const host = el.getBoundingClientRect(), board = box('cg-container');
+        expect(board.width).withContext(`${room} px`).toBeCloseTo(drawn, 1);
+        expect(Math.abs((board.left - host.left) - (host.right - board.right))).withContext(`${room} px mittig`).toBeLessThanOrEqual(0.5);
+        for (const sel of ['.ps-board', '.ps-spares', '.ps-tools', '.ps-actions']) {
+          expect(Math.abs(box(sel).left - board.left)).withContext(`${room} px ${sel} links`).toBeLessThanOrEqual(0.5);
+          expect(Math.abs(box(sel).right - board.right)).withContext(`${room} px ${sel} rechts`).toBeLessThanOrEqual(0.5);
+        }
+        expect(el.querySelector('.cg-wrap')!.classList.contains('cg-small')).withContext(`${room} px`).toBe(drawn < 300);
+        document.documentElement.classList.add('eink');
+        expect(getComputedStyle(el.querySelector('coords')!).display === 'none').withContext(`${room} px E-Ink`).toBe(drawn < 340);
+        document.documentElement.classList.remove('eink');
+      }
+    } finally { document.documentElement.classList.remove('eink'); el.remove(); }
   });
 
   for (const dark of [true, false]) {

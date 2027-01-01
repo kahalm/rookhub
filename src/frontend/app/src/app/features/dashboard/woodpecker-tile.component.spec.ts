@@ -215,7 +215,7 @@ describe('WoodpeckerTileComponent (Dashboard-Kachel)', () => {
   it('break: Pause-Satz und nur ein Textlink zur Übersicht', () => {
     const p = plan('break', [cycle(1, { finishedAt: iso(-3_600_000) })], { nextCycleAt: iso(20 * 3_600_000) });
     const { actions, text } = render(p);
-    expect(text).toContain('Break – cycle 2 can start from');
+    expect(text).toMatch(/Break – cycle 2 can start from .*\b20\d\d, \d/);
     expect(actions.length).toBe(1);
     expect(actions[0].classList).toContain('wp-overview');
     expect(actions[0].classList).not.toContain('wp-primary');

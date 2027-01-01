@@ -81,16 +81,22 @@ describe('Schmales Fenster (Handy mit großer UI-Größe)', () => {
     ['Lückensuche', GapProposalsComponent, '.gap-row .gap-depth-pick'],
   ];
   // Analyse und „Kurs blättern“ brechen auf jeder Breite um; gemessen in ihren eigenen Specs („Zugleiste im Fenster“).
-  const at = (text: string, selector: string, from = 0) => text.indexOf(`${selector} {`, from);
   for (const [name, cmp, selector] of WRAP) {
-    it(`${name}: ${selector} bricht unter 320 px um, nach der letzten gegenteiligen Regel`, () => {
-      const text = css(cmp).replace(/ ?\{ ?/g, ' {').replace(/ ?; ?/g, ';').replace(/: /g, ':');
-      const block = text.lastIndexOf('(max-width:319.98px)');
-      expect(block).toBeGreaterThan(-1);
-      const rule = at(text, selector, text.indexOf('(max-width:319.98px)'));
-      expect(text.slice(rule, text.indexOf('}', rule))).toContain('flex-wrap:wrap');
-      for (let i = at(text, selector, rule + 1); i >= 0; i = at(text, selector, i + 1)) {
-        expect(text.slice(i, text.indexOf('}', i))).withContext('spätere Regel').not.toContain('flex-wrap:nowrap');
+    it(`${name}: ${selector} bricht unter 320 px um`, () => {
+      const style = document.head.appendChild(document.createElement('style'));
+      style.textContent = css(cmp);
+      const box = document.body.appendChild(document.createElement('div'));
+      const el = selector.split(' ').reduce<HTMLElement>((parent, cls) => {
+        const child = parent.appendChild(document.createElement('div'));
+        child.className = cls.slice(1);
+        return child;
+      }, box);
+      const state = [312, 195].map(w => atWindowWidth(w, () => [getComputedStyle(el).display, getComputedStyle(el).flexWrap]));
+      box.remove();
+      style.remove();
+      for (const [display, wrap] of state) {
+        expect(display).toMatch(/flex$/);
+        expect(wrap).toBe('wrap');
       }
     });
   }

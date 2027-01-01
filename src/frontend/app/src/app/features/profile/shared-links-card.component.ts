@@ -115,7 +115,7 @@ export class SharedLinksCardComponent implements OnInit {
   }
 
   revoke(l: OwnSharedLine): void {
-    this.confirm.ask('profile.sharedLinks.revokeConfirm', { title: this.label(l) })
+    this.confirm.ask('profile.sharedLinks.revokeConfirm', { title: this.label(l) }, { confirm: this.translate.instant('profile.sharedLinks.revoke') })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(ok => {
         if (!ok) return;

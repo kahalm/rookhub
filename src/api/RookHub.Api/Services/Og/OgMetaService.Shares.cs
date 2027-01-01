@@ -164,7 +164,7 @@ public partial class OgMetaService
                 var drill = kind == LessonDrillKind;
                 var title = $"{(drill ? "Training drill" : "Training session")} · {Day(l.Date)}";
                 var desc = drill
-                    ? $"{DrillCount(l)} positions from a training session — find the moves on RookHub"
+                    ? $"{DrillCount(l)} positions from a training session – find the moves on RookHub"
                     : !string.IsNullOrWhiteSpace(l.Summary) ? Shorten(l.Summary.Trim(), 200)
                     : string.Join(" · ", LessonCard(l, false).Lines.Append("watch the training session on RookHub"));
                 return new OgPage(title, desc, $"{img}?c={CardVersion}", canonical, "article");
@@ -196,7 +196,7 @@ public partial class OgMetaService
             {
                 if (await MasterGameAsync(id, ct) is not { } m) return null;
                 var desc = string.Join(" · ", new[] { m.Result is { Length: > 0 } r && r != "*" ? r : null, EventOf(m.Pgn),
-                    m.PlayedAt?.Year.ToString(CultureInfo.InvariantCulture), "master game — replay it on RookHub" }.Where(x => !string.IsNullOrWhiteSpace(x)));
+                    m.PlayedAt?.Year.ToString(CultureInfo.InvariantCulture), "master game – replay it on RookHub" }.Where(x => !string.IsNullOrWhiteSpace(x)));
                 return new OgPage(GameTitle(Player(m.White), m.WhiteElo, Player(m.Black), m.BlackElo), desc, $"{img}?c={CardVersion}", canonical, "article");
             }
             case CourseKind:
@@ -204,7 +204,7 @@ public partial class OgMetaService
                 if (await CourseAsync(id, ct) is not { } c) return null;
                 var title = c.Chapter is null ? c.Name : $"{c.Chapter} · {c.Name}";
                 var desc = !string.IsNullOrWhiteSpace(c.Description) && c.Chapter is null ? Shorten(c.Description.Trim(), 200)
-                    : $"{c.Count} {(c.Count == 1 ? "position" : "positions")} · free chess course on RookHub — no account needed";
+                    : $"{c.Count} {(c.Count == 1 ? "position" : "positions")} · free chess course on RookHub – no account needed";
                 return new OgPage(title, desc, $"{img}?c={CardVersion}", canonical);
             }
         }
@@ -379,7 +379,7 @@ public partial class OgMetaService
         var lines = new List<string>();
         if (c.Chapter is not null) lines.Add(c.Name);
         lines.Add($"{c.Count} {(c.Count == 1 ? "position" : "positions")}");
-        lines.Add("Free on RookHub — no account needed");
+        lines.Add("Free on RookHub – no account needed");
         return new OgCard
         {
             Boards = [new OgDiagram(pos, !white, last)],

@@ -4,9 +4,12 @@ import {
 
 describe('evalInWords (d14-rk-matt-kuerzel-auch-gut)', () => {
   const t = (k: string, p?: any) => `${k}:${p?.n}`;
-  it('schreibt ein Matt des Spielers aus (Weiß-Sicht, auch mit Schwarz), Zahlen bleiben', () => {
-    expect(evalInWords('#4', 'white', t)).toBe('puzzles.offPath.mateIn:4');
-    expect(evalInWords('#-2', 'black', t)).toBe('puzzles.offPath.mateIn:2');
+  it('schreibt ein Matt des Spielers aus (Weiß-Sicht, auch mit Schwarz), der eigene Zug zählt mit; Zahlen bleiben', () => {
+    expect(evalInWords('#4', 'white', t)).toBe('puzzles.offPath.mateIn:5');
+    expect(evalInWords('#1', 'white', t)).toBe('puzzles.offPath.mateIn:2');
+    expect(evalInWords('#-2', 'black', t)).toBe('puzzles.offPath.mateIn:3');
+    expect(evalInWords('#0', 'white', t)).toBe('puzzles.offPath.mateIn:1');
+    expect(evalInWords('#0', 'black', t)).toBe('puzzles.offPath.mateIn:1');
     expect(evalInWords('+1.1', 'white', t)).toBe('+1.1');
   });
   it('Matt gegen den Spieler: null', () => {

@@ -125,7 +125,7 @@ export class TrainingSharePanelComponent implements OnInit {
   }
 
   revoke(s: TrainingShare): void {
-    this.confirm.ask('trainingVideos.share.revokeConfirm').subscribe(ok => {
+    this.confirm.ask('trainingVideos.share.revokeConfirm', undefined, { confirm: this.translate.instant('trainingVideos.share.revoke') }).subscribe(ok => {
       if (!ok) return;
       this.svc.revokeShare(this.lessonId(), s.id).subscribe({
         next: () => this.shares.update(list => list.filter(x => x.id !== s.id)),

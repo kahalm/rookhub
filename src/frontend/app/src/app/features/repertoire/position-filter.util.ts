@@ -1,5 +1,5 @@
 import { ParsedGame } from '../../shared/pgn-viewer/pgn-parser';
-import { whiteToMove } from '../../shared/chess/fen-side';
+import { numberedLine } from '../../shared/chess/move-number';
 import type { PositionLookupResult } from '../../core/repertoire.service';
 
 /**
@@ -72,18 +72,7 @@ export function commonStartFen(startFens: readonly string[], fallback: string): 
   return startFens.every(f => normalizeFen(f) === first) ? startFens[0] : null;
 }
 
-/** SAN-Folge mit Zugnummern („1. e4 e5 2. Nf3 …"); ab einer FEN mit deren Zugnummer, Schwarz am Zug „1… Kd8". */
+/** SAN-Folge mit Zugnummern („1.e4 e5 2.Nf3“); ab einer FEN mit deren Zugnummer, Schwarz am Zug „1…Kd8“. */
 export function formatSansWithNumbers(sans: string[], startFen?: string): string {
-  const f = (startFen ?? '').split(' ');
-  const blackFirst = !whiteToMove(startFen);
-  const firstNo = Math.max(1, parseInt(f[5] ?? '', 10) || 1);
-  const parts: string[] = [];
-  sans.forEach((san, i) => {
-    const ply = i + (blackFirst ? 1 : 0);          // 0 = Weiß am Zug im ersten Zug
-    const no = firstNo + Math.floor(ply / 2);
-    if (ply % 2 === 0) parts.push(`${no}.`);
-    else if (i === 0) parts.push(`${no}…`);
-    parts.push(san);
-  });
-  return parts.join(' ');
+  return numberedLine(startFen, sans);
 }

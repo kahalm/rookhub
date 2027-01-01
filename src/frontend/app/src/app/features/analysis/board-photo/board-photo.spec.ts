@@ -205,7 +205,20 @@ describe('BoardPhotoDialogComponent', () => {
     expect(ref.disableClose).toBeFalse();
     expect(ref.updateSize.calls.mostRecent().args).toEqual(['560px']);
     expect(el.querySelector('.bp-error')!.textContent).toContain('analysis.boardPhoto.error.dailyLimit');
-    expect((el.querySelector('.bp-camera') as HTMLButtonElement).disabled).toBeTrue();
+    expect((el.querySelector('.bp-choose') as HTMLButtonElement).disabled).toBeTrue();
+  });
+
+  it('„Foto aufnehmen“ nur mit Finger als Haupteingabe, sonst ist „Bild auswählen“ der Hauptknopf (d16)', async () => {
+    const mouse = await create();
+    expect(mouse.el.querySelector('.bp-camera')).toBeNull();
+    expect(mouse.el.querySelector('.bp-choose')!.classList).toContain('mat-mdc-unelevated-button');
+    mouse.f.destroy();
+    TestBed.resetTestingModule();
+    const real = window.matchMedia.bind(window);
+    spyOn(window, 'matchMedia').and.callFake(q => q === '(pointer: coarse)' ? { matches: true } as MediaQueryList : real(q));
+    const touch = await create();
+    expect(touch.el.querySelector('.bp-camera')!.classList).toContain('mat-mdc-unelevated-button');
+    expect(touch.el.querySelector('.bp-choose')!.classList).toContain('mat-mdc-outlined-button');
   });
 
   it('mit übergebenem Foto beginnt er bei den Ecken; zu kleine Bretter werden nicht gelesen', async () => {

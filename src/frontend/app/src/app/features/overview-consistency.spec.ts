@@ -6,6 +6,8 @@ import { ReprocessBannerComponent } from '../shared/reprocess-banner/reprocess-b
 import { TestBed } from '@angular/core/testing';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { provideTranslateService } from '@ngx-translate/core';
+import { HelpHintComponent } from '../shared/help-hint/help-hint.component';
 import { inFrame } from '../testing/phone-frame';
 import { StaleBadgeComponent } from '../shared/reprocess-banner/stale-badge.component';
 
@@ -263,6 +265,31 @@ describe('Gleichartige Übersichten: ein Kopf, ein Raster, ein Kartentitel (d12)
     expect(size(390, 844)).toBeCloseTo(25.6, 1);
     expect(size(480, 640)).toBeCloseTo(24, 1);
     expect(size(1200, 844)).toBeCloseTo(32, 1);
+  });
+
+  it('d16: ⓘ am Titel überall im selben Abstand und auf Höhe der Schriftmitte', () => {
+    @Component({ imports: [HelpHintComponent], template: `
+      <div class="overview-head"><div class="title-row"><h1><span class="t">Kurse</span></h1><app-help-hint icon="info_outline" text="x" /></div></div>
+      <h1 class="overview-title"><span class="t">Partien</span><span class="rh-nowrap">&nbsp;<app-help-hint icon="info_outline" text="x" /></span></h1>` })
+    class HostComponent {}
+    TestBed.configureTestingModule({ providers: [provideTranslateService({ fallbackLang: 'en' })] });
+    const fixture = TestBed.createComponent(HostComponent);
+    fixture.detectChanges();
+    for (const [w, h] of [[1200, 844], [390, 844], [480, 640]]) {
+      inFrame(fixture.nativeElement as HTMLElement, w, root => {
+        const [a, b] = Array.from(root.querySelectorAll('app-help-hint')).map((hint, i) => {
+          const text = root.querySelectorAll('.t')[i].getBoundingClientRect(), box = hint.getBoundingClientRect();
+          return { gap: box.left - text.right, mid: (box.top + box.bottom - text.top - text.bottom) / 2 };
+        });
+        expect(Math.abs(a.gap - b.gap)).withContext(w + ' px Abstand').toBeLessThanOrEqual(1);
+        expect(Math.abs(a.mid - b.mid)).withContext(w + ' px Höhe').toBeLessThanOrEqual(1);
+      }, h);
+    }
+  });
+
+  it('d16: Partien und E-Books halten das ⓘ beim letzten Wort des Titels', async () => {
+    for (const url of ['games/games-list.component.ts', 'ebooks/ebook-list.component.html'])
+      expect(await read('/base/src/app/features/' + url)).withContext(url).toMatch(/<h1 class="overview-title">[^\n]*<span class="rh-nowrap">&nbsp;<app-help-hint/);
   });
 
   it('d15: leere Knopfgruppe im Kopf hält keinen Abstand (Offline-Liste), mit Knopf ist sie da', () => {

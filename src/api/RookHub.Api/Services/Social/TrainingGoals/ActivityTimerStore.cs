@@ -185,7 +185,7 @@ internal sealed class ActivityTimerStore
     /// Kein Schnitt mitten in einem Surrogat-Paar.</summary>
     internal static string ComposeTimerNote(string label, string? note)
     {
-        var text = string.IsNullOrWhiteSpace(note) ? label : $"{label} — {note.Trim()}";
+        var text = string.IsNullOrWhiteSpace(note) ? label : $"{label} – {note.Trim()}";
         if (text.Length <= ManualNoteMaxLength) return text;
         var cut = char.IsHighSurrogate(text[ManualNoteMaxLength - 1]) ? ManualNoteMaxLength - 1 : ManualNoteMaxLength;
         return text[..cut].TrimEnd();

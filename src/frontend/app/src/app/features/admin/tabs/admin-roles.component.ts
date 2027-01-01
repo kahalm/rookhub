@@ -212,7 +212,7 @@ export class AdminRolesComponent implements OnInit {
 
   deleteRole(role: Role): void {
     if (role.isSystem) return;
-    this.confirm.ask('admin.roles.confirmDelete', { name: role.name }).subscribe(ok => {
+    this.confirm.ask('admin.roles.confirmDelete', { name: role.name }, { confirm: this.translate.instant('common.delete') }).subscribe(ok => {
       if (!ok) return;
       this.admin.deleteRole(role.id).subscribe({
         next: () => { this.snackbar.info(this.translate.instant('admin.roles.deleted')); this.loadRoles(); },

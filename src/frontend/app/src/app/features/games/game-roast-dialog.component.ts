@@ -37,7 +37,7 @@ export type GameRoastResult = 'analyze' | undefined;
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [MatDialogModule, MatButtonModule, MatIconModule, MatProgressSpinnerModule, TranslatePipe],
   template: `
-    <h2 mat-dialog-title>🔥 {{ 'games.roast.title' | translate }}</h2>
+    <h2 mat-dialog-title>{{ 'games.roast.title' | translate }}</h2>
     <div mat-dialog-content class="content">
       @if (state(); as s) {
         @if (!s.available) {

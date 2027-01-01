@@ -400,6 +400,17 @@ describe('SheetEditSession – nach „Partie hier beenden“ endet das Formular
   });
 });
 
+describe('SheetEditSession – Kennzeichnung „von Hand“', () => {
+  it('nur mit Formular: ohne Formular-Einträge ist kein Zug als von Hand gekennzeichnet', () => {
+    const plies: ScoresheetPly[] = [{ w: 0, written: '', san: 'e4', uci: 'e2e4', match: 'user', uncertain: false }];
+    const s = new SheetEditSession({ resolve: jasmine.createSpy('resolve') });
+    s.loadSheet({ plies, written: [] });
+    expect(s.plyClass(0)['user']).toBeFalse();
+    s.loadSheet({ plies, written: ['e4'] });
+    expect(s.plyClass(0)['user']).toBeTrue();
+  });
+});
+
 describe('SheetEditSession – Uhr nach dem Zug (1.015.0)', () => {
   const ply = (w: number, san: string, uci: string, extra: Partial<ScoresheetPly> = {}): ScoresheetPly =>
     ({ w, written: san, san, uci, match: 'written', uncertain: false, ...extra });

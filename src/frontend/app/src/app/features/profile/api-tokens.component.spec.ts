@@ -74,8 +74,8 @@ describe('ApiTokensComponent', () => {
     c.revoke({ ...token, scope: 'engine' });
     c.revoke({ ...token, scope: 'extension' });
     expect(ask.calls.allArgs()).toEqual([
-      ['profile.tokens.revokeConfirmEngine', { name: 'PC' }],
-      ['profile.tokens.revokeConfirm', { name: 'PC' }],
+      ['profile.tokens.revokeConfirmEngine', { name: 'PC' }, { confirm: 'profile.tokens.revoke' }],
+      ['profile.tokens.revokeConfirm', { name: 'PC' }, { confirm: 'profile.tokens.revoke' }],
     ]);
   });
 

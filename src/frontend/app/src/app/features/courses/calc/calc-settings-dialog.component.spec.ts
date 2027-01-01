@@ -2,6 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { MatDialogRef } from '@angular/material/dialog';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
+import { EinkService } from '../../../core/eink.service';
+import { inFrame } from '../../../testing/phone-frame';
 import { PreferencesService } from '../../../core/preferences.service';
 import { BOARD_THEMES, PIECE_SETS } from '../../puzzles/board-theme.util';
 import { CalcSettingsDialogComponent } from './calc-settings-dialog.component';
@@ -67,6 +69,24 @@ describe('CalcSettingsDialogComponent', () => {
     const pieceNames = Array.from(pieces).map(b => b.querySelector('.cs-name')!.textContent!.trim());
     expect(pieceNames[0]).toBe('Klassisch');
     expect(pieceNames).toContain('Merida');           // Eigenname bleibt
+  });
+
+  it('E-Ink-Modus: Hinweis unter „Brett-Design“, die Wahl bleibt', () => {
+    expect(render().el.querySelector('.cs-note')).toBeNull();
+    spyOn(TestBed.inject(EinkService), 'enabled').and.returnValue(true);
+    const { el, boards } = render();
+    expect(el.querySelector('.cs-note')!.textContent).toContain('puzzles.theme.einkBoard');
+    expect(el.querySelector('.cs-note')!.nextElementSibling).toBe(boards[0].parentElement);
+    expect(boards.length).toBe(BOARD_THEMES.length);
+  });
+
+  it('am Touchgerät sind die Chips mindestens 44 px hoch', () => {
+    const { el } = render();
+    document.body.appendChild(el);
+    try {
+      const heights = inFrame(el, 480, root => Array.from(root.querySelectorAll('.cs-chip')).map(c => c.getBoundingClientRect().height), 640, true);
+      expect(Math.min(...heights)).toBeGreaterThanOrEqual(44);
+    } finally { el.remove(); }
   });
 
   it('eine Wahl wirkt sofort über den PreferencesService', () => {
