@@ -157,6 +157,20 @@ describe('RepertoireTrainerComponent (gerendert, Lernmodus)', () => {
   });
 
   // d4-rk-lernen-anweisung-widerspruch
+  it('Leseansicht: ein eingeschalteter Schalter ist auch dort gefüllt', async () => {
+    const el = await render('[Event "Rep"]\n[White "1.e4"]\n[Black "Chapter A"]\n\n1. e4 {Zentrum.} e5 2. Nf3 *');
+    el.style.setProperty('--mat-sys-secondary-container', 'rgb(1, 2, 3)');
+    document.body.appendChild(el);
+    try {
+      const fill = () => getComputedStyle(el.querySelector('.reading-switch')!).backgroundColor;
+      expect(fill()).not.toBe('rgb(1, 2, 3)');
+      lastFixture!.componentInstance.toggleReading();
+      lastFixture!.componentRef.injector.get(ChangeDetectorRef).markForCheck(); lastFixture!.detectChanges();
+      expect(el.querySelector('app-reading-view .reading-switch')).not.toBeNull();
+      expect(fill()).toBe('rgb(1, 2, 3)');
+    } finally { el.remove(); }
+  });
+
   it('LEARN_SHOW (Trainer spielt vor, Brett gesperrt): kein „spiel …“-Imperativ', async () => {
     // Mit Kommentar hält LEARN_SHOW bis zum Weitertippen (ohne springt es nach 1 s zurück).
     const el = await render('[Event "Rep"]\n[White "1.e4"]\n[Black "Chapter A"]\n\n1. e4 {Zentrum.} e5 2. Nf3 *');
