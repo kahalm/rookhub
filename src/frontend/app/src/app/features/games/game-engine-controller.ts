@@ -126,6 +126,12 @@ export class GameEngineController {
     session.reset(this.host.currentFen());
   }
 
+  /** Partiezug angeklickt. Hängt die Variante auf dem Brett an genau diesem Zug, blättert niemand, und {@link sync} ließe sie
+   *  stehen. Wer mit ← schon dort steht, behält sie für →. */
+  leaveLineAt(index: number): void {
+    if (index === this.host.currentMoveIndex() && this.live()?.variation().length) this.backToGame();
+  }
+
   /** Die Stellung auf dem Brett — in der Nebenvariante der Live-Engine deren Ende, sonst der Partiezug. */
   positionFen(): string {
     return this.live()?.fen(this.host.currentFen()) ?? this.host.currentFen();

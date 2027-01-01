@@ -1280,6 +1280,14 @@ describe('SharedGameComponent', () => {
     key('Escape'); fixture.detectChanges();
     expect(vars().some(v => v.classList.contains('active'))).toBeFalse();
 
+    // Der Zug, an dem die Variante abzweigt: die Partie steht schon dort, der Klick muss trotzdem zu ihm führen.
+    vars()[4].click(); fixture.detectChanges(); fixture.detectChanges();
+    expect(page.positionFen()).toContain('4Pp2');
+    el.querySelectorAll<HTMLButtonElement>('.moves-section .move')[page.service.currentMoveIndex].click();
+    fixture.detectChanges(); fixture.detectChanges();
+    expect(vars().some(v => v.classList.contains('active'))).toBeFalse();
+    expect([page.positionFen(), page.service.currentMoveIndex]).toEqual([page.service.currentFen, 1]);
+
     el.querySelector<HTMLButtonElement>('.to-analysis-btn')!.click();
     expect(nav).toHaveBeenCalledWith(['/analysis'], jasmine.objectContaining({ state: { pgn, ply: 2 } }));
   });
