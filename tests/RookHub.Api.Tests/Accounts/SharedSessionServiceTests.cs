@@ -95,8 +95,34 @@ public class SharedSessionServiceTests : IDisposable
         var svc = Service(Config(null));
 
         Assert.False(svc.IsEnabled);
-        Assert.Null(svc.CookieDomain);
+        Assert.Null(svc.CookieDomainFor("rookhub.example.test"));
         Assert.Null(await svc.IssueAsync(user.Id));
+    }
+
+    [Theory]
+    // Ein einzelner Wert (bestehende Konfiguration), mit und ohne fuehrenden Punkt.
+    [InlineData(".oberschmid.homes", "rookhub.oberschmid.homes", ".oberschmid.homes")]
+    [InlineData("oberschmid.homes", "rookhub.oberschmid.homes", "oberschmid.homes")]
+    [InlineData(".oberschmid.homes", "rookhub.org", null)]
+    // Mehrere: die, unter der die Anfrage kam — auch auf der Domaene selbst.
+    [InlineData(" .oberschmid.homes , .rookhub.org ", "kidhub.oberschmid.homes", ".oberschmid.homes")]
+    [InlineData(".oberschmid.homes,.rookhub.org", "Tournament.RookHub.org", ".rookhub.org")]
+    [InlineData(".oberschmid.homes,.rookhub.org", "rookhub.org", ".rookhub.org")]
+    // Nur ganze Labels am Ende.
+    [InlineData(".oberschmid.homes,.rookhub.org", "evilrookhub.org", null)]
+    [InlineData(".oberschmid.homes,.rookhub.org", "rookhub.org.evil.example", null)]
+    [InlineData(".oberschmid.homes,.rookhub.org", "org", null)]
+    [InlineData(".oberschmid.homes,.rookhub.org", "172.18.0.5", null)]
+    [InlineData(".oberschmid.homes,.rookhub.org", "", null)]
+    [InlineData(".oberschmid.homes,.rookhub.org", null, null)]
+    // Leere Eintraege passen nie (ein blosser Punkt waere sonst ein Suffix von allem).
+    [InlineData(",.,", "rookhub.org", null)]
+    public void CookieDomainFor_PicksTheParentDomainOfTheHost(string configured, string? host, string? expected)
+    {
+        var svc = Service(Config(configured));
+        Assert.Equal(expected, svc.CookieDomainFor(host));
+        // Eingerichtet bleibt eingerichtet, egal welcher Host fragt (F1-008).
+        Assert.True(svc.IsEnabled);
     }
 
     [Fact]

@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { KidsProgressDto, KidsProgressStore, mergeProgress, starsFor } from './kids-progress.store';
+import { addProgress, KidsProgressDto, KidsProgressStore, mergeProgress, starsFor } from './kids-progress.store';
 
 describe('KidsProgressStore', () => {
   const KEY = 'rh-kids-progress-v1';
@@ -153,6 +153,24 @@ describe('KidsProgressStore', () => {
 
   it('D: nach dem „von vorn" wieder geloest — zaehlt mit juengster Zeit', () => {
     expect(show(mergeProgress(P([], [C(5, 0, [10, 100])]), P([], [C(5, 150, [10, 400])])))).toBe(' | C5@150[10@400]');
+  });
+
+  it('addProgress (Umzug): „von vorn" von drueben wirft hier nichts weg, der Durchgang faellt nicht zurueck, wiederholbar', () => {
+    const own = P([L(1, 1, 5, 2, 1000), L(2, 3, 0, 0, 10)], [C(5, 0, [10, 100]), C(6, 400)]);
+    const more = P([L(1, 3, 2, 0, 2000), L(2, 1, 3, 1, 20), L(3, 1, 0, 0, 5)], [C(5, 150, [11, 300]), C(6, 0, [20, 50], [21, 500])]);
+    const once = addProgress(own, more);
+    expect(show(once)).toBe('L1:3/5/2@1000 L2:3/3/1@20 L3:1/0/0@5 | C5@0[10@100,11@300] C6@400[21@500]');
+    expect(show(addProgress(once, more))).toBe(show(once));
+  });
+
+  it('takeOver laesst den Besitzer, wie er ist, und meldet einen gesperrten Speicher', () => {
+    const s = store();
+    expect(s.takeOver(P([L(1, 3, 0, 0, 10)]))).toBeTrue();
+    expect(s.owner()).toBeNull();
+    expect(JSON.parse(localStorage.getItem(KEY)!).levels[1].stars).toBe(3);
+    spyOn(Storage.prototype, 'setItem').and.throwError('gesperrt');
+    expect(s.takeOver(P([L(2, 2, 0, 0, 10)]))).toBeFalse();
+    expect(s.level(2).stars).toBe(2);
   });
 
   it('E: leerer Kurs ohne „von vorn" faellt weg', () => {

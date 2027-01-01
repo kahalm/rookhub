@@ -11,6 +11,46 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.250.2', date: '2027-01-01', changes: [
+      {
+        en: 'Internal: the design review (skill “/ui-design-check”) is faster without checking less. Open questions go to the maintainer right after confirmation, each implementer checks its own pages before handing over (shared styles first), the full test chain runs once on the final state, and the new baseline is recorded in the background after the rollout.',
+        de: 'Intern: Die Design-Durchsicht (Skill „/ui-design-check“) ist schneller, ohne weniger zu prüfen. Offene Fragen gehen gleich nach dem Bestätigen an den Maintainer, jeder Umsetzer prüft seine Seiten selbst (geteilte Stile zuerst), die ganze Prüfkette läuft einmal auf dem Endstand, und die neue Basis wird nach dem Ausrollen im Hintergrund aufgenommen.',
+      },
+      {
+        en: 'Internal: screenshots that changed after a review and that nobody looked at are queued for the next review instead of silently becoming the baseline. On the E-Ink tablet the screenshot comparison now also covers the first view and the scrolled strips.',
+        de: 'Intern: Aufnahmen, die sich nach einer Durchsicht geändert haben und die niemand angesehen hat, werden für die nächste Durchsicht vorgemerkt, statt still zur Basis zu werden. Am E-Ink-Tablet vergleicht der Bildvergleich jetzt auch den ersten Blick und die gerollten Streifen.',
+      },
+      {
+        en: 'Internal: the dashboard test for the import queue no longer depends on how busy the machine is, and the dialog measurement from 1.250.1 is additionally checked with a real dialog.',
+        de: 'Intern: Der Dashboard-Test für die Import-Warteschlange hängt nicht mehr davon ab, wie ausgelastet der Rechner ist, und die Dialog-Messung aus 1.250.1 wird zusätzlich an einem echten Dialog geprüft.',
+      },
+    ],
+  },
+  {
+    version: '1.250.1', date: '2027-01-01', changes: [
+      {
+        en: 'Internal: a dialog layout test no longer measures in the middle of the opening animation. It occasionally stopped the rollout.',
+        de: 'Intern: Ein Test für die Maße von Dialogen misst nicht mehr mitten in der Öffnungsanimation. Er hielt gelegentlich das Ausrollen auf.',
+      },
+    ],
+  },
+  {
+    version: '1.250.0', date: '2027-01-01', changes: [
+      {
+        en: 'Groundwork for new addresses: the tournament site, LeagueHub, KidHub and ClubHub will move to rookhub.org. Nothing changes yet, the current addresses stay and keep working after the move.',
+        de: 'Vorbereitung auf neue Adressen: Turnierseite, LeagueHub, KidHub und ClubHub ziehen zu rookhub.org um. Noch ändert sich nichts, die bisherigen Adressen bleiben und funktionieren auch nach dem Umzug weiter.',
+      },
+      {
+        en: 'KidHub: stars earned without an account will come along to the new address. Two open tabs no longer overwrite each other’s progress.',
+        de: 'KidHub: Ohne Konto gesammelte Sterne kommen beim Umzug auf die neue Adresse mit. Zwei offene Tabs überschreiben sich den Fortschritt nicht mehr gegenseitig.',
+      },
+      {
+        en: 'The bell opens a score sheet waiting in LeagueHub with you already logged in, also from rookhub.org.',
+        de: 'Die Glocke öffnet ein in LeagueHub wartendes Partieformular gleich angemeldet, auch von rookhub.org aus.',
+      },
+    ],
+  },
+  {
     version: '1.249.0', date: '2027-01-01', changes: [
       {
         en: 'Move numbers are written the same way everywhere, without a space: “1.e4 e5 2.Nf3”, and “1…e5” for a single move by Black. This now also applies to engine lines, move comparisons, puzzle and course solutions, the repertoire, e-books, the endgame trainer, the comment search and LeagueHub. PGN export and “Copy PGN” keep the PGN standard.',
