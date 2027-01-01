@@ -185,7 +185,12 @@
 }
 
 .section-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-@media (max-width: 599.98px) { .section-actions--two { flex-basis: 100%; } }
+@media (max-width: 599.98px) {
+  .section-actions--two { flex-basis: 100%; }
+  /* Nur das Symbol, damit die Knöpfe in einer Zeile bleiben; ausgeschrieben steht es im ⋮. */
+  .section-actions .copy-edit { min-width: 44px; padding: 0; }
+  .copy-edit mat-icon { margin: 0; }
+}
 
 .section-title { font-weight: 600; }
 

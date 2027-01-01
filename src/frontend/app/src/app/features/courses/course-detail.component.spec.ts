@@ -708,6 +708,20 @@ describe('CourseDetailComponent Kopf (gerendert)', () => {
     return Math.round(p.getBoundingClientRect().height / lh);
   }
 
+  it('über der Kapitelliste: „Neue Linie“ bei eigenen Kursen, „Kopieren und bearbeiten“ bei importierten, sonst keins', async () => {
+    const shown = async (over: Partial<CourseDetail>) => {
+      const { el } = await render(over);
+      const found = ['new-line', 'copy-edit'].filter(c => el.querySelector(`.section-actions .${c}`));
+      el.remove();
+      TestBed.resetTestingModule();
+      return found;
+    };
+    expect(await shown({ canEditLines: true })).toEqual(['new-line']);
+    expect(await shown({ canEditLines: false })).toEqual(['copy-edit']);
+    expect(await shown({ canEditLines: false, canManage: false })).toEqual([]);
+    expect(await shown({ canEditLines: false, isCalculation: true })).toEqual([]);
+  });
+
   it('klappt eine lange Beschreibung zu und per „Mehr" (aria-expanded) auf', async () => {
     const { el, detect } = await render({ description: LONG });
     const p = el.querySelector('p.description')!;
@@ -815,8 +829,8 @@ describe('CourseDetailComponent Kopf (gerendert)', () => {
     await useRealTranslations('de');
     both.detect();
     const two = rects(both.el);
-    expect(two.buttons.length).toBe(2);
-    expect(two.buttons[0].top).toBe(two.buttons[1].top);
+    expect(two.buttons.length).toBe(3);   // dazu „Kopieren“ beim importierten Kurs
+    expect(two.buttons.map(b => b.top)).withContext(JSON.stringify(two.buttons)).toEqual(two.buttons.map(() => two.buttons[0].top));
     expect(two.buttons[0].top).toBeGreaterThanOrEqual(two.title.bottom);
     expect(both.el.querySelector('.add-chapter')!.getAttribute('aria-label')).toBe('Kapitel hinzufügen');
     TestBed.resetTestingModule();

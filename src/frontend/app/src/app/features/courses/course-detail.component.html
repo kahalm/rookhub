@@ -280,6 +280,12 @@
                 <span class="label-long">{{ 'courses.editor.titleNew' | translate }}</span>
                 <span class="label-short">{{ 'courses.editor.newShort' | translate }}</span>
               </a>
+            } @else if (d.canManage && !d.isCalculation && d.totalLines > 0) {
+              <!-- Importiert: an derselben Stelle der Weg zum Bearbeiten, sonst stand er nur im ⋮. -->
+              <button mat-stroked-button type="button" class="copy-edit" (click)="copyCourse()" [disabled]="busy" [attr.aria-label]="'courses.copy.menuEdit' | translate" [title]="'courses.copy.menuEdit' | translate">
+                <mat-icon>file_copy</mat-icon>
+                <span class="label-long">{{ 'courses.copy.menuEdit' | translate }}</span>
+              </button>
             }
             @if (d.canManage) {
               <button mat-stroked-button class="add-chapter" (click)="addChapter()" [disabled]="busy"
