@@ -916,10 +916,16 @@ describe('SharedGameComponent', () => {
     return { fixture, http, page, nav, el: fixture.nativeElement as HTMLElement };
   }
   const doneEvals = { ...runningEvals, status: 'done' };
+  beforeEach(() => localStorage.removeItem('rookhub_game_evals'));
+  afterEach(() => localStorage.removeItem('rookhub_game_evals'));
 
-  it('own game: opens with evaluations only when the profile says “with engine”; the switch stays on the page', async () => {
+  it('own game: first with evaluations, then the way they were left; a fixed profile setting wins', async () => {
     const { fixture, page, el, nav } = await openOwn('ask', {}, {}, doneEvals);
     const toggle = () => el.querySelector('button.evals-toggle') as HTMLButtonElement;
+    expect(page.evalsShown()).withContext('beim ersten Mal').toBeTrue();
+    toggle().click();
+    fixture.detectChanges();
+    expect(localStorage.getItem('rookhub_game_evals')).toBe('0');
     expect(page.evalsShown()).toBeFalse();
     expect(page.bestArrows().length + Object.keys(page.moveMarks()).length).toBe(0);
     expect(page.moveBadge()).toBeNull();
@@ -936,6 +942,11 @@ describe('SharedGameComponent', () => {
     expect((await openOwn('engine', {}, {}, doneEvals)).page.evalsShown()).toBeTrue();
     TestBed.resetTestingModule();
     expect((await openOwn('blind', {}, {}, doneEvals)).page.evalsShown()).toBeFalse();
+    TestBed.resetTestingModule();
+    localStorage.setItem('rookhub_game_evals', '0');
+    expect((await openOwn('ask', {}, {}, doneEvals)).page.evalsShown()).withContext('wie zuletzt').toBeFalse();
+    TestBed.resetTestingModule();
+    expect((await openOwn('engine', {}, {}, doneEvals)).page.evalsShown()).withContext('feste Vorgabe').toBeTrue();
   });
 
   it('own game: arrows in a comment show on the board and for the audience, only at their move', async () => {
@@ -989,6 +1000,7 @@ describe('SharedGameComponent', () => {
   });
 
   it('own game: keys for engine, evaluations, lines, notes and deleting; none of them in a text field', async () => {
+    localStorage.setItem('rookhub_game_evals', '0');
     const { fixture, page, el } = await openOwn('ask', {}, {}, doneEvals);
     const press = (key: string, target: EventTarget = document.body, more: KeyboardEventInit = {}) => {
       const e = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...more });
@@ -1103,6 +1115,7 @@ describe('SharedGameComponent', () => {
   });
 
   it('own game: moves, review and lookup as tabs on the right; the comment line is no tab, the last tab is remembered', async () => {
+    localStorage.setItem('rookhub_game_evals', '0');
     const { fixture, page, el } = await openOwn('ask', {}, {}, doneEvals);
     const tab = (id: string) => el.querySelector(`[role=tab][data-tab=${id}]`) as HTMLButtonElement;
     const panel = (id: string) => el.querySelector('#board-panel-' + id) as HTMLElement;

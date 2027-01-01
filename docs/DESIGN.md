@@ -1258,8 +1258,8 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   Reiter: immer rechts, `role="tab"`, Symbol + Name, am Handy und in schmaler Spalte (≤ 380 px) Name unter dem Symbol, gewählt fett in `--rh-accent` mit Grund und Unterstrich; anfangs
   „Züge“, der letzte wird je Gerät gemerkt. Die Zugliste bekommt den Platz neben dem Brett bis 760 px. Handy: Brett → Knöpfe → Reiter → Kommentarzeile (Teil von „Züge“) → Zugliste;
   „Partie analysieren“ steht dort im Reiter „Auswertung“.
-  Der Aufbau gilt für jede Partie: eigene, geteilte, Vereins-, Meister- und Lichess-Partie. Fremde zeigen die Bewertungen von Anfang an (außer mit der
-  Profilvorgabe „Ohne Engine“); ohne Konto bleiben eigene Züge vorläufig und die Ansicht am Gerät.
+  Der Aufbau gilt für jede Partie: eigene, geteilte, Vereins-, Meister- und Lichess-Partie. Bewertungen sind von Anfang an da (außer mit der
+  Profilvorgabe „Ohne Engine“), eigene Partien öffnen danach wie zuletzt an diesem Gerät; ohne Konto bleiben eigene Züge vorläufig und die Ansicht am Gerät.
 - **Wo bin ich:** über dem Brett steht der Zug („3…Sf6“). Steht das Brett in einer Variante, ist ihr Zug kräftig markiert und der Partiezug am Abzweig nur blass.
 - **Zweites Brett** (`shared/board-view/second-board`): neben dem ersten, gleich groß. „Variante“: links die Partie am Abzweig, rechts die Variante; wer links
   zieht, beginnt eine neue. „Festgehalten“: rechts bleibt die mit der Nadel gemerkte Stellung stehen. Über jedem Brett steht, was es zeigt. Bis 1150 px stehen
@@ -3207,6 +3207,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | 2026-12-31 | offen | Repertoire-, Kurs- und geteilte Linie (8.1): eine Linienansicht im Rahmen der Partieansicht, eigene Züge und Kommentare in Ergänzungen oder „Eigener Analyse“, Kursliste im Reiter „Linien“ | Eine Ansicht statt mehrerer Eigenbauten | Nutzerwunsch 31.12. |
 | 2026-12-31 | offen | Analyseraum (5.12): Rahmen der Partieseite mit den Reitern „Züge, Raum“, Anmerkungen unter dem Brett, „Meine Räume“ als Symbol | Eine Ansicht statt mehrerer Eigenbauten | Nutzerwunsch 31.12. |
 | 2026-12-31 | offen | Analysebrett (5.12, 8.1): Rahmen der Partieseite mit Reitern „Züge, Stellung, Nachschlagen“, zweitem Brett und eigener Ansicht; Knopf „Ohne Engine“ wird zum Schalter „Bewertungen“, drei Spalten ab 2400 px entfallen | Eine Ansicht statt mehrerer Eigenbauten | Nutzerwunsch 31.12. |
+| 2027-01-01 | offen | Eigene Partie (8.1): Bewertungen beim ersten Mal an, danach wie zuletzt an diesem Gerät | Vorher immer zuerst aus | Entscheidung des Testers 01.01. |
 | 2026-12-31 | offen | Alle Partien (5.4, 8.1): geteilte, Vereins-, Meister- und Lichess-Partien in derselben Ansicht wie die eigene; „Ohne Engine“ samt Rückfrage entfällt, „Fehler nachspielen“ im Reiter „Auswertung“ | Eine Ansicht statt mehrerer Eigenbauten | Nutzerwunsch 31.12. |
 | 2026-12-31 | offen | Analyseraum (5.12): Raumleiste, Regeln beim Eröffnen und im Raum, neue Züge mit Punkt, Auswahl beim Beenden | Regeln statt verstreuter Schalter | Wunsch User |
 | 2027-01-01 | offen | Präsentation: eigener Schalter „Engine-Linien“; „Präsentation beenden“ und „Raum beenden“ statt zweimal „Beenden“ | Das Publikum soll die ganze Engine sehen können; gleichnamige Knöpfe wurden verwechselt | Wunsch User |

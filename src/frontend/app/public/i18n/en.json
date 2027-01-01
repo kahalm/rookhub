@@ -67,7 +67,7 @@
       "courses": "courses"
     },
     "evals": "Show evaluations when opening",
-    "evalsHint": "The button below the board only affects the open game.",
+    "evalsHint": "Set here, every game opens this way. The button below the board then only affects the open game.",
     "save": {
       "title": "Your moves in your own repertoire",
       "supplement": "Save to the additions right away",
@@ -1257,7 +1257,7 @@
     "analyzeChoice": {
       "title": "Evaluations when opening",
       "ask": "Depends on the game",
-      "hint": "Whether games open with or without visible evaluations. “Depends on the game”: your own without, others with. Applies on all your devices."
+      "hint": "Whether games open with or without visible evaluations. “Depends on the game”: your own as you last left them on this device, others with. Applies on all your devices."
     },
     "summaryLanguage": {
       "title": "Language of game summaries",

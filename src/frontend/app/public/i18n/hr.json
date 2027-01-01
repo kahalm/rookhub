@@ -67,7 +67,7 @@
       "courses": "tečajevi"
     },
     "evals": "Prikaži ocjene pri otvaranju",
-    "evalsHint": "Gumb ispod ploče vrijedi samo za otvorenu partiju.",
+    "evalsHint": "Ako ovdje odabereš, svaka partija otvara se tako. Gumb ispod ploče tada vrijedi samo za otvorenu partiju.",
     "save": {
       "title": "Vlastiti potezi u vlastitom repertoaru",
       "supplement": "Odmah spremi u dopune",
@@ -1257,7 +1257,7 @@
     "analyzeChoice": {
       "title": "Ocjene pri otvaranju",
       "ask": "Ovisno o partiji",
-      "hint": "Otvaraju li se partije s vidljivim ocjenama ili bez njih. „Ovisno o partiji“: vlastite bez, tuđe s ocjenama. Vrijedi na svim tvojim uređajima."
+      "hint": "Otvaraju li se partije s vidljivim ocjenama ili bez njih. „Ovisno o partiji“: vlastite kao zadnji put na ovom uređaju, tuđe s ocjenama. Vrijedi na svim tvojim uređajima."
     },
     "summaryLanguage": {
       "title": "Jezik sažetka partije",

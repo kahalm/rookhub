@@ -67,7 +67,7 @@
       "courses": "kurzusok"
     },
     "evals": "Értékelések megjelenítése megnyitáskor",
-    "evalsHint": "A tábla alatti gomb csak a megnyitott játszmára vonatkozik.",
+    "evalsHint": "Ha itt beállítod, minden játszma így nyílik meg. A tábla alatti gomb ekkor csak a megnyitott játszmára vonatkozik.",
     "save": {
       "title": "Saját lépések a saját repertoárban",
       "supplement": "Mentés azonnal a kiegészítések közé",
@@ -814,7 +814,7 @@
     "analyzeChoice": {
       "title": "Értékelések megnyitáskor",
       "ask": "Játszmától függően",
-      "hint": "Látható értékelésekkel vagy nélkülük nyíljanak-e meg a játszmák. „Játszmától függően”: a sajátok nélkül, a másokéi értékelésekkel. Minden eszközödön érvényes."
+      "hint": "Látható értékelésekkel vagy nélkülük nyíljanak-e meg a játszmák. „Játszmától függően”: a sajátok úgy, ahogy ezen az eszközön legutóbb hagytad, a másokéi értékelésekkel. Minden eszközödön érvényes."
     },
     "summaryLanguage": {
       "title": "A játszma-összefoglaló nyelve",

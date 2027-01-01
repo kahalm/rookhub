@@ -67,7 +67,7 @@
       "courses": "Kurse"
     },
     "evals": "Bewertungen beim Öffnen zeigen",
-    "evalsHint": "Der Knopf unter dem Brett gilt nur für die offene Partie.",
+    "evalsHint": "Hier eingestellt öffnet jede Partie so. Der Knopf unter dem Brett gilt dann nur für die offene Partie.",
     "save": {
       "title": "Eigene Züge im eigenen Repertoire",
       "supplement": "Gleich in den Ergänzungen speichern",
@@ -1257,7 +1257,7 @@
     "analyzeChoice": {
       "title": "Bewertungen beim Öffnen",
       "ask": "Je nach Partie",
-      "hint": "Ob Partien mit oder ohne sichtbare Bewertungen öffnen. „Je nach Partie“: eigene ohne, fremde mit. Gilt auf allen deinen Geräten."
+      "hint": "Ob Partien mit oder ohne sichtbare Bewertungen öffnen. „Je nach Partie“: eigene wie zuletzt an diesem Gerät, fremde mit. Gilt auf allen deinen Geräten."
     },
     "summaryLanguage": {
       "title": "Sprache der Partie-Zusammenfassung",

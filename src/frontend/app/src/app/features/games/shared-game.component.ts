@@ -78,11 +78,15 @@ import { parseCalCsl } from '../../shared/pgn-viewer/pgn-shapes';
 import { moveName } from '../../shared/board-view/move-name';
 import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
 import { formatResult } from '../../shared/format/result';
+import { localStore, readRaw, writeRaw } from '../../core/local-json-store';
 import { ConfirmJumpDirective } from '../../shared/move-nav/confirm-jump.directive';
 
 /** Ab so viel Bewegung (px) bzw. Dauer (ms) ist eine Berührung des Bretts kein Tipp mehr, sondern Ziehen/Halten. */
 const TAP_SLOP_PX = 10;
 const TAP_MAX_MS = 500;
+
+/** Bewertungen an eigenen Partien: der letzte Stand an diesem Gerät. */
+const EVALS_KEY = 'rookhub_game_evals';
 
 /**
  * Nachspiel-Seite einer Partie — in ZWEI Rollen, dieselbe Ansicht:
@@ -333,6 +337,12 @@ export class SharedGameComponent implements OnInit, DoCheck, HasPresentation {
     this.evalsChosen = true;
     this.evalsShown.set(on);
     this.study.setEvals(on);
+  }
+
+  /** Knopf und Taste; an eigenen Partien merkt sich das Gerät den Stand für die nächste. */
+  switchEvals(on: boolean): void {
+    this.setEvals(on);
+    if (this.own) writeRaw(localStore(), EVALS_KEY, on ? '1' : '0');
   }
 
   reviewProgress(): { done: number; total: number } | null { return (this.analysisRunning() && this.review()?.progress()) || null; }
@@ -682,8 +692,8 @@ export class SharedGameComponent implements OnInit, DoCheck, HasPresentation {
     if (this.auth.isLoggedIn) this.analyzeGame.status().subscribe(u => this.uploadStatus.set(u));
   }
 
-  /** Eigene Varianten laden (mit Konto) und die Bewertungen nach der Vorgabe zeigen: an eigenen Partien nur mit „Mit Engine“, an
-   *  fremden immer außer mit „Ohne Engine“. Die alten Adressen `?blind=1` und `?ask=1` bleiben hier — die eine mit
+  /** Eigene Varianten laden (mit Konto) und die Bewertungen nach der Vorgabe zeigen: immer außer mit „Ohne Engine“, an
+   *  eigenen Partien bei „Je nach Partie“ wie zuletzt (anfangs an). Die alten Adressen `?blind=1` und `?ask=1` bleiben hier — die eine mit
    *  ausgeblendeten Bewertungen, die andere ohne Frage. */
   private openView(g: SharedGame): void {
     // Nur an der eigenen Partie sagt der Server vorab, ob es Varianten gibt; sonst wird nachgesehen.
@@ -693,7 +703,7 @@ export class SharedGameComponent implements OnInit, DoCheck, HasPresentation {
       void this.router.navigate([], { relativeTo: this.route, queryParams: { blind: null, ask: null }, queryParamsHandling: 'merge', replaceUrl: true });
     }
     if (blind) this.setEvals(false);
-    const evals = this.auth.isLoggedIn ? this.analyzeGame.loadMode().pipe(map(mode => this.own ? mode === 'engine' : mode !== 'blind')) : of(true);
+    const evals = this.auth.isLoggedIn ? this.analyzeGame.loadMode().pipe(map(mode => mode === 'ask' && this.own ? readRaw(localStore(), EVALS_KEY) !== '0' : mode !== 'blind')) : of(true);
     this.view.open(evals, shown => {
       if (this.evalsChosen || this.left) return;
       this.evalsShown.set(shown);
@@ -926,7 +936,7 @@ export class SharedGameComponent implements OnInit, DoCheck, HasPresentation {
       case 'last': this.navEnd(); return true;
       case 'variantDown': case 'variantUp': this.study.goTo(this.study.neighbour(id === 'variantDown' ? 1 : -1)!); return true;
       case 'engine': this.toggleLive(); return true;
-      case 'evals': this.setEvals(!this.evalsShown()); return true;
+      case 'evals': this.switchEvals(!this.evalsShown()); return true;
       case 'split': this.view.toggleSplit(); return true;
       case 'pin': this.view.pin(); return true;
       case 'tabMoves': case 'tabReview': case 'tabLookup': return this.tabs.selectByKey(id);
