@@ -31,6 +31,8 @@ api:
   - 'compose.dev.yml'
   - '.env.dev.example'
   - 'tools/dev-seed/**'
+  # Skripte der Design-Durchsicht: ihr Test laeuft in `test-scripts`
+  - '.claude/skills/ui-design-check/**'
   - 'tools/LibraryImport/**'
   - 'tools/ScoresheetBench/**'
   - 'tools/DiagramCli/**'

@@ -98,6 +98,12 @@
   **Skript-Tests** (Codereview I1-015): Job `test-scripts` in `test.yml` führt jeden Test unter `scripts/tests/` aus
   (bash bzw. python3, ohne Container/Netz, `timeout-minutes: 5`). Ein neuer Skript-Test braucht dort eine eigene
   `- run:`-Zeile — `CiWorkflowTests.EveryScriptTest_RunsInTheTestWorkflow` prüft das.
+  Dort läuft auch `.claude/skills/ui-design-check/skripte.test.mjs`: bekommt `build-frontend` oder `build-frontend-hubs`
+  einen neuen Befehl, muss ihn auch `pruefkette.sh` (die lokale Kette vor dem Push) kennen, sonst ist der Test rot.
+  **Lokal nachspielen**: `.claude/skills/ui-design-check/pruefkette.sh` führt die Frontend-Jobs, die Sweep-Tests und
+  die Backend-Tests nacheinander aus und nennt am Ende alle roten Schritte; `--nur … --nach <ordner>` wiederholt
+  einzelne, `--pruefe-stand` belegt vor dem Push, dass jeder Schritt zuletzt grün war und seither nichts geändert wurde,
+  was ihn betrifft (`--help`). Integrations-, Skript- und Engine-Tests gehören nicht dazu.
   **Werkzeuge mitbauen** (Codereview A6-011, Zerlegung Z17): `test-rookhub` baut in der Hälfte `rest` nach den
   Tests `tools/LibraryImport` und `tools/ScoresheetBench` (`dotnet build`, Sekunden — die API ist dort schon gebaut).
   Beide referenzieren die API, gehen aber in kein Image; vorher fiel ein Bruch erst beim nächsten Lauf von Hand auf.
