@@ -47,7 +47,7 @@ import { ClubDraftStore } from './club-draft-store';
       @if (!store().busy() && !store().pgn().trim()) {
         <span class="muted small pick-reason">Erst eine PGN-Datei wählen, eine Studie laden oder Partien einfügen.</span>
       } @else {
-        <span class="muted small">Erst kommt eine Übersicht — gespeichert wird erst mit „Importieren“. Mehr als 500 Partien kommen in Paketen.</span>
+        <span class="muted small">Erst kommt eine Übersicht – gespeichert wird erst mit „Importieren“. Mehr als 500 Partien kommen in Paketen.</span>
       }
       <span class="update-msg" [class.err]="!!store().importError()" role="status">{{ store().importError() ?? '' }}</span>
     </div>
@@ -101,7 +101,7 @@ export class PgnSourcePanelComponent {
     s.result.set(null);
     const { send, hasDatabase } = chessBaseSelection(picked);
     if (!hasDatabase) {
-      s.importError.set('Keine ChessBase-Datenbank dabei — die Datei mit der Endung .cbh oder .2cbh muss mit (oder ein ZIP).');
+      s.importError.set('Keine ChessBase-Datenbank dabei – die Datei mit der Endung .cbh oder .2cbh muss mit (oder ein ZIP).');
       return;
     }
     s.readingDb.set(true);

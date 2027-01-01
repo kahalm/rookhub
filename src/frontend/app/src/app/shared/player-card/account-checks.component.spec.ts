@@ -9,8 +9,8 @@ const CHECKS: AccountChecks = {
   checkedAt: '2026-09-30T18:00:00Z', profileLoaded: true,
   items: [
     { key: 'self', label: 'Selbstmeldung', status: 'ok', text: 'selbst gemeldet (Meldeliste Online-TMM 2021)' },
-    { key: 'rating:Lichess Blitz', label: 'Lichess Blitz', status: 'warn', text: '2250 (300 Partien) — 350 über der Elo 1900' },
-    { key: 'country', label: 'Land', status: 'fail', text: 'IT — weder Österreich noch seine Föderation (AUT)' },
+    { key: 'rating:Lichess Blitz', label: 'Lichess Blitz', status: 'warn', text: '2250 (300 Partien) – 350 über der Elo 1900' },
+    { key: 'country', label: 'Land', status: 'fail', text: 'IT – weder Österreich noch seine Föderation (AUT)' },
     { key: 'fide', label: 'FIDE-Wertung im Profil', status: 'none', text: 'nicht angegeben' },
   ],
 };

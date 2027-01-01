@@ -43,7 +43,10 @@ describe('ChapterRowComponent', () => {
     fixture.componentInstance.expandToggle.subscribe(() => toggled++);
     (el.querySelector('button.expander') as HTMLButtonElement).click();
     expect(toggled).toBe(1);
+    (el.querySelector('.chapter-name') as HTMLElement).click(); // der Name klappt ebenso auf (Durchklicken 31.12.2026)
+    expect(toggled).toBe(2);
     expect(el.querySelector('button.expander')!.getAttribute('aria-expanded')).toBe('false');
+    expect(el.querySelector('button.expander')!.getAttribute('aria-label')).toBe(el.querySelector('.chapter-name')!.textContent);
   });
 
   it('aufgeklappt: Linien als Diagramm-Kacheln statt FEN-Text, Löschen nur für Verwalter', async () => {

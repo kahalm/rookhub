@@ -197,6 +197,15 @@ describe('RepertoireDetailComponent Linie lesen', () => {
     return { comp, refresh, el: fixture.nativeElement as HTMLElement };
   }
 
+  it('d16: der Titel der Leseansicht nennt den Kapitelnamen nicht ein zweites Mal', async () => {
+    const { comp, refresh, el } = await make();
+    comp.viewerService.loadPgn('[Event "Rep"]\n[White "2.Nf3"]\n[Black "Kapitel A"]\n\n1. e4 e6 *\n');
+    comp.onLineSelected(0);
+    refresh();
+    expect(el.querySelector('.line-title')!.textContent).toContain('2.');
+    expect(el.querySelector('.line-title')!.textContent).not.toContain('Kapitel A');
+  });
+
   it('eine gewählte Linie öffnet die Leseansicht statt Brett und Liste, die Liste behält ihren Zustand', async () => {
     const { comp, refresh, el } = await make();
     const list = el.querySelector('app-repertoire-lines');
@@ -725,7 +734,7 @@ describe('RepertoireDetailComponent Stellungsfilter ab FEN', () => {
     expect(comp.filterBoardActive).toBeTrue();
     comp.onFilterMove({ san: 'Ke6', from: 'd6', to: 'e6', fen: '4k3/8/4K3/3P4/8/8/8/8 b - - 1 1' } as any);
     expect(comp.visibleLines.length).toBe(1);
-    expect(comp.filterMovesText).toBe('1. Ke6');
+    expect(comp.filterMovesText).toBe('1.Ke6');
     comp.resetFilter();
     expect(comp.boardFen).toBe(FEN);
   });
@@ -1046,7 +1055,7 @@ describe('RepertoireDetailComponent Baum → Linien dieser Stellung', () => {
     expect(nav).toHaveBeenCalledWith([], { queryParams: { mode: 'lines', line: null, ply: null },
       queryParamsHandling: 'merge', replaceUrl: true });
     expect(comp.filterStack.map(f => f.san)).toEqual(['d4', 'd5', 'c4', 'e6']);
-    expect(comp.filterMovesText).toBe('1. d4 d5 2. c4 e6');
+    expect(comp.filterMovesText).toBe('1.d4 d5 2.c4 e6');
     expect(comp.filterBoardActive).toBeTrue();
     expect(comp.boardFen).toBe(comp.treeService.currentFen);
     expect(comp.boardLastMove).toEqual(['e7', 'e6']);
@@ -1196,8 +1205,8 @@ describe('RepertoireDetailComponent Figurenbuchstaben', () => {
     fixture.changeDetectorRef.markForCheck();
     fixture.detectChanges();
     const moves = (fixture.nativeElement as HTMLElement).querySelector('.filter-moves')!;
-    expect(moves.textContent).toBe('1. Sf3 Sf6');
-    expect(moves.getAttribute('title')).toBe('1. Sf3 Sf6');
+    expect(moves.textContent).toBe('1.Sf3 Sf6');
+    expect(moves.getAttribute('title')).toBe('1.Sf3 Sf6');
     expect(comp.filterStack.map(f => f.san)).toEqual(['Nf3', 'Nf6']);
   });
 

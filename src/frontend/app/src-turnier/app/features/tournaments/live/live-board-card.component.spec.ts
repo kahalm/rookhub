@@ -476,6 +476,7 @@ describe('LiveBoardCardComponent', () => {
       expect(getComputedStyle(card).position).toBe('fixed');
       expect(host.querySelector('app-live-board-study')).not.toBeNull();
       expect(host.querySelectorAll('app-live-board-study .move').length).toBe(1);   // Zugliste aus dem PGN
+      expect(host.querySelector('.ls-moves .move-list')!.classList).toContain('rh-scroll-hint-y');
       expect(host.querySelector('app-chess-board app-board-fullscreen-button')).toBeNull();   // im Vollbild kein zweiter Knopf
       (host.querySelector('.lb-fs-close') as HTMLButtonElement).click();
       fixture.detectChanges();
@@ -582,6 +583,7 @@ describe('LiveBoardCardComponent', () => {
       fixture.detectChanges();
       expect(host.querySelector('.lb-card')!.classList).toContain('lb-wide');
       expect(host.querySelectorAll('.ls-moves .move').length).toBe(80);
+      expect(host.querySelector('.ls-moves .move-list')!.classList).toContain('rh-scroll-hint-y');
       for (const [width, height] of [[1366, 768], [1920, 1080]]) {
         inFrame(host, width, root => {
           const q = (s: string) => root.querySelector(s) as HTMLElement;
@@ -601,6 +603,45 @@ describe('LiveBoardCardComponent', () => {
           expect(q('.lb-card').getBoundingClientRect().right - side.right).withContext(`${at}: Kartenrand`).toBeLessThan(15);
         }, height);
       }
+      host.remove();
+    });
+
+    // d16-t-live-vollbild-zugliste-am-anfang: ändert der Kasten seine Höhe (Fenster, Drehen, Engine-Linien), klemmt der Browser
+    // die Rollstellung auf 0 und holt sie nicht zurück — das Brett zeigte die Endstellung, die Liste Zug 1.
+    it('Zugliste hält den gezeigten Zug im Bild, wenn ihr Kasten wächst und schrumpft; wer woanders liest, bleibt dort', async () => {
+      const { fixture, host, c } = await open(1920, 1080);
+      const long = Array.from({ length: 80 }, (_, i) => i % 2 ? `${i + 1}. Ng1 Ng8` : `${i + 1}. Nf3 Nf6`).join(' ');
+      fixture.componentRef.setInput('game', { ...GAME, fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 160 81', lastMove: 'f6g8', plies: 160, whiteToMove: true });
+      fixture.detectChanges();
+      c.study()!.loadPgn(`[Event "BL"]\n\n${long} *`);
+      fixture.detectChanges();
+      const frames = async () => { for (let i = 0; i < 4; i++) await new Promise(r => requestAnimationFrame(r)); };
+      const box = host.querySelector('.ls-moves') as HTMLElement;
+      const list = box.querySelector('.move-list') as HTMLElement;
+      const shown = () => {
+        const a = list.querySelector('.move.active')!.getBoundingClientRect(), b = box.getBoundingClientRect();
+        return a.top >= b.top - 1 && a.bottom <= b.bottom + 1;
+      };
+      const size = async (css: string) => { box.style.cssText = css; await frames(); };
+      await size('flex: none; height: 400px');
+      list.scrollTo({ top: list.scrollHeight, behavior: 'instant' });
+      await frames();
+      expect(list.scrollHeight).toBeGreaterThan(list.clientHeight + 500);   // die Liste rollt wirklich
+      expect(shown()).withContext('Ausgang').toBeTrue();
+
+      await size('flex: none; height: 6000px; max-height: none');           // ganze Liste passt: Rollstellung fällt auf 0
+      expect(list.scrollTop).toBe(0);
+      await size('flex: none; height: 400px');
+      expect(shown()).withContext('nach Wachsen und Schrumpfen').toBeTrue();
+
+      await size('flex: none; height: 250px');                              // Engine-Linien kommen dazu
+      expect(shown()).withContext('Kasten niedriger').toBeTrue();
+
+      list.scrollTo({ top: 0, behavior: 'instant' });
+      await frames();
+      await size('flex: none; height: 200px');
+      expect(list.scrollTop).withContext('weggescrollt: kein Rücksprung').toBe(0);
+      c.closeFs();
       host.remove();
     });
 

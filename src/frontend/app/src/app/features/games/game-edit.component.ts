@@ -374,7 +374,8 @@ export class GameEditComponent implements OnInit, OnDestroy, LeaveConfirm {
   /** Vor dem Verlassen fragen, solange es ungespeicherte Korrekturen gibt (`unsavedChangesGuard`). Speichern setzt
    *  `dirty` vor dem Weiterleiten zurück — dann ohne Rückfrage. */
   canLeave(): boolean | Observable<boolean> {
-    return !this.dirty() || this.confirmDialog.ask('games.edit.discardChanges');
+    return !this.dirty() || this.confirmDialog.ask('games.edit.discardChanges', undefined,
+      { confirm: this.translate.instant('games.edit.discard') });
   }
 
   /** Neu laden oder Tab schließen: der Browser fragt mit seinem eigenen Text. */
@@ -508,7 +509,8 @@ export class GameEditComponent implements OnInit, OnDestroy, LeaveConfirm {
 
   save(): void {
     if (this.illegalCount() > 0) {
-      this.confirmDialog.ask(this.illegalCount() === 1 ? 'games.edit.dropIllegalOne' : 'games.edit.dropIllegal', { count: this.illegalCount() })
+      this.confirmDialog.ask(this.illegalCount() === 1 ? 'games.edit.dropIllegalOne' : 'games.edit.dropIllegal', { count: this.illegalCount() },
+        { confirm: this.translate.instant('common.save') })
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe(ok => { if (ok) this.doSave(); });
       return;

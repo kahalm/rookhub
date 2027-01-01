@@ -559,7 +559,7 @@ export class PositionRepertoiresComponent implements OnChanges, OnDestroy {
       fen: this.loadedFen, repertoires: this.repertoires, sections: this.lineKeys, scope: this.scope(), flipped: this.flipped(),
     };
     const { PositionLinesDialogComponent } = await import('./position-lines-dialog.component');
-    this.dialog.open<unknown, PositionLinesData, PositionLinesResult>(PositionLinesDialogComponent, { data, maxWidth: '96vw', panelClass: 'pgn-viewer-dialog' })
+    this.dialog.open<unknown, PositionLinesData, PositionLinesResult>(PositionLinesDialogComponent, { data, maxWidth: '94vw', panelClass: 'pgn-viewer-dialog' })
       .afterClosed().subscribe(res => { if (res) this.navigateToLine(res.rep, res.line, res.target); });
   }
 

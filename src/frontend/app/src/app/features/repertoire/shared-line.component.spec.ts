@@ -85,7 +85,7 @@ describe('SharedLineComponent Kapitel', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     const options = Array.from(document.querySelectorAll<HTMLElement>('mat-option'));
-    expect(options.map(o => o.textContent?.trim())).toEqual(['1. Najdorf — 2…d6', '2. Najdorf — 2…Nc6', '3. Alapin — 2. c3']);
+    expect(options.map(o => o.textContent?.trim())).toEqual(['1. Najdorf – 2…d6', '2. Najdorf – 2…Nc6', '3. Alapin – 2.c3']);
     expect(c.index).toBe(0);
     options[2].click();
     fixture.detectChanges();
@@ -182,6 +182,11 @@ describe('SharedLineComponent ungültiger Link', () => {
     expect(el.querySelector('app-share-unavailable mat-icon')?.textContent).toContain('link_off');
     expect(el.querySelector('app-share-unavailable a.to-home')?.getAttribute('href')).toBe('/');
     expect(el.querySelector('app-load-error')).toBeNull();
+  });
+
+  it('angemeldet: der Knopf zu den Repertoires nutzt den Link-Text, nicht den Seitentitel (d16)', async () => {
+    spyOnProperty(SharedLineComponent.prototype, 'loggedIn').and.returnValue(true);
+    expect((await render(404)).querySelector('a.to-repertoires')!.textContent!.trim()).toBe('repertoire.list.link');
   });
 
   it('500 zeigt den Ladefehler mit Wiederholen statt „gibt es nicht“', async () => {

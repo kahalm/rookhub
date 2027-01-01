@@ -6,7 +6,7 @@ import { Chessground } from 'chessground';
 import { Api } from 'chessground/api';
 import { Color, Key } from 'chessground/types';
 import { DrawBrush, DrawShape } from 'chessground/draw';
-import { BoardOverlayComponent, boardDimsTarget, snappedBoardWidth } from '../../shared/chess/board-overlay.component';
+import { BoardOverlayComponent, boardDimsTarget, markSmallBoard, snappedBoardWidth } from '../../shared/chess/board-overlay.component';
 import { PromotionPickerComponent, PromotionPiece } from '../../shared/promotion-picker/promotion-picker.component';
 import {
   BoardFullscreenButtonComponent,
@@ -26,7 +26,7 @@ import { refreshBoundsOnPointerDown } from '../../shared/chess/chessground-bound
   imports: [BoardOverlayComponent, PromotionPickerComponent, BoardFullscreenButtonComponent],
   template: `
     <div #fsHost class="ab-fs-host">
-     <app-board-fullscreen-button [target]="fsHost" [flippable]="flippable()" (flip)="flip.emit()" />
+     <app-board-fullscreen-button [target]="fsHost" [flippable]="flippable()" [fen]="fenTool() ? fen : null" (flip)="flip.emit()" />
      <div [class]="'ab-wrap board-theme-' + look().boardTheme + ' piece-set-' + look().pieceSet">
       <div #board class="ab-board"></div>
       @if (promo) {
@@ -72,6 +72,8 @@ export class AnalysisBoardComponent implements OnInit, OnChanges, OnDestroy {
   /** „Brett drehen“ in der Brettzeile; meldet nur `flip`, die Seite dreht `orientation`. Aus, wo sie einen eigenen Knopf hat. */
   readonly flippable = input(false);
   readonly flip = output<void>();
+  /** „FEN kopieren“ in der Brettzeile. Aus, wo die Seite es schon im ⋮-Menü hat. */
+  readonly fenTool = input(false);
   @Input() turnColor: Color = 'white';
   @Input() dests: Map<Key, Key[]> = new Map();
   @Input() lastMove?: [Key, Key];
@@ -285,6 +287,7 @@ export class AnalysisBoardComponent implements OnInit, OnChanges, OnDestroy {
     const rest = room - snappedBoardWidth(room) - 1 / 32;
     const width = rest > 0 ? `calc(100% - ${rest.toFixed(3)}px)` : '';
     if (el.style.width !== width) el.style.width = width;
+    markSmallBoard(el, room);
   }
 
   private boardWidth(): number {

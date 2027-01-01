@@ -39,7 +39,8 @@ export class UserVideoDownloadService {
     const list = [...videos];
     if (list.length === 0) return;
     const size = formatBytes(list.reduce((n, v) => n + (v.sizeBytes ?? 0), 0), this.translate.getCurrentLang?.() || null);
-    this.confirm.ask('userVideos.download.allConfirm', { count: list.length, size }).pipe(
+    this.confirm.ask('userVideos.download.allConfirm', { count: list.length, size },
+      { confirm: this.translate.instant('userVideos.download.all'), harmless: true }).pipe(
       filter(ok => ok),
       switchMap(() => this.svc.accessToken()),
     ).subscribe({

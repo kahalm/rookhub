@@ -34,6 +34,23 @@ describe('EbookEditDialogComponent', () => {
     expect(c.canSave).toBeTrue();
   });
 
+  // Durchklicken 31.12.2026: Escape tat auch im leeren Dialog nichts.
+  it('Escape schließt den unberührten Dialog, nicht aber einen mit Eingaben oder laufendem Hochladen', async () => {
+    const c = await make({ ebook: null, groups: [{ id: 7, name: 'G', isEveryone: false }], maxFileBytes: 10_000 });
+    const ref = TestBed.inject(MatDialogRef);
+    const blocked = () => { c.ngDoCheck(); return ref.disableClose; };
+    expect(blocked()).toBeFalse();
+    c.title = 'Neu';
+    expect(blocked()).toBeTrue();
+    c.title = '';
+    c.toggle(7, true);
+    expect(blocked()).toBeTrue();
+    c.toggle(7, false);
+    expect(blocked()).toBeFalse();
+    c.busy.set(true);
+    expect(blocked()).toBeTrue();
+  });
+
   it('eine zu große Datei wird nicht übernommen', async () => {
     const c = await make({ ebook: null, groups: [], maxFileBytes: 5 });
     const input = document.createElement('input');

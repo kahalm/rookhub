@@ -65,7 +65,7 @@ export class RepertoireSupplementsComponent {
     const { id, name, ownEditsLocked, ownLinesAllowed } = this.repertoire();
     this.dialog.open<SupplementsDialogComponent, SupplementsDialogData>(SupplementsDialogComponent, {
       data: { repertoireId: id, name, lines: this.lines, notes: this.notes, lost: this.lost, locked: !!ownEditsLocked && !ownLinesAllowed, changed: () => this.changed.emit() },
-      width: '560px', maxWidth: '96vw', autoFocus: 'dialog',
+      width: '560px', maxWidth: '94vw', autoFocus: 'dialog',
     });
   }
 }

@@ -21,6 +21,7 @@ import { PuzzleStatusCardComponent } from './puzzle-status-card.component';
 import { ChallengeFriendsComponent } from './challenge-friends.component';
 import { SharePuzzleDialogComponent } from './share-puzzle-dialog.component';
 import { PuzzleService, PuzzleDto, PuzzleStatsDto } from './puzzle.service';
+import { PuzzleThemePipe } from './puzzle-theme.pipe';
 import { OfflineService } from '../../core/offline.service';
 import { OfflineQueueService } from '../../core/offline-queue.service';
 import { PuzzleDifficulty, StandardViewSettings } from './standard-view-settings';
@@ -46,7 +47,7 @@ import { epForcedHintTexts, offPathHintTexts, offPathWarningText } from './solve
 import { LongSolveService } from './long-solve.service';
 import { SolveMode, SolveModeService } from '../../core/solve-mode.service';
 import { isBoardHotkey } from '../../shared/keyboard.util';
-import { ShortcutId } from '../../shared/shortcuts/shortcuts';
+import { ShortcutId, LaterShortcuts } from '../../shared/shortcuts/shortcuts';
 import { PctPipe } from '../../shared/format/pct';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { puzzleAnalysisTitle } from './puzzle-analysis-title';
@@ -66,7 +67,7 @@ export type PuzzleEndState = 'SOLVED' | 'FAILED' | 'ERROR';
   imports: [
     GoldIconComponent, CommonModule, FormsModule, MatCardModule, MatButtonModule, MatIconModule,
     MatProgressSpinnerModule, MatMenuModule, MatDialogModule, TranslatePipe, SanPipe, PuzzleBoardComponent, BoardFsActionsComponent,
-    PuzzleActionBarComponent, PuzzleStatusCardComponent, ChallengeFriendsComponent, PctPipe, IconLabelDirective
+    PuzzleActionBarComponent, PuzzleStatusCardComponent, ChallengeFriendsComponent, PctPipe, IconLabelDirective, PuzzleThemePipe
   ],
   templateUrl: './puzzle.component.html',
   styleUrls: ['./puzzle.component.scss'],
@@ -293,7 +294,7 @@ export class PuzzleComponent extends BasePuzzleSolver<PuzzleEndState> implements
         canChallenge: this.isLoggedIn,
       },
       width: '400px',
-      maxWidth: '95vw',
+      maxWidth: '94vw',
     });
   }
 
@@ -584,6 +585,7 @@ export class PuzzleComponent extends BasePuzzleSolver<PuzzleEndState> implements
   protected override drawnShapes() { return this.puzzleBoard?.drawn() ?? []; }
 
   shortcuts(): ShortcutId[] { return this.state === 'SOLVED' || this.state === 'FAILED' ? this.reviewShortcuts() : []; }
+  laterShortcuts(): LaterShortcuts { return { when: 'solved', keys: ['previous', 'next'] }; }
 
   @HostListener('window:keydown', ['$event'])
   onKeyDown(e: KeyboardEvent): void {

@@ -8,7 +8,7 @@ import { sanNotation, spokenNotation } from './san-notation';
  * in der gewählten Zugschreibweise (`san-notation.ts`; Vorgabe die Figurenbuchstaben der Oberflächensprache,
  * „Nf3" → „Sf3" auf Deutsch/Kroatisch, „Hf3" auf Ungarisch). `spoken`/`spokenText` sind die Form für
  * `aria-label` und Live-Bereiche: Buchstaben statt Figurensymbole. Eine Stelle für alle Anzeige-Zuglisten, damit auf einer Seite nicht deutsch und englisch
- * durcheinander stehen. Eingabe und PGN-Export bleiben englisch (dort nie diese Pipe benutzen).
+ * durcheinander stehen. Speicherung und PGN-Export bleiben englisch (dort nie diese Pipe benutzen; Zug-Eingabe: `englishMoves`).
  *
  * <p>Unrein, weil Sprache und Schreibweise zur Laufzeit wechseln; die Arbeit je Aufruf ist ein Regex-Ersatz. Ohne
  * TranslateService (Specs ohne Übersetzung) bleibt der Zug englisch.</p>

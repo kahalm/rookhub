@@ -8,7 +8,8 @@ import { PlanOwnRuleComponent } from './plan-own-rule.component';
 import { PlanRuleSpotsComponent } from './plan-rule-spots.component';
 import { PlanReasonsStore } from './plan-reasons.store';
 import { RepertoirePlansService } from './plans.service';
-import { testChapter } from './plans.util.spec';
+import { testChapter, testLine } from './plans.util.spec';
+import { setEinkActive } from '../../../core/eink';
 
 describe('PlanPieceViewComponent', () => {
   function create(level = 0) {
@@ -37,6 +38,43 @@ describe('PlanPieceViewComponent', () => {
     expect(arrows[arrows.length - 1]).toEqual({ from: 'f8', to: 'f8', brush: 'blue' });
     const widths = arrows.filter(a => a.label).map(a => a.lineWidth!);
     expect(widths[1]).toBeGreaterThan(widths[0]);
+  });
+
+  it('das große Brett hat die volle Knopfzeile: FEN kopieren, drehen, Brett & Figuren, Vollbild (d16)', () => {
+    const icons = [...create().nativeElement.querySelectorAll('.start-board app-board-fullscreen-button mat-icon')].map(text);
+    for (const icon of ['content_copy', 'cached', 'palette', 'open_in_full']) expect(icons).toContain(icon);
+  });
+
+  it('E-Ink: gezeichnete Pfeile schwarz, die späteren Züge gestrichelt, und der Satz nennt Stricharten (d16-rk-eink2-plan-pfeile-farbe)', async () => {
+    const fixture = create();
+    const chapter = testChapter();
+    chapter.lines[0] = testLine(0, 'Linie A', 'd4 d5 c4 e6 Nc3 Nf6 Bg5 Be7 e3 Bb4');
+    chapter.events.push({ origin: 'f8', piece: 'B', san: 'Bb4', ply: 9, first: false, lines: [0] });
+    fixture.componentRef.setInput('chapter', chapter);
+    fixture.detectChanges();
+    const el = document.createElement('app-plan-piece-view');   // TestBed legt die Komponente in ein <div>
+    el.style.cssText = 'display: block; width: 448px';
+    el.appendChild(fixture.nativeElement);
+    document.body.appendChild(el);
+    try {
+      expect(text(el.querySelector('.left .hint'))).toBe('plans.pieces.hint');
+      setEinkActive(true);
+      fixture.detectChanges();
+      let lines: SVGLineElement[] = [];
+      for (let i = 0; i < 40 && lines.length < 3; i++) {
+        await new Promise(r => setTimeout(r, 50));
+        fixture.detectChanges();
+        lines = [...el.querySelectorAll<SVGLineElement>('.start-board .cg-shapes line')];
+      }
+      expect(text(el.querySelector('.left .hint'))).toBe('plans.pieces.hintEink');
+      const later = lines.filter(l => l.getAttribute('stroke') === '#e68f00'), first = lines.filter(l => l.getAttribute('stroke') === '#003088');
+      expect(later.length).toBeGreaterThan(0);
+      expect(first.length).toBeGreaterThan(0);
+      for (const l of lines) expect(getComputedStyle(l).stroke).toBe('rgb(0, 0, 0)');
+      for (const l of later) expect(getComputedStyle(l).strokeDasharray).not.toBe('none');
+      for (const l of first) expect(getComputedStyle(l).strokeDasharray).toBe('none');
+      for (const p of el.querySelectorAll('.start-board marker path')) expect(getComputedStyle(p).fill).toBe('rgb(0, 0, 0)');
+    } finally { setEinkActive(false); el.remove(); }
   });
 
   it('wählt eine eigene Figur per Feld, fremde Felder ändern nichts', () => {

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, NgZone, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injectable, Injector, NgZone, OnInit, afterNextRender, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { TranslateService } from '@ngx-translate/core';
 import { ConfirmService } from '@rh/shared/confirm-dialog/confirm-dialog.component';
@@ -16,6 +16,12 @@ import { ChapterColorOverrides, TRAINING_LINES_ALL, TRAINING_LINES_KEY, TRAINING
 
 /** Was eine Abfrage will: Repertoire (null = alle markierten) und MEINE Farbe (null = der Server wählt die mit den meisten Linien). */
 interface Want { repertoire: number | null; color: 'w' | 'b' | null }
+
+/** Zuletzt aus dem Abschnitt heraus geöffnetes Training: mit „Zurück“ steht er wieder offen, mit derselben Auswahl. */
+@Injectable({ providedIn: 'root' })
+export class TrainingLinesReturn {
+  to: { key: string; want: Want } | null = null;
+}
 
 /**
  * Abschnitt „Trainingslinien" der Spielerkarte (Wunsch 2026-10-07): die Linien eines eigenen Repertoires (nur „Für RepCheck
@@ -202,7 +208,8 @@ interface Want { repertoire: number | null; color: 'w' | 'b' | null }
     .tl { margin-top: .75rem; }
     .tl-pick { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; }
     .tl-pick label { display: flex; gap: .5rem; align-items: center; min-width: 0; max-width: 100%; }
-    .tl-pick select { min-width: 0; max-width: min(28rem, 100%); font: inherit; padding: .3rem .4rem; }
+    .tl-pick select { min-width: 0; max-width: min(28rem, 100%); font: inherit;
+      padding: .3rem var(--select-arrow-space, .4rem) .3rem .4rem; }
     .tl-basis { margin: .4rem 0; }
     .tl-more { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; margin: .5rem 0 0; }
     .tl-actions { margin: .4rem 0 .6rem; }
@@ -226,9 +233,10 @@ interface Want { repertoire: number | null; color: 'w' | 'b' | null }
     .tl-dev-list ol { margin: .3rem 0 0; padding-left: 1.4rem; max-height: 14rem; overflow-y: auto; overflow-wrap: anywhere; }
   `],
 })
-export class TrainingLinesComponent {
+export class TrainingLinesComponent implements OnInit {
   private readonly api = inject(PLAYER_CARD_API);
   private readonly router = inject(Router);
+  private readonly returnState = inject(TrainingLinesReturn);
   private readonly handoff = inject(HandoffService);
   private readonly confirm = inject(ConfirmService);
   private readonly translate = inject(TranslateService, { optional: true });
@@ -283,6 +291,20 @@ export class TrainingLinesComponent {
         void this.load({ repertoire: this.data()?.repertoire ?? null, color: this.data()?.color ?? this.wanted() });
       });
     });
+  }
+
+  ngOnInit(): void {
+    const back = this.returnState.to;
+    this.returnState.to = null;
+    if (back?.key !== this.key()) return;
+    this.open.set(true);
+    void this.load(back.want);
+  }
+
+  /** Vor dem Sprung in den Trainer (nur in derselben Oberfläche — sonst ist die Seite ohnehin neu). */
+  private leave(d: TrainingLines, path: string[], queryParams: Record<string, string>): Promise<boolean> {
+    this.returnState.to = { key: this.key(), want: { repertoire: d.repertoire, color: d.color } };
+    return this.router.navigate(path, { queryParams });
   }
 
   /** Wählbare Linienzahlen; die letzte = „Alle“. */
@@ -358,7 +380,7 @@ export class TrainingLinesComponent {
     this.busy.set(true);
     try {
       if (this.handoff.rookHubUrl) await this.handoff.jumpToRookHub(`${path}?${new URLSearchParams(params).toString()}`);
-      else await this.router.navigate(['/' + path], { queryParams: params });
+      else await this.leave(d, ['/' + path], params);
     } finally {
       this.busy.set(false);
     }
@@ -418,7 +440,7 @@ export class TrainingLinesComponent {
       // Die Kapitel des neuen Repertoires trainieren mit der Farbe von hier (die Auto-Erkennung könnte an einer Auswahl kippen).
       const params: Record<string, string> = d.color ? { trainColor: d.color } : {};
       if (this.handoff.rookHubUrl) await this.handoff.jumpToRookHub(`repertoires/${r.id}?${new URLSearchParams(params).toString()}`);
-      else await this.router.navigate(['/repertoires', r.id], { queryParams: params });
+      else await this.leave(d, ['/repertoires', String(r.id)], params);
     } catch (e) {
       // die Quelle heißt selbst wie das Ziel: der Server schützt sie (400 sameRepertoire)
       const same = (e as { error?: { reason?: string } })?.error?.reason === 'sameRepertoire';
@@ -442,6 +464,8 @@ export class TrainingLinesComponent {
   private autoTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly destroyRef = inject(DestroyRef);
   private readonly zone = inject(NgZone);
+  private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly stopAuto = this.destroyRef.onDestroy(() => this.clearAuto());
 
   private clearAuto(): void {
@@ -461,7 +485,14 @@ export class TrainingLinesComponent {
     this.open.update(o => !o);
     if (this.open()) {
       if (this.stale()) void this.load({ repertoire: this.rememberedRepertoire(), color: this.wanted() });
+      afterNextRender(() => this.reveal(), { injector: this.injector });
     }
+  }
+
+  /** Der Knopf steht oben in der Karte, der Abschnitt unter dem Eröffnungsbaum: ist der offen, läge er sonst unter dem Rand. */
+  private reveal(): void {
+    const section = this.host.nativeElement.querySelector('.tl');
+    if (section && section.getBoundingClientRect().top > window.innerHeight * 0.75) section.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }
 
   /** Filter: '' = alle markierten (Vorgabe), sonst ein Repertoire. Die Farbe bleibt, wenn es sie dort gibt. */
@@ -582,7 +613,7 @@ export class TrainingLinesComponent {
     this.busy.set(true);
     try {
       if (this.handoff.rookHubUrl) await this.handoff.jumpToRookHub(`${path}?${new URLSearchParams(params).toString()}`);
-      else await this.router.navigate(['/' + path], { queryParams: params });
+      else await this.leave(d, ['/' + path], params);
     } finally {
       this.busy.set(false);
     }
@@ -597,62 +628,62 @@ const GERMAN: Record<string, string> = {
   replace: 'Ersetzen',
   busy: 'Lege an …',
   failed: 'Das Trainings-Repertoire ließ sich nicht anlegen.',
-  done: '„{{name}}“ ist fertig ({{lines}} Linien) — wird geöffnet …',
-  sameRepertoire: 'Das gewählte Repertoire heißt selbst „{{name}}“ — es würde sich selbst überschreiben. Wähle ein anderes oder benenne es um.',
+  done: '„{{name}}“ ist fertig ({{lines}} Linien) – wird geöffnet …',
+  sameRepertoire: 'Das gewählte Repertoire heißt selbst „{{name}}“ – es würde sich selbst überschreiben. Wähle ein anderes oder benenne es um.',
   allMarked: 'Alle markierten',
   estimated: 'geschätzt',
   deviatesOne: 'weicht ab: er spielt hier {{move}} ({{n}} Partie)',
   deviatesMany: 'weicht ab: er spielt hier {{move}} ({{n}} Partien)',
-  deviatesTip: 'Widerspricht seinen Partien — geschätzt, als wäre er hier wie ein typischer Spieler seiner Stärke weitergegangen',
+  deviatesTip: 'Widerspricht seinen Partien – geschätzt, als wäre er hier wie ein typischer Spieler seiner Stärke weitergegangen',
   estimatedTip: 'Geschätzt mit Lichess-Partien von Spielern der Stufe {{band}}',
   estimatedFrom: 'ab {{move}} geschätzt (Lichess {{band}})',
   pending: 'Schätzung unvollständig',
   chessable: 'Chessable',
   chessableLevel: 'Chessable · Stufe {{level}}',
-  chessableTrained: 'Auf Chessable öffnen — zuletzt trainiert {{date}}, Stufe {{level}}',
-  chessableLevelOnly: 'Auf Chessable öffnen — Stufe {{level}}, Trainingsdatum nicht mitgeschnitten',
-  chessableNever: 'Auf Chessable öffnen — dort noch nicht trainiert',
+  chessableTrained: 'Auf Chessable öffnen – zuletzt trainiert {{date}}, Stufe {{level}}',
+  chessableLevelOnly: 'Auf Chessable öffnen – Stufe {{level}}, Trainingsdatum nicht mitgeschnitten',
+  chessableNever: 'Auf Chessable öffnen – dort noch nicht trainiert',
   skippedAlternatives: '{{n}} ungelernte Chessable-Alternativen ausgelassen.',
   excludedFirstMove: '{{n}} Linien ausgelassen: so eröffnet er in seinen Partien nie.',
   transposed: 'über Zugumstellung',
-  transposedTip: 'Er kommt über eine andere Zugfolge in diese Linie — trainiert wird ab seiner Stellung.',
-  headerFew: 'Von {{who}} nur {{n}} passende Partien — Lücken mit Lichess-Partien der Stufe {{band}} geschätzt.',
-  headerNone: 'Von {{who}} keine passenden Partien — geschätzt mit Lichess-Partien der Stufe {{band}} (ein typischer Spieler seiner Stärke).',
+  transposedTip: 'Er kommt über eine andere Zugfolge in diese Linie – trainiert wird ab seiner Stellung.',
+  headerFew: 'Von {{who}} nur {{n}} passende Partien – Lücken mit Lichess-Partien der Stufe {{band}} geschätzt.',
+  headerNone: 'Von {{who}} keine passenden Partien – geschätzt mit Lichess-Partien der Stufe {{band}} (ein typischer Spieler seiner Stärke).',
   headerGaps: 'Wo {{who}} zu wenige Partien hat, sind die Linien mit Lichess-Partien der Stufe {{band}} geschätzt.',
-  incomplete: 'Schätzung unvollständig — {{n}} Stellungen offen.',
+  incomplete: 'Schätzung unvollständig – {{n}} Stellungen offen.',
   continue: 'Weiter rechnen',
-  running: 'Schätzung läuft — noch {{n}} von {{total}} Stellungen.',
+  running: 'Schätzung läuft – noch {{n}} von {{total}} Stellungen.',
   whoHasWhich: 'Wer spielt welche Farbe',
   heHasWhite: 'Gegner hat Weiß → ich spiele Schwarz',
   heHasBlack: 'Gegner hat Schwarz → ich spiele Weiß',
   asWhite: 'ich mit Weiß',
   asBlack: 'ich mit Schwarz',
-  noLinesWhite: 'Für Weiß hast du keine markierten Linien — gezeigt werden deine Linien mit Schwarz.',
-  noLinesBlack: 'Für Schwarz hast du keine markierten Linien — gezeigt werden deine Linien mit Weiß.',
+  noLinesWhite: 'Für Weiß hast du keine markierten Linien – gezeigt werden deine Linien mit Schwarz.',
+  noLinesBlack: 'Für Schwarz hast du keine markierten Linien – gezeigt werden deine Linien mit Weiß.',
   deviationsButton: 'Abweichungen trainieren ({{n}})',
   deviationsHint: 'Die Stellen, an denen er dein Repertoire verlassen hat: du spielst den Weg dorthin, er spielt seinen Zug, du suchst die beste Antwort (Engine urteilt); danach seine Fortsetzungen und am Ende auf Wunsch gegen Maia.',
   deviationsList: 'Wo er abweicht ({{n}})',
-  deviationItem: '{{move}} statt {{instead}} — {{n}}× gespielt',
-  deviationItemOne: '{{move}} statt {{instead}} — {{n}}× gespielt',
-  trainAllHint: '„Alle in dieser Reihenfolge trainieren“ gibt es für ein einzelnes Repertoire. Für alle markierten zusammen: „Trainings-Repertoire anlegen“ — das sammelt die wichtigsten Linien in einem Repertoire, das du dann trainierst.',
+  deviationItem: '{{move}} statt {{instead}} – {{n}}× gespielt',
+  deviationItemOne: '{{move}} statt {{instead}} – {{n}}× gespielt',
+  trainAllHint: '„Alle in dieser Reihenfolge trainieren“ gibt es für ein einzelnes Repertoire. Für alle markierten zusammen: „Trainings-Repertoire anlegen“ – das sammelt die wichtigsten Linien in einem Repertoire, das du dann trainierst.',
   // Abschnitt selbst (e1-rk-prep-card-german) — dieselben wie `playerCard.lines.*` in de.json
   'playerCard.lines.close': 'Trainingslinien schließen',
   'playerCard.lines.against': 'Trainingslinien gegen {{who}}',
   'playerCard.lines.title': 'Trainingslinien',
-  'playerCard.lines.sub': '— deine Linien, wahrscheinlichste zuerst',
+  'playerCard.lines.sub': '– deine Linien, wahrscheinlichste zuerst',
   'playerCard.lines.noRepertoire': 'Kein Repertoire ist für die Vorbereitung freigegeben. In RookHub unter „Repertoires“ → Bearbeiten „Für RepCheck und Vorbereitung verwenden“ anhaken.',
   'playerCard.lines.repertoire': 'Repertoire',
   'playerCard.lines.count': 'Linien',
   'playerCard.lines.countAll': 'Alle',
   'playerCard.lines.showMore': '{{n}} Linien zeigen',
   'playerCard.lines.showAll': 'Alle {{n}} zeigen',
-  'playerCard.lines.basisWhite': 'Du mit Weiß — gezählt: {{n}} Partien von {{who}} mit Schwarz.',
-  'playerCard.lines.basisWhiteOne': 'Du mit Weiß — gezählt: {{n}} Partie von {{who}} mit Schwarz.',
-  'playerCard.lines.basisBlack': 'Du mit Schwarz — gezählt: {{n}} Partien von {{who}} mit Weiß.',
-  'playerCard.lines.basisBlackOne': 'Du mit Schwarz — gezählt: {{n}} Partie von {{who}} mit Weiß.',
+  'playerCard.lines.basisWhite': 'Du mit Weiß – gezählt: {{n}} Partien von {{who}} mit Schwarz.',
+  'playerCard.lines.basisWhiteOne': 'Du mit Weiß – gezählt: {{n}} Partie von {{who}} mit Schwarz.',
+  'playerCard.lines.basisBlack': 'Du mit Schwarz – gezählt: {{n}} Partien von {{who}} mit Weiß.',
+  'playerCard.lines.basisBlackOne': 'Du mit Schwarz – gezählt: {{n}} Partie von {{who}} mit Weiß.',
   'playerCard.lines.loading': 'Lade …',
   'playerCard.lines.trainAll': 'Alle in dieser Reihenfolge trainieren',
-  'playerCard.lines.partial': 'Achtung: Gerechnet wird nur mit seinen jüngsten {{loaded}} von {{total}} Partien (seit {{since}}) — ältere fehlen auch im Trainings-Repertoire.',
+  'playerCard.lines.partial': 'Achtung: Gerechnet wird nur mit seinen jüngsten {{loaded}} von {{total}} Partien (seit {{since}}) – ältere fehlen auch im Trainings-Repertoire.',
   'playerCard.lines.probTitle': 'Wahrscheinlichkeit, dass {{who}} diese Linie spielt',
   'playerCard.lines.games': '{{n}} Partien',
   'playerCard.lines.gamesOne': '{{n}} Partie',

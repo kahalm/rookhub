@@ -15,7 +15,7 @@ export interface ComputerLine {
   evalText: string;
   /** Weiß steht nach dieser Linie besser oder gleich (für die Farbe des Kästchens). */
   whiteBetter: boolean;
-  /** Die Linie in SAN mit Zugnummern („22... gxf4 23. Bxd5 Qd6"). */
+  /** Die Linie in SAN mit Zugnummern („22…gxf4 23.Bxd5 Qd6“). */
   san: string;
   /** Diesen Zug hat die Partie gespielt. */
   played: boolean;

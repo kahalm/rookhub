@@ -12,6 +12,7 @@
   --ink: var(--mat-sys-on-surface, #17202b);
   --muted: var(--mat-sys-on-surface-variant, #5a6878);
   --line: var(--mat-sys-outline-variant, #d9dfe7);
+  --field-line: var(--mat-sys-outline, #7d8998);
   --red: var(--rh-error, #c8102e);
   --ok: var(--rh-success, #1f7a4d);
   --warn: var(--rh-warn, #b45309);
@@ -49,6 +50,10 @@ html.dark-theme .prep-card-scope {
 .prep-card-scope dialog.card.inline:not([open]) { display: none; }
 .prep-card-scope .card.inline .card-head { position: static; }
 .prep-card-scope .card.inline .card-close { display: none; }
+/* Eröffnungsbaum: 240 px Brett sind für den Kartendialog in LeagueHub bemessen, hier ist die Karte seitenbreit. */
+@media (min-width: 600px) {
+  .prep-card-scope .card.inline .tree-body { grid-template-columns: minmax(0, clamp(240px, 32vw, 400px)) minmax(0, 1fr); }
+}
 
 
 /* Am Handy: in „Letzte Partien" steht die Zugfolge unter dem Gegner statt in einer eigenen, schmalen Spalte — dort brach
@@ -116,6 +121,11 @@ html.dark-theme .prep-card-scope {
 @media (min-width: 900px) {
   .prep-card-scope .card.inline table.recent td.opening { white-space: nowrap; }
 }
+/* Die übrige Breite gehört nicht der Datumsspalte: ihr Inhalt steht rechtsbündig und rückte sonst von der Kante ab. Ab
+   2400 px ist die Tabelle nur so breit wie ihr Inhalt (prep-player.component.scss), dort keine %-Breiten. */
+@media (min-width: 900px) and (max-width: 2399.98px) {
+  .prep-card-scope .card.inline table.recent td:first-child { width: 1%; }
+}
 
 /* UI-Sweep 2026-10-11 (r2-rg-prep-style): in RookHub sprechen die Bedienelemente der Karte die Material-Sprache der App —
    runde umrandete Knöpfe (wie mat-stroked-button), der Farb-Umschalter als Knopfgruppe (wie mat-button-toggle), die
@@ -165,7 +175,9 @@ html.dark-theme .prep-card-scope {
      mit background-Kurzform) löschte sonst den gezeichneten Pfeil — übrig blieb ein Feld ohne jedes Aufklapp-Zeichen. */
   select, .field select {
     appearance: none; -webkit-appearance: none; box-sizing: border-box;
-    min-height: 40px; padding: 0 36px 0 12px; border-radius: 4px;
+    /* Eigene Feldstile der geteilten Bausteine (Trainingslinien) halten den Platz des Pfeils über diese Variable frei. */
+    --select-arrow-space: 36px;
+    min-height: 40px; padding: 0 var(--select-arrow-space) 0 12px; border-radius: 4px;
     font: 400 14px/1.2 var(--body); color: var(--mat-sys-on-surface, #17202b);
     background-color: transparent; border: 1px solid var(--mat-sys-outline, #79747e); cursor: pointer;
     background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);

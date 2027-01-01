@@ -82,3 +82,9 @@ export function legalMoveByCoords(fen: string, from: string, to: string, promoti
 export function clearLegalMoveCache(): void {
   cache.clear();
 }
+
+/** Steht die Seite im Schach, die NICHT am Zug ist? Unmögliche Stellung: Engine, Tablebase und Explorer antworten darauf nie. */
+export function wrongSideInCheck(fen: string): boolean {
+  const [placement, side] = fen.trim().split(/\s+/);
+  try { return new Chess(`${placement} ${side === 'b' ? 'w' : 'b'} - - 0 1`).isCheck(); } catch { return false; }
+}

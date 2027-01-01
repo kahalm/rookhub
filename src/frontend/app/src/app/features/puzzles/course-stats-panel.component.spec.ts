@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { provideTranslateService } from '@ngx-translate/core';
+import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { CourseStatsPanelComponent } from './course-stats-panel.component';
 
 describe('CourseStatsPanelComponent (Zerlegung Z18)', () => {
@@ -8,6 +8,7 @@ describe('CourseStatsPanelComponent (Zerlegung Z18)', () => {
       imports: [CourseStatsPanelComponent],
       providers: [provideTranslateService({ fallbackLang: 'en' })],
     });
+    TestBed.inject(TranslateService).use('en');   // sonst zählt die Sprache, die ein anderer Spec an <html> hinterließ
     const fixture = TestBed.createComponent(CourseStatsPanelComponent);
     for (const [k, v] of Object.entries(inputs)) fixture.componentRef.setInput(k, v);
     fixture.detectChanges();
@@ -18,6 +19,17 @@ describe('CourseStatsPanelComponent (Zerlegung Z18)', () => {
     const el = make({ solved: 3, total: 10, percent: 30 });
     expect(el.querySelector('.ctx-stats')?.textContent?.trim()).toBe('3/10 (30%)');
     expect(el.querySelector('.cs-scope')).toBeNull();
+  });
+
+  it('deutsche Trefferquote mit geschütztem Leerzeichen („80 %“)', () => {
+    TestBed.configureTestingModule({
+      imports: [CourseStatsPanelComponent], providers: [provideTranslateService({ fallbackLang: 'en' })],
+    });
+    TestBed.inject(TranslateService).use('de');
+    const fixture = TestBed.createComponent(CourseStatsPanelComponent);
+    fixture.componentRef.setInput('bookStats', { total: 10, solvedCount: 4, attemptedCount: 5, accuracyPercent: 80, totalSeconds: 600 });
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.cs-acc')?.textContent).toMatch(/80\s%/);
   });
 
   it('mit Buch- und Kapitelstatistik: zwei Abschnitte, Kapitelname, Zeit und Restzeit', () => {

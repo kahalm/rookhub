@@ -240,10 +240,10 @@ export function moveNumberOf(fen: string): { number: number; white: boolean } {
   return { number: parseInt(parts[5] ?? '1', 10) || 1, white: whiteToMove(fen) };
 }
 
-/** „12.Nf3" bzw. „12...Nf6". */
+/** „12.Nf3" bzw. „12…Nf6" — nur für die Anzeige, im PGN stehen drei Punkte. */
 export function numberedSan(n: AnalysisNode): string {
   const { number, white } = moveNumberOf(fenBefore(n));
-  return (white ? `${number}.` : `${number}...`) + n.san;
+  return (white ? `${number}.` : `${number}…`) + n.san;
 }
 
 // ── Zugtabelle im Stil von Lichess ───────────────────────────────────────────────────────────
@@ -291,7 +291,7 @@ export function buildMoveTable(root: AnalysisNode): MoveTableItem[] {
 }
 
 /** Eine Variante ab `start` als Zugfolge; die Geschwister eines Zugs der Variante stehen als Untervarianten in
- *  Klammern direkt hinter ihm („2...e6 3.g3 Nc6 (3...Na6 4.f5)"), danach geht es mit Zugnummer weiter. */
+ *  Klammern direkt hinter ihm („2…e6 3.g3 Nc6 (3…Na6 4.f5)"), danach geht es mit Zugnummer weiter. */
 export function variationTokens(start: AnalysisNode): VariationToken[] {
   const tokens: VariationToken[] = [];
   let needNumber = true;
@@ -311,7 +311,7 @@ export function variationTokens(start: AnalysisNode): VariationToken[] {
 
 function moveLabel(n: AnalysisNode, needNumber: boolean): string {
   const { number, white } = moveNumberOf(fenBefore(n));
-  return white ? `${number}.${n.san}` : needNumber ? `${number}...${n.san}` : n.san;
+  return white ? `${number}.${n.san}` : needNumber ? `${number}…${n.san}` : n.san;
 }
 
 // ── PGN mit Varianten ────────────────────────────────────────────────────────────────────────
@@ -322,6 +322,15 @@ export interface ParsedPgnTree { root: AnalysisNode; headers: Record<string, str
 export const MAX_COMMENT_LENGTH = 4000;
 
 /**
+ * PGN in EINER Zeile (aus Chat oder E-Mail kopiert): Kopfeinträge auf eigene Zeilen — sonst gingen Namen, Ergebnis und eine
+ * Ausgangsstellung (`FEN`) verloren. Gegenstück am Server: `PgnParser.BreakInlineHeaders`.
+ */
+export function breakInlineHeaders(pgn: string): string {
+  return pgn.split(/\r?\n/).map(line => /^\s*\[\s*[A-Za-z]\w*\s+"[^"]*"\s*\]\s*\S/.test(line)
+    ? line.replace(/\[\s*[A-Za-z]\w*\s+"[^"]*"\s*\]/g, tag => `\n${tag}\n`) : line).join('\n');
+}
+
+/**
  * Ein PGN samt Varianten (RAV) als Baum lesen — nur die ERSTE Partie. Kommentare hängen am Zug davor (vor dem ersten Zug: an der
  * Ausgangsstellung; am Anfang einer Variante: an deren erstem Zug), Pfeile/Kreise `[%cal]`/`[%csl]` bleiben darin, Uhren und
  * andere `[%…]`-Angaben fallen weg. Bewertungszeichen und NAGs werden zu `glyph`/`evaluation`, soweit das Brett sie kennt.
@@ -329,7 +338,8 @@ export const MAX_COMMENT_LENGTH = 4000;
  * Variante (der Rest der Variante wird übersprungen, die Linie davor bleibt). `null`, wenn die Hauptlinie gar keinen Zug
  * hat oder die Ausgangsstellung unlesbar ist.
  */
-export function parsePgnTree(pgn: string): ParsedPgnTree | null {
+export function parsePgnTree(source: string): ParsedPgnTree | null {
+  const pgn = breakInlineHeaders(source);
   const headers: Record<string, string> = {};
   const headerRe = /^\s*\[(\w+)\s+"((?:[^"\\]|\\.)*)"\]\s*$/gm;
   let m: RegExpExecArray | null;

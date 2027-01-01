@@ -8,7 +8,7 @@
         <app-course-progress-split [stats]="bk" [ariaPrefix]="'book.course.wholeBook' | translate" />
         @if (bk.attemptedCount > 0) {
           <span class="cs-acc" [matTooltip]="'book.course.accuracyHint' | translate">
-            <mat-icon>check_circle</mat-icon>{{ bk.accuracyPercent }}%
+            <mat-icon>check_circle</mat-icon>{{ bk.accuracyPercent | pct }}
           </span>
         }
         <span class="cs-time" [matTooltip]="'book.course.timeHint' | translate">
@@ -29,7 +29,7 @@
           <app-course-progress-split [stats]="ch" [ariaPrefix]="chapterLabel() || ('book.course.noChapter' | translate)" />
           @if (ch.attemptedCount > 0) {
             <span class="cs-acc" [matTooltip]="'book.course.accuracyHint' | translate">
-              <mat-icon>check_circle</mat-icon>{{ ch.accuracyPercent }}%
+              <mat-icon>check_circle</mat-icon>{{ ch.accuracyPercent | pct }}
             </span>
           }
           <span class="cs-time" [matTooltip]="'book.course.timeHint' | translate">
@@ -46,6 +46,6 @@
   } @else {
     <mat-progress-bar mode="determinate" [value]="percent()"
                       [attr.aria-label]="'book.course.wholeBook' | translate"></mat-progress-bar>
-    <p class="ctx-stats">{{ solved() }}/{{ total() }} ({{ percent() }}%)</p>
+    <p class="ctx-stats">{{ solved() }}/{{ total() }} ({{ percent() | pct }})</p>
   }
 </div>

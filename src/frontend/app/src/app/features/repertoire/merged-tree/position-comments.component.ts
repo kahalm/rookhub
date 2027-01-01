@@ -114,6 +114,15 @@ export const PLACES_SHOWN = 3;
       font: inherit; font-size: 0.8rem; text-align: left; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); cursor: pointer; }
     .origin .line, .common { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .origin .line { flex: 0 1 auto; max-width: 60%; }
+    .panel { container-type: inline-size; }
+    /* Schmal (Handy, Tablet-Spalte) gibt es keinen Weg zum gekürzten Text: beides bricht um, Repertoire und Kapitel stehen darunter. */
+    @container (max-width: 479.98px) {
+      .origin.only { position: relative; flex-wrap: wrap; align-content: center; row-gap: 0; margin-bottom: 0; padding-right: 22px; line-height: 1.4; }
+      /* Der Ladekreis hat rechts seinen festen Platz: als Teil der Zeile bräche er um und die Liste darunter spränge. */
+      .origin.only mat-spinner { position: absolute; right: 0; top: calc(50% - 7px); }
+      .origin.only .line { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+      .origin.only .common { flex-basis: 100%; white-space: normal; overflow-wrap: anywhere; }
+    }
     .count, .origin .mark, .origin mat-icon { flex: none; }
     .count { margin-right: -6px; }
     .origin mat-icon { font-size: 18px; width: 18px; height: 18px; }

@@ -146,7 +146,7 @@ describe('LeagueHub: Gestaltung nach dem UI-Sweep a1', () => {
   // a1-l-vereine-einleitung-info: der Satz läuft über die Breite, das ⓘ steht am Satzende statt als eigene Spalte
   it('Vereine: Einleitungssatz in einer Zeile, ⓘ direkt dahinter', async () => {
     const doc = await render(1400, `<main class="wrap mid"><section class="clubs-page">
-      <p class="muted clubs-help info-line" id="p"><span id="t">Jeder Verein hat eigene Partien, Formulare und Teilen-Links — kein Verein sieht die eines anderen.</span>
+      <p class="muted clubs-help info-line" id="p"><span id="t">Jeder Verein hat eigene Partien, Formulare und Teilen-Links – kein Verein sieht die eines anderen.</span>
       <button type="button" class="chk-btn" id="i">i</button></p></section></main>`);
     expect(style(doc, 'p').display).toBe('block');
     const t = box(doc, 't'), i = box(doc, 'i');

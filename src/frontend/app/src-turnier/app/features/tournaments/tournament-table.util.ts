@@ -1,6 +1,7 @@
 import { Pipe, PipeTransform, inject } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import { Sort } from '@angular/material/sort';
+import { formatResult } from '@rh/shared/format/result';
 import { CrawlerPairing, DisplayPairing, TeamPairingResponse, TournamentPairing } from '@rh/core/models';
 
 /**
@@ -110,7 +111,8 @@ function decimalSeparator(lang: string): string {
  */
 export function localScore(text: string | number | null | undefined, lang: string | null | undefined): string {
   if (text === null || text === undefined) return '';
-  const raw = String(text);
+  // Einzelergebnis mit Halbgeviertstrich („0–1“, „½–½“) wie überall (DESIGN 5.13); chess-results schickt den Bindestrich.
+  const raw = formatResult(String(text)) || String(text);
   const sep = decimalSeparator(lang || 'en');
   return sep === '.' ? raw : raw.replace(/(\d)\.(\d)/g, `$1${sep}$2`);
 }

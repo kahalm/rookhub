@@ -66,7 +66,7 @@ describe('comment-variation.util', () => {
     expect(rg8.fen!.split(' ')[0]).toBe('6R1/5rk1/3b1N2/6K1/8/8/8/8');
     expect(new Chess(re8.fen!).isCheckmate()).toBeTrue();
     expect(new Chess(rg8.fen!).isCheckmate()).toBeTrue();
-    expect(segs.map(x => x.move ?? x.text).join('')).toBe(text);
+    expect(segs.map(x => x.move ?? x.text).join('')).toBe(text.replace(/ (?=[.,)](?!\.))/g, ''));
   });
 
   it('flachgeklopfte Alternative in der eigenen Zugzählung des Buchs („54.Rh8+ Kg7 54...Ke7 55.Re8“)', () => {
@@ -103,6 +103,12 @@ describe('comment-variation.util', () => {
 
   it('resolveVariation: nirgends spielbar → leer', () => {
     expect(resolveVariation(START, ['e2e4', 'e7e5'], ['Kd4'])).toEqual([]);
+  });
+
+  it('buildCommentSegments: kein Leerzeichen zwischen Zug und Komma, Auslassungspunkte bleiben', () => {
+    const join = (t: string) => buildCommentSegments(t, START, ['e2e4', 'e7e5']).map(s => s.move ?? s.text).join('');
+    expect(join('Auch 2.Nf3 , dann 2...Nc6 .')).toBe('Auch 2.Nf3, dann 2...Nc6.');
+    expect(join('Auch 2.Nf3 ... und mehr')).toBe('Auch 2.Nf3 ... und mehr');
   });
 
   it('buildCommentSegments: klickbare Zug-Chips + Text; nicht spielbare Züge bleiben Text', () => {

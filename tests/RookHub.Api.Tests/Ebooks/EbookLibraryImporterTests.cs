@@ -123,6 +123,24 @@ public class EbookLibraryImporterTests : IDisposable
         Assert.DoesNotContain(books, b => b.Author == "Gemeinfrei");
     }
 
+    // d16-rk-ebook-autor-unknown: der Platzhalter im Beiblatt wurde wörtlich zum Autor.
+    [Fact]
+    public async Task Import_SidecarAuthorUnknown_FallsBackToFolderOrEmpty()
+    {
+        var admin = await _kit.UserAsync("admin", admin: true);
+        Put("Unknown/Eins.pdf", "pdf");
+        Put("Unknown/Eins.json", """{"title":"Eins","author":"unknown"}""");
+        Put("Nachname, Vorname/Zwei.pdf", "pdf");
+        Put("Nachname, Vorname/Zwei.json", """{"title":"Zwei","author":["Unknown"]}""");
+
+        await Importer.ImportAsync(admin.Id);
+
+        var books = await _kit.Db.Ebooks.ToDictionaryAsync(b => b.Title, b => b.Author);
+        Assert.Equal(string.Empty, books["Eins"]);
+        Assert.Equal("Vorname Nachname", books["Zwei"]);
+        Assert.Equal("A B", EbookLibraryImporter.ParseSidecar("""{"author":["A B"," Unknown "]}""")!.Author);
+    }
+
     [Fact]
     public async Task Import_WithoutLibraryRoot_ReportsNotConfigured()
     {

@@ -1,6 +1,7 @@
 import { Chess, Move, Square } from 'chess.js';
 import { Key } from 'chessground/types';
 import { sideToMove } from './fen-side';
+import { moveNumber, numberedFrom } from './move-number';
 
 /**
  * Gemeinsame, reine Schach-/Brett-Helfer für die Puzzle-Modi (Normal, Endless, Buch).
@@ -110,21 +111,10 @@ export function calcDests(chess: Chess, enPassantForced = false): Map<Key, Key[]
 
 /**
  * SAN-Zugliste mit korrekten Zugnummern formatieren (für den Visualisierungs-Modus),
- * ab einer Startstellung (Farbe am Zug + Vollzug-Nummer). Beispiel: "10... O-O 11. Qh5".
+ * ab einer Startstellung (Farbe am Zug + Vollzug-Nummer). Nur Anzeige: „10…O-O 11.Qh5“ (`move-number.ts`).
  */
 export function formatSanList(moves: string[], startWhite: boolean, startNum: number): string {
-  if (!moves.length) return '';
-  const parts: string[] = [];
-  let num = startNum;
-  let white = startWhite;
-  let first = true;
-  for (const san of moves) {
-    if (white) { parts.push(`${num}.`, san); }
-    else { if (first) parts.push(`${num}...`); parts.push(san); num++; }
-    white = !white;
-    first = false;
-  }
-  return parts.join(' ');
+  return numberedFrom(startNum, startWhite, moves);
 }
 
 /**
@@ -140,7 +130,7 @@ export function moveNumberLabels(fen: string, count: number): (string | null)[] 
   let white = fenSideToMove(fen) === 'w';
   const labels: (string | null)[] = [];
   for (let i = 0; i < count; i++) {
-    labels.push(white ? `${num}.` : i === 0 ? `${num}…` : null);
+    labels.push(white || i === 0 ? moveNumber(num, white) : null);
     if (!white) num++;
     white = !white;
   }
@@ -153,19 +143,5 @@ export function moveNumberLabels(fen: string, count: number): (string | null)[] 
  * Ausgabe ist sicheres HTML (nur SAN-Notation + Zugnummern + strong-Tags).
  */
 export function formatSanListHtml(moves: string[], startWhite: boolean, startNum: number): string {
-  if (!moves.length) return '';
-  const parts: string[] = [];
-  let num = startNum;
-  let white = startWhite;
-  let first = true;
-  for (let i = 0; i < moves.length; i++) {
-    const san = moves[i];
-    const isOpponent = i % 2 === 1;
-    const sanHtml = isOpponent ? `<strong>${san}</strong>` : san;
-    if (white) { parts.push(`${num}.`, sanHtml); }
-    else { if (first) parts.push(`${num}...`); parts.push(sanHtml); num++; }
-    white = !white;
-    first = false;
-  }
-  return parts.join(' ');
+  return numberedFrom(startNum, startWhite, moves.map((san, i) => i % 2 === 1 ? `<strong>${san}</strong>` : san));
 }

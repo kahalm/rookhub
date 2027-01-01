@@ -1,3 +1,6 @@
+import { Component } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { useRealTranslations } from '../../testing/real-translations';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -18,6 +21,13 @@ import { LineStudyService, lineStudyKey } from './line-study.service';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const DETAILS: GameDetails = { white: 'A', black: 'B', result: '1-0', date: '', event: '', round: '' };
+
+@Component({
+  standalone: true,
+  imports: [AnalysisGameActionsComponent, MatButtonModule],
+  template: '<app-analysis-game-actions [root]="root"><button gameAction mat-stroked-button>PGN laden</button></app-analysis-game-actions>',
+})
+class HostComponent { root = createRoot(START); }
 
 describe('AnalysisGameActionsComponent', () => {
   let opened: Subject<GameDialogResult | undefined>;
@@ -111,6 +121,51 @@ describe('AnalysisGameActionsComponent', () => {
     expect(item.textContent).toContain('analysis.gameActions.club');
     expect(item.disabled).toBeTrue();
     expect(item.querySelector('.why')!.textContent).toContain('clubNeedsStart');
+  });
+
+  it('clubInMenu: ⋮ bleibt auch in schmaler Karte in der Zeile von „Speichern“ (d16-rk-raum-sichern-menue-allein)', async () => {
+    const { fixture, el } = setup({ contribute: true, clubInMenu: true });
+    await useRealTranslations('de');
+    document.body.appendChild(el);
+    try {
+      for (const width of [260, 320, 400, 600]) {
+        el.style.cssText = `display:block;width:${width}px`;
+        fixture.detectChanges();
+        const save = Array.from(el.querySelectorAll('.mat-mdc-outlined-button')).at(-1)!.getBoundingClientRect();
+        const more = el.querySelector('.more-btn')!.getBoundingClientRect();
+        expect((more.top + more.bottom) / 2).withContext(`${width} px`).toBeCloseTo((save.top + save.bottom) / 2, 0);
+        expect(more.right).withContext(`${width} px`).toBeLessThanOrEqual(el.getBoundingClientRect().right + 0.5);
+      }
+    } finally { el.remove(); }
+  });
+
+  it('„In die Vereins-Datenbank“ trägt überall das Datenbank-Symbol, nicht die Gruppe (d16)', () => {
+    for (const opts of [{}, { clubEntry: true }, { clubInMenu: true }]) {
+      const { fixture, el } = setup({ contribute: true, ...opts });
+      el.querySelector<HTMLButtonElement>('.more-btn')?.click();
+      fixture.detectChanges();
+      const scope = 'clubInMenu' in opts ? document.querySelector('.club-item')! : el;
+      const icons = Array.from(scope.querySelectorAll('mat-icon'), i => i.textContent);
+      expect(icons).withContext(JSON.stringify(opts)).toContain('storage');
+      expect(icons).not.toContain('groups');
+      TestBed.resetTestingModule();
+    }
+  });
+
+  // d16-rk-analyse-pgn-laden-allein: die Aktionen waren EIN Kasten neben „PGN laden“ und brachen als Ganzes um.
+  it('ein eingereihter Knopf bricht mit den übrigen um, nicht allein', async () => {
+    setup({ contribute: true });
+    const fixture = TestBed.createComponent(HostComponent);
+    await useRealTranslations('de');
+    fixture.detectChanges();
+    const host = fixture.nativeElement as HTMLElement;
+    host.style.cssText = 'display:block;width:590px';
+    document.body.appendChild(host);
+    try {
+      const tops = Array.from(host.querySelectorAll('button'), b => b.getBoundingClientRect().top);
+      expect(tops.length).toBe(4);
+      expect(tops[1]).withContext('PGN herunterladen neben PGN laden').toBe(tops[0]);
+    } finally { host.remove(); }
   });
 
   it('Aufrufmodus aus LeagueHub stellt die Übernahme nach vorn', () => {

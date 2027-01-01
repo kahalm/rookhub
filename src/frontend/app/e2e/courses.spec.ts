@@ -254,7 +254,7 @@ test('Kalkulations-Modus: Züge, Abzweigung, Festlegung und Bewertung stehen nac
   await page.locator('.cl-line').first().getByRole('button', { name: 'Mark as my choice' }).click();
   await expect(page.locator('.calc-review-chip--set')).toContainText('Bf5');
   await page.locator('.calc-result-btn').click();
-  await page.locator('.cg-option').filter({ hasText: 'Solved — main and side lines' }).click();
+  await page.locator('.cg-option').filter({ hasText: 'Solved – main and side lines' }).click();
   await expect(page.locator('.calc-review-score')).toHaveText('4 / 4');
   await expect(page.locator('.calc-foot')).toContainText('1 of 2 worked on');
   await expect(page.locator('.calc-foot')).toContainText(/Saved \d/);

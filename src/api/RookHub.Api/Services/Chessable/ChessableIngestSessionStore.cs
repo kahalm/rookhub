@@ -94,7 +94,7 @@ public class ChessableIngestSessionStore : IDisposable
         var key = Key(userId, sessionId);
         if (!_sessions.ContainsKey(key)
             && _sessions.Count(kv => kv.Value.UserId == userId) >= MaxSessionsPerUser)
-            return (null, "Too many concurrent import sessions — finish or abort one first.");
+            return (null, "Too many concurrent import sessions – finish or abort one first.");
 
         var s = _sessions.GetOrAdd(key, _ => new Session
         {

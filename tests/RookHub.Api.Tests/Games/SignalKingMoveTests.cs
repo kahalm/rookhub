@@ -75,6 +75,10 @@ public class SignalKingMoveTests
     }
 
     [Fact]
+    public void Label_BlackMove_HasTheEllipsisCharacterAndNoSpace() =>
+        Assert.Equal("45…Ke5", new SignalKingMove.Finding(90, "Ke5", 45, false, 3).Label);
+
+    [Fact]
     public void Detect_UnplayableMoves_IsNull() =>
         Assert.Null(SignalKingMove.Detect(new[] { "e4", "e5", "Ke9" }, "1-0"));
 

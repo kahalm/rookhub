@@ -300,7 +300,7 @@ function roundLink(g: FollowedLiveGame): string {
     .fl-pagewrap { max-width: 1880px; margin: 0 auto; padding: 8px 16px 24px; box-sizing: border-box; }
     .fl-top { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
     .fl-back { flex: none; }
-    h1 { margin: 0; min-width: 0; }
+    h1 { margin: 0; min-width: 0; font-size: 1.4rem; font-weight: 500; }
   `],
 })
 export class FollowedLivePageComponent {}

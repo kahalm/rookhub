@@ -134,6 +134,8 @@ export interface SideMatch {
   alias?: boolean;
   /** Nicht erkannt, aber ähnlich geschriebene Ligaspieler („Spindlberger" → „Spindelberger") zur Schnellauswahl (0.596.0). */
   similar?: RosterPerson[];
+  /** Im PGN steht der Vereinsname, der für ein Mitglied ohne Namen steht. */
+  placeholder?: boolean;
 }
 
 /** Eine Seite in der Übersicht vor dem Import (`POST …/games/preview`). */

@@ -202,6 +202,7 @@ describe('StatsComponent', () => {
     expect(item).toBeTruthy();
     expect(item.getAttribute('href')).toBe('/puzzles/1');
     expect(item.textContent).toContain('+28');
+    expect([0, -8].map(n => fixture.componentInstance.eloDelta(n))).toEqual(['±0', '−8']);
     // z2 (z2-rk-stats-letzte-liste): die Zahl ist als Puzzle-Wertung beschriftet, ein Pfeil zeigt die antippbare Zeile.
     expect(item.textContent).toContain('stats.puzzleRating');
     expect(item.querySelector('mat-icon.ri-go')?.textContent?.trim()).toBe('chevron_right');
@@ -591,5 +592,58 @@ describe('StatsComponent d15 (Kontrast, Aktivitäts-Raster)', () => {
       for (let i = 1; i < steps.length; i++) expect(steps[i] / steps[i - 1]).withContext(`Stufe ${i}: ${steps}`).toBeGreaterThan(1.25);
       expect(steps[4]).toBeGreaterThanOrEqual(3);
     } finally { fixture.destroy(); setDarkTheme(was); }
+  });
+});
+
+describe('StatsComponent d16 (Nullwerte, Zahlenspalten)', () => {
+  function render() {
+    TestBed.configureTestingModule({
+      imports: [StatsComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideNoopAnimations(),
+        provideTranslateService({ fallbackLang: 'en' })],
+    });
+    const fixture = TestBed.createComponent(StatsComponent);
+    fixture.detectChanges();
+    const c = fixture.componentInstance;
+    c.loading = false;
+    return { fixture, c, el: fixture.nativeElement as HTMLElement };
+  }
+
+  it('Säule mit 0 gelösten Puzzles bleibt leer, 1 von 200 ist noch zu sehen', () => {
+    const { fixture, c, el } = render();
+    c.ratingBands = [{ from: 400, to: 599, attempts: 5, solved: 0 }, { from: 600, to: 799, attempts: 200, solved: 1 }, { from: 800, to: 999, attempts: 900, solved: 800 }];
+    fixture.detectChanges();
+    const [none, one] = Array.from(el.querySelectorAll('.band'));
+    expect(none.querySelector('.band-fill')).toBeNull();
+    expect(one.querySelector<HTMLElement>('.band-fill')!.getBoundingClientRect().height).toBeGreaterThanOrEqual(2);
+  });
+
+  it('Genauigkeit ohne Versuch „–“, mit Versuchen und 0 gelöst 0 %', () => {
+    const { fixture, c, el } = render();
+    const accuracy = () => Array.from(el.querySelectorAll('.cards .stat'))
+      .find(s => s.textContent!.includes('stats.accuracy'))!.querySelector('.val')!.textContent!.replace(/\s/g, '');
+    for (const mode of ['standard', 'course'] as const) {
+      c.mode = mode;
+      for (const [totalAttempts, text] of [[0, '–'], [4, '0%']] as const) {
+        c.stats = c.courseStats = { totalAttempts, solved: 0, accuracy: 0, currentStreak: 0, bestStreak: 0, puzzleElo: 1500 } as never;
+        fixture.detectChanges();
+        expect(accuracy()).withContext(mode + totalAttempts).toBe(text);
+      }
+    }
+  });
+
+  it('„Letzte Puzzles“: Wertung, Δ Elo und Zeit rechtsbündig mit gleich breiten Ziffern, Kopf und Zellen', () => {
+    const { fixture, c, el } = render();
+    c.stats = { totalAttempts: 3, solved: 2, accuracy: 66, currentStreak: 1, bestStreak: 2, puzzleElo: 1510 } as never;
+    c.recentRows = [{ rating: 905, solved: true, time: 64, attemptedAt: '2026-10-11T00:20:00Z', eloChange: -52, link: ['/puzzles', 1] }] as never;
+    fixture.detectChanges();
+    for (const col of ['rating', 'elo', 'time']) {
+      const cells = el.querySelectorAll(`.recent-table .mat-column-${col}`);
+      expect(cells.length).withContext(col).toBe(2);
+      cells.forEach(x => {
+        expect(getComputedStyle(x).textAlign).withContext(col).toBe('right');
+        expect(getComputedStyle(x).fontVariantNumeric).withContext(col).toBe('tabular-nums');
+      });
+    }
   });
 });

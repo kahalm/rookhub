@@ -266,11 +266,15 @@ describe('AdminRolesComponent – Darstellung (d14)', () => {
     expect(grid.getAttribute('aria-labelledby')).toBe(title.id);
     const field = el.querySelector('.role-name-field')!.getBoundingClientRect();
     expect(title.getBoundingClientRect().top - field.bottom).toBeCloseTo(12, 0);
+    // d16: das schwebende Label braucht Luft zum Titel darüber
+    expect(field.top - el.querySelector('.role-title')!.getBoundingClientRect().bottom).toBeGreaterThanOrEqual(19.5);
   });
 
   it('d15: beide Einleitungen sind ein Satz mit ? dahinter', async () => {
     const el = render(358);
-    expect(el.querySelector('h2 + .hint app-help-hint')).not.toBeNull();
+    const intro = el.querySelector('h2 + .intro')!;
+    expect(intro.querySelector('app-help-hint')).not.toBeNull();
+    expect(getComputedStyle(intro).fontSize).withContext('Einleitung in Fließtextgröße (d16)').toBe(getComputedStyle(intro.parentElement!).fontSize);
     expect(el.querySelector('.group-roles .hint app-help-hint')).not.toBeNull();
     for (const lang of ['en', 'de', 'hr', 'hu']) {
       const roles = (await loadTranslations(lang) as any).admin.roles;

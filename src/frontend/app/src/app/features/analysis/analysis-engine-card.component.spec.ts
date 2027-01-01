@@ -38,6 +38,13 @@ describe('AnalysisEngineCardComponent', () => {
     expect(arrowBrush(9)).toBe('blue');
   });
 
+  it('Vergleichs-Auswahl: Leerzeichen zwischen Name und Zusatz', async () => {
+    const fixture = await render({ engineOn: true, compareOn: true, engines: [{ id: 'x', name: 'PC' } as never],
+      engineChoices: [{ id: 'x', name: 'PC', tag: 'eigene' }] as never, compareEngineId: 'x', selectedEngineId: 'wasm' });
+    const value = (fixture.nativeElement as HTMLElement).querySelector('.cmp-pick .mat-mdc-select-value-text')!;
+    expect(value.textContent!.replace(/\s+/g, ' ').trim()).toBe('PC · eigene');
+  });
+
   it('Partie-Ende statt Linien; im Sparring ist der Schalter gesperrt', async () => {
     const fixture = await render({ terminal: 'stalemate', terminalText: 'Patt', sparring: true });
     const el = fixture.nativeElement as HTMLElement;

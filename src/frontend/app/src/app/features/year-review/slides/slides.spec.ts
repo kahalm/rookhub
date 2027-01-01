@@ -1,3 +1,5 @@
+import { TranslationObject } from '@ngx-translate/core';
+import { loadTranslations } from '../../../testing/real-translations';
 import { YearReview } from '../year-review.models';
 import { emptyReview, sampleReview } from '../year-review.testing';
 import { SLIDE_SIZE, SlideFormat, TextFit, canvasMeasure, esc } from './slide-draw';
@@ -31,6 +33,43 @@ describe('Jahresrückblick: Folien', () => {
     })).find(s => s.id === 'overview')!).join('|');
     expect(overview(1).match(/titleOne/g)?.length).toBe(2);
     expect(overview(2)).not.toContain('titleOne');
+  });
+
+  it('d16: Zeiten je Quelle mit Stunden und Minuten, auf dem Bild und vorgelesen', () => {
+    const time = build(sampleReview())[1];
+    for (const f of FORMATS) expect(texts(time, f)).withContext(f).toContain('durationHm 5 33');
+    expect(time.description).toContain('puzzles: durationHm 5 33');
+    expect(time.description).not.toContain('durationH ');
+  });
+
+  it('d16: Minuten ohne führende Null', () => {
+    const r = sampleReview();
+    r.time = { ...r.time, totalSeconds: 3900 };
+    const time = build(r)[1];
+    expect(time.description).toContain('durationHm 1 5 ');
+    expect(texts(time).join('|')).toContain('durationHm 1 5');
+    expect(time.description + texts(time).join('|')).not.toContain('durationHm 1 05');
+  });
+
+  it('d16: stärkste Stunde in der Schreibweise der Sprache, der Text daneben ungekürzt', async () => {
+    // Auch mit einer breiten Ersatzschrift, unabhängig davon, welche Schrift der Testrechner misst.
+    const wideFont = (value: string, size: number) => value.length * size * 0.56;
+    for (const [lang, hour, shown] of [['de', 20, '20:00'], ['en', 20, '8:00~PM'], ['en', 0, '12:00~AM'], ['hr', 20, '20:00'], ['hu', 20, '20:00']] as const) {
+      const json = await loadTranslations(lang), value = shown.replace('~', '\xa0');
+      const t = (key: string, p?: Record<string, unknown>) => String(key.split('.').reduce<unknown>((o, k) => (o as TranslationObject)?.[k], json))
+        .replace(/\{\{\s*(\w+)\s*\}\}/g, (_, k) => String(p?.[k]));
+      for (const measure of [canvasMeasure(), wideFont]) {
+        const slide = buildSlides({ lang, t, host: 'example.org', measure,
+          review: sampleReview({ hourMinutes: Array.from({ length: 24 }, (_, i) => i === hour ? 90 : 0) }) }).find(s => s.id === 'hours')!;
+        expect(slide.description).toContain(value);
+        for (const f of FORMATS) {
+          const shownTexts = texts(slide, f), where = [lang, hour, f, measure === wideFont ? 'breite Schrift' : ''].join(' ');
+          expect(shownTexts).withContext(where).toContain(value);
+          expect(shownTexts.join(' ')).withContext(where).toContain(t('yearReview.slides.hours.unit'));
+          expect(shownTexts.join(' ')).withContext(where).not.toContain('…');
+        }
+      }
+    }
   });
 
   it('Folien ohne Daten entfallen; ganz ohne Daten gibt es keine', () => {

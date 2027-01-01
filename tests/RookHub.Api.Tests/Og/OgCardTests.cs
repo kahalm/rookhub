@@ -96,14 +96,20 @@ public class OgCardTests
         Assert.StartsWith("r1bqkbnr/1ppp1ppp/p1n5/1B2p3/", card.Boards[0].Fen);
     }
 
+    /// <summary>Bilder sind eine Woche „immutable“ gecacht: ändert sich Gestaltung oder Text einer Karte, muss die Zahl steigen
+    /// (2 → 3: „Position after 1…e5“ statt „1… e5“).</summary>
+    [Fact]
+    public void CardVersion_IsThree()
+        => Assert.Equal("3", OgMetaService.CardVersion);
+
     [Fact]
     public void GameCard_MarkedPosition_AfterPly_WithMoveLabel()
     {
         var card = OgMetaService.GameCard(Game(), 3, null);
-        Assert.Equal("Position after 2. Nf3", card.Kicker);
+        Assert.Equal("Position after 2.Nf3", card.Kicker);
         Assert.Equal("g1f3", card.Boards[0].LastMove);
         Assert.StartsWith("rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b", card.Boards[0].Fen);
-        Assert.Equal("Position after 1… e5", OgMetaService.GameCard(Game(), 2, null).Kicker);
+        Assert.Equal("Position after 1…e5", OgMetaService.GameCard(Game(), 2, null).Kicker);
         // jenseits der Partie: Endstellung wie ohne ply
         Assert.Equal("Chess game", OgMetaService.GameCard(Game(), 99, null).Kicker);
     }

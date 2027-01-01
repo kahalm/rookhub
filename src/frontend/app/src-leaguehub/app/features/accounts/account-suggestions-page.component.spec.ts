@@ -42,10 +42,20 @@ describe('AccountSuggestionsPageComponent', () => {
     perms.clear();
     create();
     expect(el().textContent).toContain('Nicht freigeschaltet');
-    // UI-Sweep 2026-10-11 (r2-l-gate-text): Weg zurück zu den Prognosen, kein Rechte-Schlüssel im Text
-    expect(el().querySelector('.gate a[href="/"]')?.textContent).toContain('Zu den Prognosen');
+    // UI-Sweep 2026-10-11 (r2-l-gate-text): kein Rechte-Schlüssel im Text
     expect(el().textContent).not.toContain('league.manage');
     expect(api.suggestions).not.toHaveBeenCalled();
+  });
+
+  // d16-l-sperrkarte-weg-in-naechste-sperre: „Zu den Prognosen“ nur, wenn das Konto sie sehen darf
+  it('Sperrkarte: Rückweg nur mit league.view, sonst Freischaltung anfragen', () => {
+    for (const view of [false, true]) {
+      TestBed.resetTestingModule();
+      perms = new Set(view ? ['league.view'] : []);
+      create();
+      expect(el().querySelector('lh-access-gate')?.textContent).toContain('Freischaltung anfragen');
+      expect(el().querySelector('.gate a[href="/"]')?.textContent ?? null).toBe(view ? 'Zu den Prognosen' : null);
+    }
   });
 
   it('zeigt die Vorschläge je Spieler und den Stand der Suche; erledigte zählen mit', async () => {
@@ -68,6 +78,16 @@ describe('AccountSuggestionsPageComponent', () => {
     fixture.detectChanges();
     expect(el().textContent).toContain('Keine offenen Vorschläge.');
     expect(el().textContent).toContain('Alle 400 Spieler der Saison sind abgesucht.');
+  });
+
+  it('Spielerzahlen mit Tausenderpunkt', () => {
+    api.suggestions.and.resolveTo({ items: [], scanned: 0, total: 0 });
+    create();
+    const c = fixture.componentInstance;
+    c.scanned.set(1883); c.total.set(1883);
+    expect(c.progress()).toContain('Alle 1.883 Spieler');
+    c.scanned.set(1200);
+    expect(c.progress()).toContain('1.200 von 1.883 Spielern');
   });
 
   // UI-Sweep 2026-10-11 (r2-l-same-account): übernommen → die Vorschläge desselben Kontos bei anderen Spielern verschwinden.
@@ -150,6 +170,6 @@ describe('AccountSuggestionsPageComponent', () => {
     (el().querySelector('.sugg-top .chk-btn') as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(el().querySelector('.sugg-info')?.textContent).toContain('Minderjähriger');
-    expect(el().querySelector('.sugg-info')?.textContent).toContain('Verworfenes kommt nicht wieder');
+    expect(el().querySelector('.sugg-info')!.textContent!.match(/Verworfenes kommt nicht wieder/g)!.length).toBe(1);
   });
 });

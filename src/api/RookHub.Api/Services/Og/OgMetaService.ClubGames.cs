@@ -33,7 +33,7 @@ public partial class OgMetaService
     {
         var who = side == "white" ? white : black;
         return mistakes > 0
-            ? $"{mistakes} {(mistakes == 1 ? "mistake" : "mistakes")} by {who} in {white} – {black} — find the better moves now."
+            ? $"{mistakes} {(mistakes == 1 ? "mistake" : "mistakes")} by {who} in {white} – {black}: find the better moves now."
             : $"{white} – {black}: replay the mistakes of {who} and find the better moves.";
     }
 

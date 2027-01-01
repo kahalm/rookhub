@@ -56,8 +56,8 @@ function browserLanguages(): readonly string[] {
   styles: [`
     .rh-lang-hint {
       display: flex; align-items: center; gap: 4px 12px;
-      /* bündig mit dem Inhalt: .rh-landing hat dieselbe Breite, aber innen 2 × 16 px Polster */
-      max-width: calc(min(var(--page-max-width, 1240px), 96vw) - 32px); margin: 8px auto 0; padding: 4px 4px 4px 16px;
+      /* bündig mit dem Inhalt: .rh-landing hat dieselbe Breite, aber innen 2 × 16 px Polster; die Detailseite setzt ihre schmalere Lesespalte */
+      max-width: calc(min(var(--rh-lang-hint-width, var(--page-max-width, 1240px)), 96vw) - 32px); margin: 8px auto 0; padding: 4px 4px 4px 16px;
       box-sizing: border-box; border-radius: 12px;
       background: color-mix(in srgb, var(--mat-sys-primary) 10%, transparent);
       border: 1px solid color-mix(in srgb, var(--mat-sys-primary) 30%, transparent);

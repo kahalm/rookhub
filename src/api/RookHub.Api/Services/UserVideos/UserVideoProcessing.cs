@@ -107,7 +107,7 @@ public sealed class UserVideoFinalizer
         {
             TryDelete(tmp);
             throw new UserVideoRejectedException(
-                FormattableString.Invariant($"Länge passt nicht: {result.DurationSec:0.#} s statt {req.DurationSec:0.#} s — Video unvollständig?"));
+                FormattableString.Invariant($"Länge passt nicht: {result.DurationSec:0.#} s statt {req.DurationSec:0.#} s – Video unvollständig?"));
         }
 
         var final = Path.Combine(sharedDir, stem + ".mp4");

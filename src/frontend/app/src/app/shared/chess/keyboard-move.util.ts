@@ -91,6 +91,18 @@ export function localizeSanText(text: string, lang: string | null | undefined, n
     .replace(SAN_PROMOTION, p => toLocal[p] ?? p);
 }
 
+/**
+ * Eingetippte Zugfolge → englische Buchstaben („2. Sf3 Lc5" → „2. Nf3 Bc5", „e8=D" → „e8=Q", „♘f3" → „Nf3"); Zugnummern und
+ * alles, was kein Zug ist, bleiben stehen. Englisch getippte Züge gelten weiter, soweit die Sprache den Buchstaben nicht
+ * selbst belegt (ungarisch B = Turm) — bei der Zugschreibweise „englisch" hat Englisch Vorrang.
+ */
+export function englishMoves(text: string, lang: string | null | undefined, notation: MoveNotation = sanNotation()): string {
+  const letters = notation === 'english' ? { ...pieceLettersFor(lang), ...EN } : pieceLettersFor(lang);
+  return figurinesToLetters(text, lang)
+    .replace(/(?<![\p{L}\p{N}])([A-Z])(?=[a-h]?[1-8]?x?[a-h][1-8](?:=?[A-Z])?(?![\p{L}\p{N}]))/gu, p => letters[p] ?? p)
+    .replace(/(?<=[a-h][18]=?)[A-Z](?![\p{L}\p{N}])/gu, p => letters[p] ?? p);
+}
+
 /** SAN ohne Zeichen, die für die Identität des Zugs nichts sagen: Schach/Matt, Bewertung, Schlagzeichen, „=". */
 function sanKey(san: string): string {
   return san.replace(/[+#!?x:=]/g, '');

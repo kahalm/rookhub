@@ -1,7 +1,7 @@
-import { DestroyRef, Injectable, inject } from '@angular/core';
+import { DestroyRef, ElementRef, Injectable, afterEveryRender, inject, signal } from '@angular/core';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { isBoardHotkey } from '../keyboard.util';
-import { HasShortcuts, ShortcutId, shortcutOf } from './shortcuts';
+import { HasShortcuts, ShortcutId, ShortcutsHere, shortcutOf } from './shortcuts';
 
 interface Offer { host: Element; keys: () => readonly ShortcutId[] }
 
@@ -19,6 +19,26 @@ export class ShortcutService {
   /** Tasten, die auf jeder Seite gelten (Präsentation); setzt die App-Hülle. */
   global: () => readonly ShortcutId[] = () => [];
 
+  /** Hat die Seite überhaupt eigene Tasten? Dann hält die Leiste den Platz fürs Tastatur-Symbol frei. */
+  private readonly hasKeys_ = signal(false);
+  readonly hasKeys = this.hasKeys_.asReadonly();
+  /** Wirkt auf der Seite gerade eine Taste? Nur dann ist das Symbol zu sehen. */
+  private readonly active_ = signal(false);
+  readonly active = this.active_.asReadonly();
+
+  constructor() {
+    // Die Seiten halten ihren Zustand teils in einfachen Feldern: nach jedem Bild nachfragen statt auf Signale zu bauen.
+    afterEveryRender({ read: () => this.refresh() });
+  }
+
+  /** Fenster zählen hier nicht: die Seite darunter bleibt dieselbe, und der Fokus soll aus der Übersicht aufs Symbol zurückfinden. */
+  private refresh(): void {
+    const page = this.page as Partial<HasShortcuts> | null;
+    const offers = [...this.offers].filter(o => !o.host.closest('.cdk-overlay-container'));
+    this.hasKeys_.set(!!page?.shortcuts || offers.length > 0);
+    this.active_.set(!!page?.shortcuts?.().length || offers.some(o => o.keys().length > 0));
+  }
+
   /** Ein Baustein mit eigenen Tasten (Leseansicht), egal auf welcher Seite oder in welchem Fenster er steht. */
   offer(host: Element, keys: () => readonly ShortcutId[], destroyRef: DestroyRef): void {
     const offer = { host, keys };
@@ -27,12 +47,13 @@ export class ShortcutService {
   }
 
   /** Was gerade geht; `null` = die Seite sagt es nicht. Unter einem offenen Fenster zählt nur, was darin steht. */
-  here(): ReadonlySet<ShortcutId> | null {
+  here(): ShortcutsHere | null {
     const inDialog = this.dialog.openDialogs.length > 0;
     const offers = [...this.offers].filter(o => !inDialog || !!o.host.closest('.cdk-overlay-container'));
     const page = inDialog ? null : this.page as Partial<HasShortcuts> | null;
     if (!offers.length && !page?.shortcuts) return null;
-    return new Set([...page?.shortcuts?.() ?? [], ...offers.flatMap(o => o.keys()), ...inDialog ? [] : this.global()]);
+    const own = [...page?.shortcuts?.() ?? [], ...offers.flatMap(o => o.keys())];
+    return { now: new Set([...own, ...inDialog ? [] : this.global()]), later: own.length ? null : page?.laterShortcuts?.() ?? null };
   }
 
   onKey(e: KeyboardEvent): void {
@@ -53,4 +74,9 @@ export class ShortcutService {
       this.open_.afterClosed().subscribe(() => this.open_ = null);
     } finally { this.opening = false; }
   }
+}
+
+/** Im Konstruktor eines Bausteins, der selbst auf Tasten hört, aber nicht die Seite ist: seine Tasten melden. */
+export function offerShortcuts(keys: () => readonly ShortcutId[]): void {
+  inject(ShortcutService).offer(inject<ElementRef<HTMLElement>>(ElementRef).nativeElement, keys, inject(DestroyRef));
 }

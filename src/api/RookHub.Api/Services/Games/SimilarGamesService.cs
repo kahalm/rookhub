@@ -132,12 +132,12 @@ public sealed class SimilarGamesService
         return sb.ToString();
     }
 
-    /// <summary>„7...e6" — Zugnummer aus der Stellung VOR dem Halbzug.</summary>
+    /// <summary>„7…e6“ (Anzeige, DESIGN 5.14) — Zugnummer aus der Stellung VOR dem Halbzug.</summary>
     private static string MoveLabel(IReadOnlyList<GamePlies.Ply> plies, int ply, string san)
     {
         var fen = plies[ply].Fen.Split(' ');
         var number = fen.Length >= 6 ? fen[5] : "?";
-        return number + (FenFields.WhiteToMove(plies[ply].Fen) ? "." : "...") + san;
+        return number + (FenFields.WhiteToMove(plies[ply].Fen) ? "." : "…") + san;
     }
 
     /// <summary>Die gemeinsamen Züge wie man sie schreibt: „1.e4 c6 2.d4 d5 3.f3".</summary>

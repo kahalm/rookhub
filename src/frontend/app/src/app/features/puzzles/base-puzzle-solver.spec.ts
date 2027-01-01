@@ -1004,6 +1004,14 @@ describe('BasePuzzleSolver „Zurück zur Lösung“ (noch auf Gewinn)', () => {
     expect(s.hintMax).toBe(2);
   }));
 
+  it('d16: setzt der Buchzug sofort matt, heißt seine Bewertung „#0“ (im Satz „Matt in 1“)', fakeAsync(() => {
+    const s = new ReturnSolver(engine(['#4'], ['h7h6']));
+    s.setupAt('6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1', 'a1a8', -1);
+    s.onMoveMade({ orig: 'a1' as Key, dest: 'a7' as Key });
+    tick(400);
+    expect((s as unknown as { bookLineEval: string }).bookLineEval).toBe('#0');
+  }));
+
   it('Matt für den Spieler gilt als Gewinn; Schwarz liest die Bewertung gespiegelt', fakeAsync(() => {
     const w = new ReturnSolver(engine(['#4', '+0.4'], ['d7d5']));
     w.setupAt(START, LINE, -1);

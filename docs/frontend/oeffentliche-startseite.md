@@ -42,6 +42,9 @@ folgt (Englisch ohne Präfix, Deutsch unter `/de`) und `/de/...` als dreiteilige
    — dann geht es gleich aufs Dashboard. Detailseiten bleiben auch für Angemeldete sichtbar.
 2. Angular startet mit denselben Bundles, leert `<app-root>` und zeigt Kopfleiste + `LandingComponent` mit
    demselben Markup.
+   Auf der Startseite (nicht auf den Detailseiten) tritt die Kopfleiste zurück: „Konto anlegen“ umrandet, „Anmelden“ bis
+   480 px ohne Füllung (`onLandingPage` in `shell/navbar.component.ts`, Adressen über `isLandingUrl`). Der vorgerenderte
+   Platzhalter der Leiste trägt ohnehin nur „Anmelden“ als Textlink.
 3. Mit Service Worker beantwortet der Worker die Navigation mit der `index.html`; Angular zeigt dieselbe Seite
    (auch offline). `landing*.html` stehen bewusst in keiner SW-Gruppe.
 

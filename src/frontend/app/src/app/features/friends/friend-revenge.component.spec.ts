@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
-import { of } from 'rxjs';
+import { Observable, of, throwError } from 'rxjs';
 import { FriendRevengeComponent, RevengeList } from './friend-revenge.component';
 import { FriendsService } from '../../core/friends.service';
 import { SnackbarService } from '../../core/snackbar.service';
@@ -38,13 +38,13 @@ describe('FriendRevengeComponent (UI-Sweep 2026-10-11)', () => {
     ],
   };
 
-  function render(list: RevengeList = data): HTMLElement {
+  function render(list: RevengeList | Observable<never> = data): HTMLElement {
     TestBed.configureTestingModule({
       imports: [FriendRevengeComponent],
       providers: [
         provideRouter([]),
         provideTranslateService({ fallbackLang: 'en' }),
-        { provide: FriendsService, useValue: { getRevenge: () => of(list) } },
+        { provide: FriendsService, useValue: { getRevenge: () => list instanceof Observable ? list : of(list) } },
         { provide: SnackbarService, useValue: { info: () => {} } },
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ userId: '7' }) } } },
       ],
@@ -99,6 +99,17 @@ describe('FriendRevengeComponent (UI-Sweep 2026-10-11)', () => {
     el.remove();
   });
 
+  it('d16: Zurück als Symbolknopf vor dem Titel; nach einem Ladefehler bleibt er', () => {
+    const back = (el: HTMLElement) => el.querySelector('.header > a.back[href="/friends"]')!;
+    const el = render();
+    expect(back(el).getAttribute('aria-label')).toBe('friends.revenge.back');
+    expect(back(el).textContent!.trim()).toBe('arrow_back');
+    expect(back(el).nextElementSibling!.tagName).toBe('H1');
+    TestBed.resetTestingModule();
+    const failed = render(throwError(() => ({ status: 500 })));
+    expect(back(failed)).not.toBeNull();
+  });
+
   // d5-rk-revanche-leerzustand-text
   it('Auftrag „knack sie“ nur bei offenen Puzzles; ohne offene erklärt der Leerzustand allein', () => {
     expect(render().querySelector('.hint')).not.toBeNull();
@@ -111,8 +122,8 @@ describe('FriendRevengeComponent (UI-Sweep 2026-10-11)', () => {
   it('d7-rk-revenge-leer-titelabstand: im Leerzustand folgt die Karte dem Titel mit ≥ 12 px Abstand', () => {
     const none = render({ ...data, puzzles: data.puzzles.filter(p => p.solvedByViewer) });
     document.body.appendChild(none);
-    const card = none.querySelector('h1 + mat-card') as HTMLElement;
-    expect(card).withContext('mat-card direkt nach h1').not.toBeNull();
+    const card = none.querySelector('.header + mat-card') as HTMLElement;
+    expect(card).withContext('mat-card direkt nach dem Kopf').not.toBeNull();
     expect(parseFloat(getComputedStyle(card).marginTop)).toBeGreaterThanOrEqual(12);
     none.remove();
   });
@@ -142,6 +153,6 @@ async function loadLang(lang: string): Promise<any> {
 describe('friends.revenge.hint (d5)', () => {
   it('deutsch: „Puzzles, die {{name}} noch nicht lösen konnte …“', async () => {
     expect((await loadLang('de')).friends.revenge.hint)
-      .toBe('Puzzles, die {{name}} noch nicht lösen konnte — knack sie und mach es besser!');
+      .toBe('Puzzles, die {{name}} noch nicht lösen konnte – knack sie und mach es besser!');
   });
 });

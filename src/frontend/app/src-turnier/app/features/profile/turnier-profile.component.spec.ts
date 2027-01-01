@@ -317,6 +317,14 @@ describe('TurnierProfileComponent', () => {
     http.verify();
   });
 
+  // d16-t-profil-kartentitel-zwei-farben
+  it('alle Kartentitel haben dieselbe Farbe, auch der der geteilten Darstellungskarte', () => {
+    setup();
+    const titles = [...(fixture.nativeElement as HTMLElement).querySelectorAll('mat-card :is(h2, h4)')];
+    expect(titles.length).toBe(3);
+    expect(new Set(titles.map(t => getComputedStyle(t).color)).size).toBe(1);
+  });
+
   // d5-t-profil-karte-name-email-ids: die Karte heißt nicht mehr nur „Name und E-Mail" — sie trägt auch FIDE- und
   // ChessResults-ID (daran hängt „Meine Turniere"); der Titel nennt sie mit.
   it('Kartentitel turnier.profile.person nennt Name, E-Mail und die Spieler-IDs', async () => {

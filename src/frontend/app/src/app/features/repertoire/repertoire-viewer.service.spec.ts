@@ -53,10 +53,16 @@ describe('RepertoireViewerService', () => {
       expect(service.lines[1].opening).toBe('C00');
     });
 
+    it('kürzt die Zugfolge nach acht Halbzügen mit „…“, nicht mit drei Punkten', () => {
+      service.loadPgn('[Event "x"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 *\n');
+      expect(service.lines[0].summary).toMatch(/ …$/);
+      expect(service.lines[0].summary).not.toContain('...');
+    });
+
     it('should build summary from first moves', () => {
       service.loadPgn(SAMPLE_PGN);
-      expect(service.lines[0].summary).toContain('1. e4 c5');
-      expect(service.lines[0].summary).toContain('2. Nf3');
+      expect(service.lines[0].summary).toContain('1.e4 c5');
+      expect(service.lines[0].summary).toContain('2.Nf3');
     });
 
     it('nummeriert die Vorschau ab dem Start-FEN (Übung aus einer Modellpartie, Weiß am Zug)', () => {
@@ -66,7 +72,7 @@ describe('RepertoireViewerService', () => {
 [FEN "r1bq1rk1/ppp2pb1/2nn2pp/8/5Q1P/2N1BN2/PPP2PP1/2KR1B1R w - - 0 12"]
 
 12. Bc4 Bf5 13. Rhe1 Qf6 *`);
-      expect(service.lines[0].summary).toBe('12. Bc4 Bf5 13. Rhe1 Qf6');
+      expect(service.lines[0].summary).toBe('12.Bc4 Bf5 13.Rhe1 Qf6');
     });
 
     it('nummeriert die Vorschau ab dem Start-FEN (Schwarz am Zug)', () => {
@@ -76,14 +82,14 @@ describe('RepertoireViewerService', () => {
 [FEN "rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2"]
 
 2. Nf3 d6 3. d4 *`);
-      expect(service.lines[0].summary).toBe('2. Nf3 d6 3. d4');
+      expect(service.lines[0].summary).toBe('2.Nf3 d6 3.d4');
       service.loadPgn(`[Event "Übung"]
 [White "W"]
 [Black "K"]
 [FEN "rnbqkbnr/pp1ppppp/8/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2"]
 
 2... d6 3. d4 cxd4 *`);
-      expect(service.lines[0].summary).toBe('2… d6 3. d4 cxd4');
+      expect(service.lines[0].summary).toBe('2…d6 3.d4 cxd4');
     });
 
     it('should reset state on reload', () => {

@@ -168,6 +168,7 @@ describe('PositionMenuComponent', () => {
       await new Promise(r => setTimeout(r));
       expect(dialog.open).toHaveBeenCalled();
       expect(dialog.open.calls.mostRecent().args[1]?.data).toEqual({ fen: FEN, stored });
+      expect(dialog.open.calls.mostRecent().args[1]?.autoFocus).withContext('kein vorausgewählter Nebenknopf').toBe('dialog');
     });
   });
 

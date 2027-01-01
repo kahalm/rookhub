@@ -4,6 +4,7 @@ import { MapLegendComponent } from './map-legend.component';
 import { PinColourBy, legendOf } from './pin-palette';
 import { einkPinImage } from './pin-eink';
 import { contrast, parseColor, resolveColor, setDarkTheme } from '@rh/testing/contrast';
+import { coarsePointerRules, coarseRuleFor } from '@rh/testing/coarse-pointer-rules';
 import { isEinkActive, setEinkActive } from '@rh/core/eink';
 
 describe('MapLegendComponent', () => {
@@ -100,6 +101,25 @@ describe('MapLegendComponent', () => {
       open();
       expect(host.querySelector('.legend')).toBeNull();
     } finally { setEinkActive(before); }
+  });
+
+  // d16-t-kartenlegende-klein-geschrieben
+  it('Legendentexte beginnen groß (gepflegte Sprachen)', async () => {
+    const load = async (lang: string) =>
+      (await (await fetch(`/i18n/${lang}.json`).then(r => r.ok ? r : fetch(`/base/i18n/${lang}.json`))).json())
+        .tournamentDirectory.map.legend;
+    for (const lang of ['de', 'en', 'hr', 'hu']) {
+      for (const text of Object.values(await load(lang))) expect(text as string).withContext(lang).toMatch(/^\p{Lu}/u);
+    }
+  });
+
+  // d16-t-karten-bedienelemente-tippziele: auch im E-Ink-Modus, dessen eigene Regel spezifischer ist
+  it('Finger: Auswahl und Legendenknopf 44 px hoch', () => {
+    fixture.detectChanges();
+    expect(coarseRuleFor('.colour-by', 'select')?.style.minHeight).toBe('44px');
+    const toggle = coarsePointerRules().filter(r => r.selectorText.includes('.legend-toggle'));
+    expect(toggle.map(r => r.style.minHeight)).toEqual(['44px']);
+    expect(toggle[0].selectorText).toContain('.eink');
   });
 
   // d15-t-legende-gemerkt-dunkel: der dunkle Ring war im Dunkeln auf der dunklen Fläche nicht zu sehen

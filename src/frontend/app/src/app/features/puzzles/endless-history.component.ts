@@ -1,3 +1,4 @@
+import { eloDeltaText } from '../../shared/elo-delta.util';
 import { Component, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
 import { CommonModule, formatDate } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
@@ -136,14 +137,15 @@ interface EndlessHistoryResponse {
                       <mat-checkbox
                         (change)="$event ? toggleAllRows() : null"
                         [checked]="selection.hasValue() && isAllSelected()"
-                        [indeterminate]="selection.hasValue() && !isAllSelected()">
+                        [indeterminate]="selection.hasValue() && !isAllSelected()"
+                        [aria-label]="'puzzles.challenge.selectAll' | translate">
                       </mat-checkbox>
                     </th>
                     <td mat-cell *matCellDef="let s">
                       <mat-checkbox
                         (click)="$event.stopPropagation()"
                         (change)="$event ? selection.toggle(s) : null"
-                        [checked]="selection.isSelected(s)">
+                        [checked]="selection.isSelected(s)" [aria-label]="s.dateText">
                       </mat-checkbox>
                     </td>
                   </ng-container>
@@ -172,10 +174,10 @@ interface EndlessHistoryResponse {
                   </ng-container>
                   <ng-container matColumnDef="duration">
                     <th mat-header-cell *matHeaderCellDef>{{ 'endless.history.colDuration' | translate }}</th>
-                    <td mat-cell *matCellDef="let s">{{ s.dur ? (s.dur.key | translate: s.dur) : '-' }}</td>
+                    <td mat-cell *matCellDef="let s">{{ s.dur ? (s.dur.key | translate: s.dur) : '–' }}</td>
                   </ng-container>
                   <ng-container matColumnDef="config">
-                    <!-- UI-Sweep z1 (z1-rk-endless-history-config): Spalte heißt „Start-Rating“, fehlt es: „-“ wie bei den
+                    <!-- UI-Sweep z1 (z1-rk-endless-history-config): Spalte heißt „Start-Rating“, fehlt es: „–“ wie bei den
                          übrigen Spalten; die Schwellen stehen nur noch im Tooltip (statt Fachkürzel T1/T2). -->
                     <th mat-header-cell *matHeaderCellDef>{{ 'endless.config.startRating' | translate }}</th>
                     <!-- Mit Tooltip liegt die Zelle über der Zeilenfläche (rh-tile) — sie öffnet den Lauf deshalb selbst. -->
@@ -202,7 +204,7 @@ interface EndlessHistoryResponse {
                       <mat-checkbox
                         (click)="$event.stopPropagation()"
                         (change)="$event ? selection.toggle(s) : null"
-                        [checked]="selection.isSelected(s)">
+                        [checked]="selection.isSelected(s)" [aria-label]="s.dateText">
                       </mat-checkbox>
                       <div class="session-head-text">
                         <span class="session-date">{{ s.dateText }}</span>
@@ -228,7 +230,7 @@ interface EndlessHistoryResponse {
                         <span class="session-stat-label">{{ 'endless.history.colSolved' | translate }}</span>
                       </div>
                       <div class="session-stat">
-                        <span class="session-stat-value">{{ s.dur ? (s.dur.key | translate: s.dur) : '-' }}</span>
+                        <span class="session-stat-value">{{ s.dur ? (s.dur.key | translate: s.dur) : '–' }}</span>
                         <span class="session-stat-label">{{ 'endless.history.colDuration' | translate }}</span>
                       </div>
                       <div class="session-stat">
@@ -236,7 +238,7 @@ interface EndlessHistoryResponse {
                         <span class="session-stat-label">{{ 'endless.config.startRating' | translate }}</span>
                       </div>
                     </div>
-                    @if (s.mistakesText !== '-') {
+                    @if (s.mistakesText !== '–') {
                       <div class="session-mistakes">
                         <mat-icon>heart_broken</mat-icon>
                         <span>{{ s.mistakesText }}</span>
@@ -387,7 +389,7 @@ export class EndlessHistoryComponent implements OnInit {
       next: (res) => {
         this.sessions = res.items.map(s => this.toRow(s));
         this.displayedColumns = ['select', 'date', 'maxRating', 'elo', 'solved', 'duration', 'config',
-          ...(this.sessions.some(s => s.mistakesText !== '-') ? ['mistakes'] : [])];
+          ...(this.sessions.some(s => s.mistakesText !== '–') ? ['mistakes'] : [])];
         this.totalCount = res.totalCount;
         this.page = res.page;
         this.pageSize = res.pageSize;
@@ -453,7 +455,7 @@ export class EndlessHistoryComponent implements OnInit {
    */
   formatDate(timestamp: number): string {
     const d = new Date(timestamp);
-    if (isNaN(d.getTime())) return '-';
+    if (isNaN(d.getTime())) return '–';
     const cur = this.locale.current;
     return formatDate(d, 'short', FORMAT_LOCALES.includes(cur) ? cur : 'en');
   }
@@ -477,9 +479,9 @@ export class EndlessHistoryComponent implements OnInit {
   formatConfig(configJson: string): string {
     try {
       const c = JSON.parse(configJson);
-      return typeof c?.startElo === 'number' ? `${c.startElo}` : '-';
+      return typeof c?.startElo === 'number' ? `${c.startElo}` : '–';
     } catch {
-      return '-';
+      return '–';
     }
   }
 
@@ -506,10 +508,7 @@ export class EndlessHistoryComponent implements OnInit {
 
   formatEloDelta(s: EndlessSessionDto): string {
     const d = this.eloDelta(s);
-    if (d === null) return '-';
-    if (d > 0) return `+${d}`;
-    if (d < 0) return `−${-d}`; // echtes Minus-Zeichen (−)
-    return '±0'; // ±0
+    return d === null ? '–' : eloDeltaText(d);
   }
 
   eloDeltaClass(s: EndlessSessionDto): string {
@@ -519,8 +518,8 @@ export class EndlessHistoryComponent implements OnInit {
   }
 
   formatMistakes(mistakeAtRatings: string): string {
-    if (!mistakeAtRatings) return '-';
+    if (!mistakeAtRatings) return '–';
     const ratings = mistakeAtRatings.split(',').filter(r => r.trim());
-    return ratings.length > 0 ? ratings.join(', ') : '-';
+    return ratings.length > 0 ? ratings.join(', ') : '–';
   }
 }

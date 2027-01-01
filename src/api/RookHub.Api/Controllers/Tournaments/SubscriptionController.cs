@@ -40,6 +40,22 @@ public class SubscriptionController : BaseApiController
             })
             .ToListAsync();
 
+        // Der Termin kommt sonst erst mit dem täglichen Abgleich vom Crawler — bis dahin (und für Turniere, zu denen der
+        // Crawler keinen kennt) stand „kein Termin“, obwohl der Kalender ihn anzeigt.
+        var undated = subs.Where(s => s.EventDate is null).ToList();
+        if (undated.Count > 0)
+        {
+            var keys = undated.Select(s => s.CrawlerTournamentId).ToList();
+            var dates = (await _db.TournamentDirectoryEntries.AsNoTracking()
+                    .Where(e => e.ChessResultsId != null && keys.Contains(e.ChessResultsId))
+                    .Select(e => new { e.ChessResultsId, Date = e.EndDate ?? e.StartDate })
+                    .ToListAsync())
+                .Where(e => e.Date is not null)
+                .GroupBy(e => e.ChessResultsId!)
+                .ToDictionary(g => g.Key, g => g.Max(e => e.Date));
+            foreach (var s in undated) s.EventDate = dates.GetValueOrDefault(s.CrawlerTournamentId);
+        }
+
         return Ok(subs);
     }
 

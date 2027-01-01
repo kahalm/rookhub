@@ -242,7 +242,7 @@ export abstract class BasePuzzleSolver<S extends string = never> extends SolverR
           const probe = new Chess(fen);
           applyUci(probe, uci);
           if (probe.isCheckmate()) {
-            this.bookLineEval = orient === 'white' ? '#1' : '#-1';
+            this.bookLineEval = '#0';
             return 100;
           }
           const r = await this.stockfish.getBestMove(probe.fen(), depth);

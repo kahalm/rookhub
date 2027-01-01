@@ -148,7 +148,7 @@ export type GuessSort = 'title' | 'short' | 'long' | 'event';
           </mat-tab>
           </mat-tab-group>
         } @else {
-          <div class="lists single">
+          <div class="lists">
             <ng-container *ngTemplateOutlet="curatedList" />
           </div>
         }
@@ -197,7 +197,7 @@ export type GuessSort = 'title' | 'short' | 'long' | 'event';
               <app-guess-lichess-search [query]="query" />
             }
             @if (curatedShown.length === 0) {
-              <p class="muted">{{ (query ? 'guess.search.none' : 'guess.noCurated') | translate }}</p>
+              <div class="empty-state"><p>{{ (query ? 'guess.search.none' : 'guess.noCurated') | translate }}</p></div>
             } @else {
               <!-- Seitenweise statt alle auf einmal: 655 Zeilen waren am Handy 85 000 px
                    (Codereview W5 UX-016). Die Metazeile ist EIN Kasten, damit der Knopf am Handy
@@ -258,7 +258,7 @@ export type GuessSort = 'title' | 'short' | 'long' | 'event';
                   </p>
                   <mat-form-field appearance="outline" class="full">
                     <mat-label>{{ 'guess.upload.pgnLabel' | translate }}</mat-label>
-                    <textarea matInput rows="4" [(ngModel)]="pgn" [disabled]="uploading"
+                    <textarea matInput rows="4" spellcheck="false" [(ngModel)]="pgn" [disabled]="uploading"
                               [placeholder]="'guess.upload.placeholder' | translate"></textarea>
                   </mat-form-field>
                   <div class="upload-row">
@@ -275,10 +275,12 @@ export type GuessSort = 'title' | 'short' | 'long' | 'event';
               }
 
               @if (ownShown.length === 0) {
-                <p class="muted">{{ (query ? 'guess.search.none' : 'guess.noGames') | translate }}</p>
-                @if (!query) {
-                  <a mat-stroked-button routerLink="/analysis/games">{{ 'guess.analyseFirst' | translate }}</a>
-                }
+                <div class="empty-state">
+                  <p>{{ (query ? 'guess.search.none' : 'guess.noGames') | translate }}</p>
+                  @if (!query) {
+                    <a mat-stroked-button routerLink="/analysis/games">{{ 'guess.analyseFirst' | translate }}</a>
+                  }
+                </div>
               } @else {
                 <div class="side-pick">
                   <span class="muted small">{{ 'guess.sideLabel' | translate }}</span>
@@ -382,17 +384,19 @@ export type GuessSort = 'title' | 'short' | 'long' | 'event';
     .header-actions { display: flex; gap: 8px; flex-wrap: wrap; }
     /* Die Karte sitzt IM Reiter — ohne das doppelte sich der Rahmen mit dem des Reiters. */
     .lists .start-card { box-shadow: none; background: transparent; margin: 0; }
-    .lists ::ng-deep .mat-mdc-tab-body-content { padding-top: 4px; }
-    .lists .start-card .mat-mdc-card-content { padding-top: 0; }
-    .lists.single .start-card .mat-mdc-card-content { padding-left: 0; padding-right: 0; }
+    /* Der Reiterkörper schneidet am Rand ab: 6 px Luft für den Fokusrahmen, der Inhalt bleibt an der Kante der Reiter. */
+    .lists ::ng-deep .mat-mdc-tab-body-wrapper { margin-inline: -6px; }
+    .lists ::ng-deep .mat-mdc-tab-body-content { box-sizing: border-box; padding: 4px 6px 0; }   /* border-box: Material setzt height 100 %, sonst 4 px Überlauf samt Rollbalken */
+    .lists .start-card .mat-mdc-card-content { padding-top: 0; padding-left: 0; padding-right: 0; }
     .search mat-icon[matPrefix] { margin-right: 8px; opacity: .6; }
     .upload-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
     .chip.err { color: var(--rh-error); }
-    /* Zwei Kanaele, nicht nur Farbe: der Punkt davor ist gefuellt bzw. hohl. */
+    /* Farbpunkt der geratenen Seite: feste Farben wie in der Partienliste (Weiß bleibt in jedem Design weiß), das Wort steht daneben. */
     .side { font-size: .72rem; padding: 2px 8px 2px 6px; border-radius: 10px;
             border: 1px solid color-mix(in srgb, currentColor 35%, transparent); white-space: nowrap; }
-    .side::before { content: '●'; margin-right: 5px; }
-    .side-black::before { content: '○'; }
+    .side::before { content: ''; display: inline-block; box-sizing: border-box; width: 9px; height: 9px; margin-right: 5px;
+                    border: 1px solid var(--mat-sys-outline); border-radius: 50%; background: #fff; }
+    .side-black::before { background: #333; }
     mat-progress-bar { margin: 0 0 8px; border-radius: 3px; }
     .game-row, .run-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 0; }
     .game-row + .game-row, .g-item + .g-item { border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
@@ -431,8 +435,6 @@ export type GuessSort = 'title' | 'short' | 'long' | 'event';
     .chip { font-size: .72rem; padding: 2px 8px; border-radius: 10px; border: 1px solid currentColor;
             color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
     .run { margin-bottom: 8px; }
-    /* Abgeschlossene Durchläufe am Inhaltsrand der Liste (die Liste sitzt ohne Rahmen 16 px eingerückt im Reiter). */
-    h2.sec, .run:not(.resume) { margin-left: 16px; margin-right: 16px; }
     .resume { border-left: 4px solid var(--mat-sys-primary); }
     /* Ganze Karte klickbar (DESIGN 5.2): die Fläche reicht auch über die 4-px-Kante links. */
     .resume.rh-tile { --rh-tile-inset: 0 0 0 -4px; }
@@ -827,7 +829,7 @@ export class GuessListComponent implements OnInit, OnDestroy {
    */
   openLibrary(): void {
     import('./library-dialog.component').then(m => {
-      const ref = this.dialog.open(m.LibraryDialogComponent, { maxWidth: '96vw' });
+      const ref = this.dialog.open(m.LibraryDialogComponent, { width: '760px', maxWidth: '94vw' });
       ref.afterClosed().subscribe((analysisId?: number) => {
         if (analysisId) this.start({ id: analysisId } as GameAnalysis);
         else if (this.loggedIn) this.loadOwnGames();   // ohne Konto gibt es keine eigenen Partien
@@ -842,7 +844,7 @@ export class GuessListComponent implements OnInit, OnDestroy {
   openPositionFilter(fen?: string, onlyPlayable?: boolean): void {
     import('./position-filter-dialog.component').then(m => {
       const data: PositionFilterDialogData = { fen: fen ?? null, onlyPlayable };
-      const ref = this.dialog.open(m.PositionFilterDialogComponent, { maxWidth: '96vw', data });
+      const ref = this.dialog.open(m.PositionFilterDialogComponent, { width: '760px', maxWidth: '94vw', data });
       ref.afterClosed().subscribe((analysisId?: number) => {
         // Die Stellung aus der Adresse gilt nur für dieses eine Öffnen — sonst öffnete jedes Neuladen den Dialog erneut.
         if (fen && !analysisId) this.router.navigate([], { relativeTo: this.route, queryParams: { fen: null, scope: null },

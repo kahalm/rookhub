@@ -213,7 +213,7 @@ export interface GameRecap {
   hasAnalysis: boolean;
   text?: string | null;
   language?: string | null;
-  /** Fehlt noch, entsteht aber gerade (von diesem Aufruf angestoßen) — später nachfragen. */
+  /** Fehlt noch oder ist veraltet (`text` = der alte) und entsteht gerade neu (von diesem Aufruf angestoßen) — später nachfragen. */
   pending: boolean;
 }
 

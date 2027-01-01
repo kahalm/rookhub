@@ -82,7 +82,7 @@ internal sealed class ClubPgnReader
     public async Task<LeagueClubPreviewDto> PreviewAsync(LeagueClub club, int? userId, string pgn, CancellationToken ct = default)
     {
         var parsed = ParseAll(pgn, out var truncated);
-        var lk = await _reader.LookupsAsync(await _reader.RosterAsync(club, ct), parsed.SelectMany(p => new[] { p.H("White"), p.H("Black") }),
+        var lk = await _reader.LookupsAsync(club, parsed.SelectMany(p => new[] { p.H("White"), p.H("Black") }),
             parsed.SelectMany(p => new[] { p.H("WhiteFideId"), p.H("BlackFideId") }), ct);
         var owner = await _reader.OwnerAsync(userId, ct);
         var now = _now();
@@ -100,8 +100,8 @@ internal sealed class ClubPgnReader
                 Error = p.Error, White = SideDto(w, ownerSide == "white"), Black = SideDto(b, ownerSide == "black"),
                 Pgn = p.Error == null ? p.Pgn : null,
             };
-            AddSimilar(g.White.Match, g.White.Raw, lk.Roster, similar);
-            AddSimilar(g.Black.Match, g.Black.Raw, lk.Roster, similar);
+            Suggest(g.White, p.H("WhiteFideId"));
+            Suggest(g.Black, p.H("BlackFideId"));
             if (p.Sans != null && Build(club, w, b, p.Sans, g.Year, p.H("Result"), p.H("Event")).Game is { } built)
                 candidates.Add((g, built, p.Sans));
             dto.Games.Add(g);
@@ -126,6 +126,12 @@ internal sealed class ClubPgnReader
             candidates[i].Dto.PairingId = LeaguePairingFinder.AutoPick(options[i]);
         }
         return dto;
+
+        void Suggest(LeagueClubPreviewSideDto side, string? fide)
+        {
+            side.Match.Placeholder = IsPlaceholder(club, side.Raw, fide);
+            if (!side.Match.Placeholder) AddSimilar(side.Match, side.Raw, lk.Roster, similar);
+        }
     }
 
     /// <summary>PGN-Import nach der Übersicht: je Partie in <paramref name="decisions"/> die festgelegten Seiten
@@ -172,7 +178,7 @@ internal sealed class ClubPgnReader
         var byIndex = parsed.ToDictionary(p => p.Index);
         var chosen = (decisions ?? Array.Empty<LeagueClubImportGameDecision>()).Where(d => d != null)
             .SelectMany(d => new[] { d.White, d.Black }).Where(s => s != null).ToList();
-        var lk = await _reader.LookupsAsync(await _reader.RosterAsync(club, ct),
+        var lk = await _reader.LookupsAsync(club,
             parsed.SelectMany(p => new[] { p.H("White"), p.H("Black") }).Concat(chosen.Select(s => s.Name)),
             parsed.SelectMany(p => new[] { p.H("WhiteFideId"), p.H("BlackFideId") }).Concat(chosen.Select(s => s.Fide)), ct);
         var owner = await _reader.OwnerAsync(userId, ct);
@@ -262,7 +268,7 @@ internal sealed class ClubPgnReader
         // Eine Korrektur (Spieler gewählt oder Name getippt), die bei jemand ANDEREM landet als die Vorgabe: merken.
         void Remember(string? raw, LeagueClubSideDecision? d, Side decided, Side byDefault)
         {
-            if (string.IsNullOrWhiteSpace(raw) || d is null || (string.IsNullOrWhiteSpace(d.Name) && string.IsNullOrWhiteSpace(d.Fide))) return;
+            if (string.IsNullOrWhiteSpace(raw) || IsPlaceholder(club, raw, null) || d is null || (string.IsNullOrWhiteSpace(d.Name) && string.IsNullOrWhiteSpace(d.Fide))) return;
             if (decided.Identity is { } id && id != byDefault.Identity) remember.Add((raw, id));
         }
     }
@@ -314,7 +320,7 @@ internal sealed class ClubPgnReader
         catch (ArgumentException ex) { return (null, "illegal", ex.Message); }
         var now = _now();
         var year = req.Year is { } y && y >= 1900 && y <= now.Year + 1 ? y : (int?)null;
-        var lk = await _reader.LookupsAsync(await _reader.RosterAsync(club, ct), new[] { req.White, req.Black }, new[] { req.WhiteFide, req.BlackFide }, ct);
+        var lk = await _reader.LookupsAsync(club, new[] { req.White, req.Black }, new[] { req.WhiteFide, req.BlackFide }, ct);
         var w = Decided(new LeagueClubSideDecision { Name = req.White, Fide = req.WhiteFide, Replace = req.WhiteReplace }, req.White, null, req.WhiteElo, lk);
         var b = Decided(new LeagueClubSideDecision { Name = req.Black, Fide = req.BlackFide, Replace = req.BlackReplace }, req.Black, null, req.BlackElo, lk);
         var (game, reason) = Build(club, w, b, sans, year, req.Result, req.Event);

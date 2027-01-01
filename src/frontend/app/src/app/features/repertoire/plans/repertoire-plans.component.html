@@ -34,42 +34,45 @@
           <mat-button-toggle [value]="v">{{ 'plans.view.' + v | translate }}</mat-button-toggle>
         }
       </mat-button-toggle-group>
-      @if (chapter()?.hasVariations) {
-        <mat-checkbox class="variations" [checked]="variations()" (change)="setVariations($event.checked)">{{ 'plans.variations' | translate }}</mat-checkbox>
-      }
-      <!-- Der Regler steht nur dort, wo er wirkt. -->
-      @if (view() === 'pieces' || view() === 'rules') {
-      <label class="level">
-        <span class="level-name">{{ 'plans.level.label' | translate }}</span>
-        <span class="level-end" aria-hidden="true">{{ 'plans.level.fewer' | translate }}</span>
-        <mat-slider [min]="levelMin" [max]="levelMax" step="1" showTickMarks>
-          <input matSliderThumb [value]="level()" (valueChange)="setLevel($event)"
-                 [attr.aria-label]="'plans.level.label' | translate" [attr.aria-valuetext]="levelText(level())">
-        </mat-slider>
-        <span class="level-end" aria-hidden="true">{{ 'plans.level.more' | translate }}</span>
-        <!-- Eigene Zeile statt der Blase am Regler: die ist rund und fasst nur kurze Zahlen. -->
-        <span class="level-now" aria-hidden="true">{{ levelText(level()) }}</span>
-      </label>
-      }
+      <div class="wide-tools"><ng-container [ngTemplateOutlet]="tools" /></div>
     </div>
 
     @if (chapterLoading()) { <mat-progress-bar mode="indeterminate" /> }
     @if (chapterError() !== null) {
       <app-load-error [error]="chapterError()" (retry)="retryChapter()" />
     } @else if (chapter(); as c) {
-      <div [attr.inert]="chapterLoading() ? '' : null">
+      <!-- Außerhalb des gesperrten Teils: sonst verlöre „Nebenvarianten mitzählen“ beim Neuladen den Fokus. -->
+      <div class="facts-row">
         <p class="facts rh-dots">
           <span>{{ (c.lines.length === 1 ? 'plans.linesOne' : 'plans.lines') | translate: { count: c.lines.length | count } }}</span>
           <span>{{ (c.color === 'w' ? 'plans.sideWhite' : 'plans.sideBlack') | translate }}</span>
           @if (variationCount() > 0) { <span>{{ 'plans.variationCount' | translate: { count: variationCount() | count } }}</span> }
           @if (common()) {
-            <span>{{ 'plans.allAfter' | translate: { moves: common() | san: 'text' } }}</span>
+            <!-- Gekürzt wird innen: am Kind selbst fiele der Trennpunkt davor weg. -->
+            <span><span class="after" [attr.title]="'plans.allAfter' | translate: { moves: common() | san: 'text' }">{{ 'plans.allAfter' | translate: { moves: common() | san: 'text' } }}</span></span>
           }
           @if (c.skippedLines > 0) {
             <span>{{ (c.skippedLines === 1 ? 'plans.skippedOne' : 'plans.skipped') | translate: { count: c.skippedLines | count } }}</span>
           }
           @if (c.truncated) { <span>{{ 'plans.truncated' | translate: { count: c.lines.length | count } }}</span> }
         </p>
+        <!-- Am Handy und im niedrigen Fenster: die Leiste hinter einem Knopf (DESIGN 4.6). -->
+        @if (hasTools()) {
+          <button mat-button type="button" class="fold" [attr.aria-expanded]="toolsOpen()" [attr.aria-controls]="toolsOpen() ? 'plans-tools' : null"
+                  (click)="toolsOpen.set(!toolsOpen())">
+            @if (hasLevel()) {
+              {{ 'plans.level.label' | translate }}: {{ levelText(level()) }}
+            } @else {
+              {{ (variations() ? 'plans.variationsOn' : 'plans.variationsOff') | translate }}
+            }
+            <mat-icon iconPositionEnd>{{ toolsOpen() ? 'expand_less' : 'expand_more' }}</mat-icon>
+          </button>
+        }
+      </div>
+      @if (hasTools() && toolsOpen()) {
+        <div class="low-tools" id="plans-tools"><ng-container [ngTemplateOutlet]="tools" /></div>
+      }
+      <div [attr.inert]="chapterLoading() ? '' : null">
         @if (!c.lines.length) {
           <p class="empty-state">{{ 'plans.emptyChapter' | translate }}</p>
         } @else {
@@ -94,3 +97,23 @@
     }
   }
 </div>
+
+<ng-template #tools>
+  @if (chapter()?.hasVariations) {
+    <mat-checkbox class="variations" [checked]="variations()" (change)="setVariations($event.checked)">{{ 'plans.variations' | translate }}</mat-checkbox>
+  }
+  <!-- Der Regler steht nur dort, wo er wirkt. -->
+  @if (hasLevel()) {
+  <label class="level">
+    <span class="level-name">{{ 'plans.level.label' | translate }}</span>
+    <span class="level-end" aria-hidden="true">{{ 'plans.level.fewer' | translate }}</span>
+    <mat-slider [min]="levelMin" [max]="levelMax" step="1" showTickMarks>
+      <input matSliderThumb [value]="level()" (valueChange)="setLevel($event)"
+             [attr.aria-label]="'plans.level.label' | translate" [attr.aria-valuetext]="levelText(level())">
+    </mat-slider>
+    <span class="level-end" aria-hidden="true">{{ 'plans.level.more' | translate }}</span>
+    <!-- Eigene Zeile statt der Blase am Regler: die ist rund und fasst nur kurze Zahlen. -->
+    <span class="level-now" aria-hidden="true">{{ levelText(level()) }}</span>
+  </label>
+  }
+</ng-template>

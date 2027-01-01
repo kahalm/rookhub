@@ -110,6 +110,23 @@ describe('EbookReaderComponent', () => {
     });
   });
 
+  it('Seitenfeld: zu große Zahl geht zur letzten Seite, Unlesbares zeigt wieder die aktuelle', async () => {
+    const c = (await make(book())).componentInstance;
+    const viewer = { goTo: jasmine.createSpy('goTo') };
+    (c as unknown as { viewer: unknown }).viewer = viewer;
+    c.onPageChange(17);
+    c.pageCount.set(100);
+    const input = document.createElement('input');
+    input.value = '9999';
+    c.jump(input);
+    expect([input.value, viewer.goTo.calls.mostRecent().args[0]]).toEqual(['100', 100]);
+    viewer.goTo.calls.reset();
+    input.value = '';
+    c.jump(input);
+    expect(input.value).toBe('17');
+    expect(viewer.goTo).not.toHaveBeenCalled();
+  });
+
   it('öffnet mit einem Ausweis großer Restlaufzeit; Seitenfehler danach: einmal neuer Ausweis, Leser an derselben Seite neu (F2-005)', async () => {
     const fixture = await make(book());
     const c = fixture.componentInstance;
@@ -390,6 +407,21 @@ describe('EbookReaderComponent', () => {
     expect(fixture.nativeElement.querySelector('.rd-panel')).toBeNull();
   });
 
+  // Durchklicken 31.12.2026: „3741 Diagramme“ ohne Tausendertrenner, bei einem Diagramm „1 Diagramme“.
+  it('Zahl der Diagramme mit Tausendertrenner und eigener Einzahl', async () => {
+    const many = Array.from({ length: 1234 }, (_, i) => ({ ...DIAGRAMS[0], id: i + 1 }));
+    const head = async (items: EbookDiagram[]) => {
+      TestBed.resetTestingModule();
+      const fixture = await make(book({ diagramState: 'done', diagramCount: items.length }), new Map(), items);
+      TestBed.inject(TranslateService).setTranslation('en', { ebooks: { diagrams: '{{n}} diagrams', diagramsOne: '1 diagram' } });
+      fixture.componentInstance.panelOpen.set(true);
+      fixture.detectChanges();
+      return fixture.nativeElement.querySelector('.rd-panel-no')!.textContent.trim();
+    };
+    expect(await head(many)).toBe('1,234 diagrams');
+    expect(await head([DIAGRAMS[0]])).toBe('1 diagram');
+  });
+
   it('mit Diagrammen: Zonen je Diagramm, Doppelklick stellt auf, Schwarz am Zug dreht das Brett', async () => {
     const fixture = await make(book({ diagramState: 'done', diagramCount: 3 }));
     const c = fixture.componentInstance;
@@ -514,6 +546,44 @@ describe('EbookReaderComponent', () => {
     expect(service.setProgress).toHaveBeenCalledWith(9, 52, 100, 'epubcfi(/6/8!/4/2)');
     fixture.destroy();
   }));
+
+  describe('EPUB vor dem Vermessen (Anteil null, d16)', () => {
+    const epub = (progress: Ebook['progress']) => book({ primaryFormat: 'epub', files: [{ id: 2, format: 'epub', fileName: 'b.epub', sizeBytes: 5 }], progress });
+    const shown = (f: { nativeElement: HTMLElement; detectChanges(): void }) => { f.detectChanges(); return f.nativeElement.querySelector('.rd-page-count')?.textContent ?? null; };
+    beforeEach(() => spyOn(EpubViewerComponent.prototype, 'ngAfterViewInit').and.resolveTo());
+
+    it('zeigt und behält den gespeicherten Stand, nur die Stelle wird erneuert; danach gilt der gemessene Wert', fakeAsync(async () => {
+      const fixture = await make(epub({ page: 40, pageCount: 100, locator: 'epubcfi(/6/4!/4/2)', updatedAt: '' }));
+      const c = fixture.componentInstance;
+      c.onEpubLocated({ fraction: null, cfi: 'epubcfi(/6/8!/4/2)' });
+      expect(shown(fixture)).toBe('40%');
+      tick(1600);
+      expect(service.setProgress).toHaveBeenCalledOnceWith(9, 40, 100, 'epubcfi(/6/8!/4/2)');
+      c.onEpubLocated({ fraction: 0.52, cfi: 'epubcfi(/6/8!/4/2)' });
+      expect(shown(fixture)).toBe('52%');
+      tick(1600);
+      expect(service.setProgress.calls.mostRecent().args).toEqual([9, 52, 100, 'epubcfi(/6/8!/4/2)']);
+      fixture.destroy();
+      expect(service.setProgress).toHaveBeenCalledTimes(2);
+    }));
+
+    it('ohne Stand keine Zahl und kein Speichern; wer vorher geht, verliert die Stelle trotzdem nicht', fakeAsync(async () => {
+      const fixture = await make(epub(null));
+      fixture.componentInstance.onEpubLocated({ fraction: null, cfi: 'epubcfi(/6/8!/4/2)' });
+      expect(shown(fixture)).toBeNull();
+      tick(1600);
+      expect(service.setProgress).not.toHaveBeenCalled();
+      fixture.destroy();
+      expect(service.setProgress).toHaveBeenCalledOnceWith(9, 1, 100, 'epubcfi(/6/8!/4/2)');
+    }));
+  });
+
+  it('d16: das Symbol im leeren Brettfeld hat die Größe der Leerzustände', async () => {
+    const fixture = await make(book({ diagramState: 'done', diagramCount: 3 }));
+    const icon = (fixture.nativeElement as HTMLElement).querySelector('.rd-panel-empty app-gold-icon svg')!;
+    expect(getComputedStyle(icon).width).toBe('56px');
+    fixture.destroy();
+  });
 
   it('EPUB-Diagramme werden Bildanker statt Seitenzonen; Doppelklick stellt auf', async () => {
     const epubDiagrams = [
@@ -737,7 +807,9 @@ describe('EbookReaderComponent', () => {
     expect(c.solutionNoteKey(d)).toBe('ebooks.reader.solutionDoubtful');
     expect(c.solutionNoteKey({ ...d, solutionCheck: 'engine' })).toBe('ebooks.reader.solutionEngine');
     expect(c.solutionNoteKey({ ...d, solutionCheck: 'nopuzzle' })).toBeNull();
-    expect(c.evalText(d)).toMatch(/^\+3[.,]1$/);
+    TestBed.inject(TranslateService).use('de');
+    expect(c.evalText(d)).toBe('+3.12');
+    expect(c.evalText({ ...d, engineEval: -50 })).toBe('-0.50');
     expect(c.evalText({ ...d, engineEval: 9998 })).toBe('ebooks.reader.mateIn');
     expect(c.evalText({ ...d, engineEval: null })).toBeNull();
   });
@@ -782,6 +854,8 @@ describe('EbookReaderComponent', () => {
       expect(el.textContent).toContain('ebooks.reader.notFound');
       expect(el.querySelector('app-load-error')).toBeNull();
       expect(el.querySelector('a[href="/ebooks"]')).not.toBeNull();
+      expect(el.querySelector('.rd-missing > mat-icon')!.textContent!.trim()).toBe('link_off');
+      expect(el.querySelector('.rd-missing app-gold-icon')).toBeNull();
       fixture.destroy();
     }
   });

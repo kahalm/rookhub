@@ -216,6 +216,36 @@ describe('SeasonReportPageComponent', () => {
     expect(parseFloat(getComputedStyle(el.querySelector('.sr-sub .sr-dot')!).marginLeft)).toBeGreaterThan(2);
   });
 
+  // d16-l-bericht-rundenkopf-trenner-ungleich
+  it('Rundenkopf: Runde und Datum in einem Stück, im Ausblick ebenso', async () => {
+    const el = await create();
+    expect(el.querySelector('.sr-match h3')!.firstElementChild!.textContent).toBe('Runde 1 · 25.11.2026');
+    expect(el.querySelector('.sr-outlook h3')!.firstElementChild!.textContent).toBe('Runde 6 · 10.03.2027');
+  });
+
+  // d16-l-bericht-oeffentlich-ausblick-leere-aufklapper, d16-l-bericht-spielfrei-als-mannschaft
+  it('Ausblick: Aufklapper nur mit Prognose, offen die erste davon; öffentlich einfache Zeilen; spielfrei ohne Gegner und Platz', async () => {
+    const base = report().outlook[0];
+    const r = report({ outlook: [{ ...base, round: 4, boards: [] }, { ...base, round: 5, opponent: 'spielfrei', oppRank: 10, oppMatchPoints: 0, boards: [] }, base,
+      { ...base, round: 7 }] });
+    r.matches = [r.matches[0], { ...r.matches[0], round: 2, opponent: 'spielfrei', ownPoints: null, oppPoints: null, boards: [] }];
+    const el = await create(r);
+    const text = (x: Element) => x.textContent!.replace(/\s+/g, ' ').trim();
+    const rows = () => Array.from(el.querySelectorAll('.sr-outlook'));
+    expect(rows().map(x => x.tagName)).toEqual(['DIV', 'DIV', 'DETAILS', 'DETAILS']);
+    expect(rows().slice(2).map(x => (x as HTMLDetailsElement).open)).toEqual([true, false]);
+    expect(text(rows()[1])).toMatch(/^Runde 5 · 10\.03\.2027 ?spielfrei$/);
+    const bye = el.querySelectorAll('.sr-match')[1];
+    expect(text(bye)).toMatch(/^Runde 2 · 25\.11\.2026 ?spielfrei$/);
+    expect(bye.querySelector('ol')).toBeNull();
+
+    (Array.from(el.querySelectorAll('.sr-edition button')).find(b => b.textContent?.includes('Öffentlich')) as HTMLButtonElement).click();
+    await fixture.whenStable();
+    expect(el.querySelector('details.sr-outlook')).toBeNull();
+    expect(rows().length).toBe(4);
+    expect(text(rows()[2])).toContain('gegen Seewinkel');
+  });
+
   it('jede Partie: Analyse ohne Engine mit PGN, Zusammenfassung nur wenn fertig — sonst ausgegraut', async () => {
     const el = await create();
     const boards = el.querySelectorAll('.sr-board');
@@ -308,8 +338,8 @@ describe('ReportTaskComponent', () => {
     await fx.whenStable();
     expect(el.querySelector('.rtask-fb.ok')?.textContent).toContain('Richtig!');
     expect(el.textContent).toContain('Besser: 2…Sc6');
-    expect(el.textContent).toContain('Linie: 2… Sc6 3. d4 cxd4');
-    expect(el.textContent).toContain('danach 3. d4');
+    expect(el.textContent).toContain('Linie: 2…Sc6 3.d4 cxd4');
+    expect(el.textContent).toContain('danach 3.d4');
     expect(el.textContent).toContain('Merksatz: Ungedeckte Figuren fallen');
     c.retry();
     await fx.whenStable();
@@ -374,6 +404,6 @@ describe('Saisonbericht-Formate', () => {
     expect([pts(0), pts(0.5), pts(2.5), pts(3), pts(null)]).toEqual(['0', '½', '2½', '3', '–']);
     expect(moveText(TASK.fen, 'Nc6')).toBe('2…Sc6');
     expect(moveText('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', 'Nf3')).toBe('1.Sf3');
-    expect(lineText(TASK.fen, ['Nc6', 'Bb5'])).toBe('2… Sc6 3. Lb5');
+    expect(lineText(TASK.fen, ['Nc6', 'Bb5'])).toBe('2…Sc6 3.Lb5');
   });
 });

@@ -92,6 +92,45 @@ describe('WoodpeckerSourcePickerComponent', () => {
     expect(last()).toEqual({ sources: [], puzzles: 0, books: 0 });
   });
 
+  it('Aufklappen am unteren Rand holt die Kapitel ins Bild, Zuklappen rollt nicht', async () => {
+    const { f, courses } = setup();
+    const later = new Subject<CourseChapter[]>();
+    courses.getChapters.and.returnValue(later);
+    f.componentRef.setInput('courses', Array.from({ length: 8 }, (_, i) => course(i + 1, 35)));
+    f.detectChanges();
+    const el = f.nativeElement as HTMLElement;
+    el.style.cssText = 'display: block; height: 240px; overflow-y: auto';
+    const real = Element.prototype.scrollIntoView;
+    const spy = spyOn(Element.prototype, 'scrollIntoView').and.callFake(function (this: Element, o?: boolean | ScrollIntoViewOptions) {
+      real.call(this, { ...(o as ScrollIntoViewOptions), behavior: 'auto' });
+    });
+    const expand = el.querySelectorAll<HTMLButtonElement>('.expand')[4];
+    el.scrollTop = expand.getBoundingClientRect().bottom - el.getBoundingClientRect().bottom;   // Zeile am unteren Rand
+    expand.click();
+    f.detectChanges();
+    await f.whenStable();
+    later.next([chapter(0, 'A', 10), chapter(1, 'B', 20)]);
+    f.detectChanges();
+    await f.whenStable();
+    const box = el.getBoundingClientRect(), first = el.querySelector('.chapter')!.getBoundingClientRect();
+    expect(first.top).toBeGreaterThanOrEqual(box.top);
+    expect(first.bottom).toBeLessThanOrEqual(box.bottom);
+    spy.calls.reset();
+    const top = el.scrollTop;
+    expand.click();
+    f.detectChanges();
+    await f.whenStable();
+    expect(spy).not.toHaveBeenCalled();
+    expect(el.scrollTop).toBe(top);
+    // Passt alles ins Bild, bleibt die Liste stehen.
+    el.scrollTop = 0;
+    el.style.height = '800px';
+    el.querySelectorAll<HTMLButtonElement>('.expand')[0].click();
+    f.detectChanges();
+    await f.whenStable();
+    expect(spy).not.toHaveBeenCalled();
+  });
+
   it('E-Book: vorhandener Kurs bleibt unverändert, wird gemeldet und ganz gewählt', () => {
     const { c, ebooks, last } = setup();
     ebooks.list.and.returnValue(of({ items: [{ id: 7, diagramState: 'done', diagramCount: 3 }, { id: 8, diagramState: 'unsupported', diagramCount: 0 }] } as any));

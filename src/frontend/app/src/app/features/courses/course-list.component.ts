@@ -137,7 +137,7 @@ export interface CourseSection {
               </div>
               <div class="course-grid overview-grid">
                 @for (c of s.items; track c.bookId) {
-                  <app-course-card [course]="c" [origin]="originOf(c)"
+                  <app-course-card [class.chapters-open]="expandedBook === c.bookId" [course]="c" [origin]="originOf(c)"
                     [pinning]="pinning === c.bookId"
                     [savingOffline]="savingOffline === c.bookId"
                     [downloadingPgn]="downloadingPgn === c.bookId"
@@ -195,6 +195,8 @@ export interface CourseSection {
                       color: color-mix(in srgb, var(--rh-ink) 80%, transparent); }
     .offline-banner mat-icon { flex: 0 0 auto; opacity: 0.7; }
     /* UI-Sweep z1: die Unterzeile je Abschnitt steht im ⓘ des Abschnittskopfs (.overview-section-head, src/_overview.scss). */
+    /* Kapitel aufgeklappt: Nachbarkarten behalten ihre Höhe, sonst rutschen ihre Knöpfe unter die Kapitelliste. */
+    .overview-grid:has(> .chapters-open) { align-items: start; }
     /* Kartenraster: .overview-grid (src/_overview.scss) — dieselben Spalten wie /repertoires (d12-rk-uebersichten-kartenraster). */
     /* Niedrige Fenster (Boox 200 % = 480 × 640, DESIGN 4.6 „Niedrige Fenster“): der erste Kurs begann bei 47 % der Höhe —
        oben 8 statt 16 px wie bei den Repertoires; Kopf und Abschnittskopf knapper in src/_overview.scss. */
@@ -268,7 +270,7 @@ export class CourseListComponent implements OnInit {
   openThemesDialog(course: CourseListItem): void {
     const ref = this.dialog.open<CourseThemesDialogComponent, CourseThemesDialogData, string[] | undefined>(
       CourseThemesDialogComponent, {
-        width: '360px', maxWidth: '95vw', autoFocus: 'dialog',   // sonst wirkt das erste Häkchen vorausgewählt (DESIGN 5.6)
+        width: '360px', maxWidth: '94vw', autoFocus: 'dialog',   // sonst wirkt das erste Häkchen vorausgewählt (DESIGN 5.6)
         data: { bookId: course.bookId, displayName: course.displayName, themes: course.themes ?? [] },
       });
     ref.afterClosed().subscribe(themes => {
@@ -518,7 +520,7 @@ export class CourseListComponent implements OnInit {
   openShareDialog(course: CourseListItem): void {
     this.dialog.open<ShareCourseDialogComponent, ShareCourseDialogData>(
       ShareCourseDialogComponent, {
-        width: '440px', maxWidth: '95vw',
+        width: '440px', maxWidth: '94vw',
         data: { bookId: course.bookId, courseName: course.displayName }
       });
   }
@@ -530,7 +532,7 @@ export class CourseListComponent implements OnInit {
       .map(c => ({ bookId: c.bookId, displayName: c.displayName }));
     const ref = this.dialog.open<LinkCourseDialogComponent, LinkCourseDialogData, boolean>(
       LinkCourseDialogComponent, {
-        width: '440px', maxWidth: '95vw',
+        width: '440px', maxWidth: '94vw',
         data: {
           bookId: course.bookId, displayName: course.displayName,
           currentLinkedBookId: course.linkedBookId ?? null,
@@ -551,7 +553,7 @@ export class CourseListComponent implements OnInit {
   private openDialog(mode: 'course' | 'games'): void {
     if (this.creating) return;
     const ref = this.dialog.open<CreateCourseDialogComponent, CreateCourseDialogData, CreateCourseDialogResult>(
-      CreateCourseDialogComponent, { width: '440px', maxWidth: '95vw', data: { mode } });
+      CreateCourseDialogComponent, { width: '440px', maxWidth: '94vw', data: { mode } });
     ref.afterClosed().subscribe(result => {
       if (!result) return;
       this.createCourse(result.name, result.file);
@@ -611,7 +613,7 @@ export class CourseListComponent implements OnInit {
    *  Repertoire an und löscht danach den Kurs samt Fortschritt und Freigaben ALLER Nutzer — deshalb
    *  vorher die Rückfrage wie beim Löschen. Geteilte Gruppen-/Admin-Kurse bleiben (Kopie, ohne Rückfrage). */
   convertToRepertoire(course: CourseListItem): void {
-    (course.isOwned ? this.confirm.ask('courses.convertMoveConfirm', { name: course.displayName }) : of(true)).subscribe(ok => {
+    (course.isOwned ? this.confirm.ask('courses.convertMoveConfirm', { name: course.displayName }, { confirm: this.translate.instant('common.convert') }) : of(true)).subscribe(ok => {
       if (!ok) return;
       this.converting = course.bookId;
       this.courseService.convertToRepertoire(course.bookId).subscribe({

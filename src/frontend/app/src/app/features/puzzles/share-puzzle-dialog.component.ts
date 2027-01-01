@@ -64,7 +64,7 @@ import { PuzzleService } from './puzzle.service';
     .link-row { display: flex; align-items: center; gap: 0.5rem; }
     .challenge-row { display: flex; justify-content: center; margin-top: 0.85rem; }
     .link-input {
-      flex: 1; min-width: 0; padding: 0.5rem; border: 1px solid color-mix(in srgb, currentColor 20%, transparent); border-radius: 4px;
+      flex: 1; min-width: 0; padding: 0.5rem; border: 1px solid var(--mat-sys-outline); border-radius: 4px;
       font-size: 0.85rem; background: var(--mat-sys-surface-container); color: inherit; text-overflow: ellipsis;
     }
     .spacer { flex: 1; }

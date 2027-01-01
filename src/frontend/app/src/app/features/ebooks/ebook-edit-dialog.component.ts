@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DoCheck, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpEventType } from '@angular/common/http';
@@ -138,7 +138,7 @@ export interface EbookEditDialogData {
     @media (max-width: 480px) { .two { grid-template-columns: 1fr minmax(88px, 110px); } }
   `],
 })
-export class EbookEditDialogComponent {
+export class EbookEditDialogComponent implements DoCheck {
   readonly data = inject<EbookEditDialogData>(MAT_DIALOG_DATA);
   private ref = inject(MatDialogRef<EbookEditDialogComponent, Ebook | null>);
   private ebooks = inject(EbookService);
@@ -163,6 +163,12 @@ export class EbookEditDialogComponent {
     ...(this.data.ebook?.hasTree || this.data.ebook?.defaultBoardMode === 'tree' ? ['tree'] : [])];
   readonly busy = signal(false);
   readonly progress = signal<number | null>(null);
+
+  /** Escape und Klick daneben schließen, solange nichts verloren geht: nichts eingegeben, nichts unterwegs. */
+  private readonly initial = JSON.stringify(this.meta());
+  ngDoCheck(): void {
+    this.ref.disableClose = this.busy() || this.file != null || JSON.stringify(this.meta()) !== this.initial;
+  }
 
   get canSave(): boolean {
     return this.title.trim().length > 0 && (!this.isNew || this.file != null);

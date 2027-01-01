@@ -1,6 +1,12 @@
 import { ChangeDetectorRef, DestroyRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { ActivatedRoute, convertToParamMap } from '@angular/router';
+import { provideTranslateService } from '@ngx-translate/core';
 import { Subject, of, throwError } from 'rxjs';
+import { AdminService } from '../../../core/admin.service';
+import { AuthService } from '../../../core/auth.service';
+import { MessageService } from '../../../core/message.service';
 import { mountWithComponentStyles, setDarkTheme, textContrast } from '../../../testing/contrast';
 import { AdminMessagesComponent } from './admin-messages.component';
 
@@ -130,6 +136,46 @@ describe('AdminMessagesComponent', () => {
     expect(c.selectedThreadUserId).toBe(9);
     expect(c.threadMessages).toEqual([]);
     expect(c.threadLoading).toBeFalse();
+  });
+});
+
+describe('AdminMessagesComponent: Senden ohne Text (d16)', () => {
+  it('„Senden“ bleibt aktiv und nennt den Grund unter dem Feld; Tippen und Threadwechsel räumen ihn weg', async () => {
+    const svc = { getThreads: () => of([]), getAdminThread: () => of([]), sendToUser: jasmine.createSpy('sendToUser').and.returnValue(new Subject()) };
+    TestBed.configureTestingModule({
+      imports: [AdminMessagesComponent],
+      providers: [provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }),
+        { provide: MessageService, useValue: svc }, { provide: AdminService, useValue: {} },
+        { provide: AuthService, useValue: { currentUser: { userId: 7 } } },
+        { provide: ActivatedRoute, useValue: { queryParamMap: of(convertToParamMap({})) } }],
+    });
+    const fixture = TestBed.createComponent(AdminMessagesComponent);
+    const c = fixture.componentInstance, el = fixture.nativeElement as HTMLElement;
+    const refresh = async () => { fixture.changeDetectorRef.markForCheck(); fixture.detectChanges(); await fixture.whenStable(); fixture.detectChanges(); };
+    await refresh();
+    c.openThread(1, 'a');
+    await refresh();
+    const send = el.querySelector<HTMLButtonElement>('.msg-reply button')!, box = el.querySelector<HTMLTextAreaElement>('.msg-reply textarea')!;
+    const hint = () => el.querySelector('.empty-draft');
+    expect(send.disabled).toBeFalse();
+    expect(hint()).toBeNull();
+    send.click();
+    await refresh();
+    expect(svc.sendToUser).not.toHaveBeenCalled();
+    expect(hint()!.textContent).toBe('messages.emptyDraft');
+    expect(hint()!.getAttribute('role')).toBe('status');
+    box.value = 'Hallo';
+    box.dispatchEvent(new Event('input'));
+    await refresh();
+    expect(hint()).toBeNull();
+    c.adminDraft = ' ';
+    c.sendAdminMessage();
+    expect(c.emptyHint).toBeTrue();
+    c.openThread(2, 'b');
+    expect(c.emptyHint).toBeFalse();
+    c.sendAdminMessage();
+    c.closeThread();
+    expect(c.emptyHint).toBeFalse();
   });
 });
 

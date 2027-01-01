@@ -75,7 +75,7 @@ function boxesAt(page: { html: string; css: string }, w: number, h: number, sele
   try {
     const doc = frame.contentDocument!;
     doc.open();
-    doc.write(`<!doctype html><html><head><style>${page.css}</style></head><body>${page.html}</body></html>`);
+    doc.write(`<!doctype html><html style="scrollbar-gutter:auto"><head><style>${page.css}</style></head><body>${page.html}</body></html>`);
     doc.close();
     return Array.from(doc.querySelectorAll(selector)).map(el => el.getBoundingClientRect());
   } finally {

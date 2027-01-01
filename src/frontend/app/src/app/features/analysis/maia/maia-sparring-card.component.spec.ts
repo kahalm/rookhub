@@ -526,4 +526,25 @@ describe('MaiaSparringCardComponent', () => {
     fixture.detectChanges();
     expect(button('maia-close')).withContext('während des Sparrings').toBeNull();
   });
+
+  // d16: in einer schmalen Karte rutschte das ✕ allein in die zweite Zeile.
+  it('✕ steht in der Titelzeile, rechts außen; in schmalen Karten steht das Stärkefeld darunter', () => {
+    const el = fixture.nativeElement as HTMLElement;
+    TestBed.inject(TranslateService).setTranslation('en', { analysis: { maia: { title: 'Edzőjáték Maia ellen', strength: 'Erősség' } } }, true);
+    fixture.componentRef.setInput('closable', true);
+    fixture.detectChanges();
+    document.body.appendChild(el);
+    const r = (sel: string) => el.querySelector(sel)!.getBoundingClientRect();
+    const mid = (x: DOMRect) => (x.top + x.bottom) / 2;
+    try {
+      for (const width of [280, 340, 400, 480, 520, 700]) {
+        el.style.width = `${width}px`;
+        const close = r('.maia-close'), field = r('.elo-field');
+        expect(Math.abs(mid(close) - mid(r('.maia-title')))).withContext(`${width} px Höhe`).toBeLessThanOrEqual(1);
+        expect(close.right).withContext(`${width} px rechts`).toBeCloseTo(r('.maia-head').right, 0);
+        if (width <= 400) expect(field.top).withContext(`${width} px Feld darunter`).toBeGreaterThanOrEqual(close.bottom);
+        else expect(field.right).withContext(`${width} px Feld daneben`).toBeLessThanOrEqual(close.left);
+      }
+    } finally { el.remove(); }
+  });
 });

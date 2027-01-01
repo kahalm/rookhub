@@ -369,6 +369,17 @@ describe('LiveBoardsComponent', () => {
     expect(el().querySelector('.link-go .why')).toBeNull();
   });
 
+  it('E-Ink: Hinweiskasten mit 2-px-Rahmen in Schwarz', async () => {
+    await setup();
+    http.expectOne('/api/live-boards/1404438').flush({ ...STATUS, linked: false, rounds: [], currentRound: null });
+    await fixture.whenStable();
+    document.documentElement.classList.add('eink');
+    try {
+      const box = getComputedStyle(el().querySelector('.live-hint')!);
+      expect([box.borderTopWidth, box.borderTopColor]).toEqual(['2px', 'rgb(0, 0, 0)']);
+    } finally { document.documentElement.classList.remove('eink'); }
+  });
+
   // Wunsch 2026-11-26: eine bestimmte Ansicht an Gäste teilen — der Link trägt Runde, Mannschaft, Spieler und Balken.
   it('Adresse ?eval=1: Balken an (Strom mit eval=true), ohne die Gerätevorliebe zu überschreiben', async () => {
     await setup({ eval: '1', round: '1' });

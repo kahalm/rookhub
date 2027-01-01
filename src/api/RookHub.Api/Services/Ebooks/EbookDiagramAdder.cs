@@ -71,7 +71,7 @@ public class EbookDiagramAdder
                     continue;
                 }
                 r.Status = "conflict";
-                r.Error = !EbookDiagramVisibility.IsReadable(there) ? "An unread diagram is already there — correct its position instead."
+                r.Error = !EbookDiagramVisibility.IsReadable(there) ? "An unread diagram is already there – correct its position instead."
                     : d.ImageRef != null && d.ImageRef == there.ImageRef ? "The image already belongs to another diagram."
                     : "A diagram with a different position is already there.";
                 continue;
@@ -183,7 +183,7 @@ public class EbookDiagramAdder
             }
             var matching = candidates.Where(g => After(g, ply) == Position(d.Fen)).ToList();
             if (matching.Count == 0) return $"No game of this book shows the position after ply {ply}.";
-            if (matching.Count > 1) return $"{matching.Count} games of this book show the position after ply {ply} — send the games of the import along.";
+            if (matching.Count > 1) return $"{matching.Count} games of this book show the position after ply {ply} – send the games of the import along.";
             d.GameId = matching[0].Id;
             d.GamePly = ply;
             return null;

@@ -5,21 +5,33 @@
 // Die Seite ist der Container: Karte und Rangliste stehen nebeneinander, sobald SIE breit genug ist (DESIGN 4.3).
 .vo-page { max-width: min(var(--page-max-width), 96vw); margin: 0 auto; padding: 16px; container-type: inline-size; }
 .header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.header h1 { margin: 0; }
+.header h1 { margin: 0; min-width: 0; }
 .intro { margin: 4px 0 16px; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
 
 .vo-filters, .vo-viewbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 12px; }
 .vo-filters { padding-bottom: 12px; border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
-.vo-filterbar { display: none; }
+.vo-filter-toggle, .vo-active { display: none; }
 .vo-filter-count { margin-left: 4px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .vo-back { flex: none; }
+.vo-viewscroll { position: relative; min-width: 0; }
 // Handy: Tippziele 44 px (DESIGN 2, Grundsatz 5).
 @media (max-width: 599.98px) {
   .vo-chips { --mat-chip-container-height: 44px; }
-  .vo-back { min-height: 44px; }
-  .vo-filterbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
-  .vo-filter-toggle { flex: none; min-height: 44px; }
+  // „Zurück zur Welt“ und der Chip „Welt“ tun dasselbe: hier genügt der Chip.
+  .vo-back { display: none; }
+  // Eine wischbare Zeile: die Leiste nimmt ihre volle Breite, der Kasten darum rollt (DESIGN 4.4).
+  .vo-viewscroll { overflow-x: auto; scrollbar-width: none; }
+  .vo-views { width: max-content; }
+  .vo-filter-toggle { display: inline-flex; flex: none; min-height: 44px; padding: 0 12px;
+    --mat-button-outlined-icon-offset: -2px; }
+  .vo-active { display: block; margin-bottom: 12px; }
   .vo-filters:not(.vo-filters--open) { display: none; }
+}
+
+// Breit: Erdteil-Wahl und Kennzahlen in EINER umbrechenden Zeile, die Karte rückt eine Zeile höher.
+@container (min-width: 860px) {
+  .vo-lead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 32px; margin-bottom: 16px; }
+  .vo-lead > .vo-viewbar, .vo-lead > .vo-kpis { margin: 0; }
 }
 
 .vo-kpis { display: flex; flex-wrap: wrap; gap: 8px 32px; margin: 0 0 16px; }
@@ -102,7 +114,16 @@
 .vo-empty .empty-state { text-align: center; padding: 2rem 1rem; }
 
 .vo-foot { margin: 24px 0 0; font-size: 0.8rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
+.vo-foot p { margin: 0; }
 .vo-foot a { color: inherit; }
+
+// Niedrige Fenster (Boox 200 % = 480 × 640, DESIGN 4.6): nur die Abstände vor der Karte, sie beginnt sonst bei 45 % der Höhe.
+@media (max-width: 768px) and (max-height: 720px) {
+  .vo-page { padding-top: 8px; }
+  .intro { margin: 0 0 8px; }
+  .vo-viewbar { margin-bottom: 4px; }
+  .vo-kpis { margin-bottom: 8px; }
+}
 
 // ── E-Ink (DESIGN 3.6): Helligkeitstreppe statt Blautönen (Weiß → 22 % → 36 % → 58 % → 80 % → Schwarz), Grenzen als
 // Linien, Balken dunkel auf umrandeter Bahn. Schwarz/Weiß kommen aus den Flächen-Tokens des Modus (_eink.scss).
@@ -120,8 +141,10 @@
   .vo-scale i { border: 1px solid var(--mat-sys-on-surface); box-sizing: border-box; }
   .vo-bar { background: var(--mat-sys-surface); border: 1px solid var(--mat-sys-on-surface); box-sizing: border-box; }
   .vo-bar i { background: color-mix(in srgb, var(--mat-sys-on-surface) 80%, var(--mat-sys-surface)); border-radius: 0; }
-  .vo-tip { background: var(--mat-sys-on-surface); color: var(--mat-sys-surface); }
-  .vo-status, .vo-kpi dt, .intro, .vo-foot, .vo-none, .vo-table thead th, .vo-table .vo-rank, .vo-rest th, .vo-rest td {
+  .vo-tip { background: var(--mat-sys-surface); color: var(--mat-sys-on-surface); border: 2px solid var(--mat-sys-on-surface); box-shadow: none; }
+  .vo-filters, .vo-table thead th { border-bottom-color: var(--mat-sys-on-surface); }
+  .vo-table tbody tr + tr > * { border-top-color: var(--mat-sys-on-surface); }
+  .vo-status, .vo-scale, .vo-kpi dt, .intro, .vo-foot, .vo-none, .vo-table thead th, .vo-table .vo-rank, .vo-rest th, .vo-rest td {
     color: var(--mat-sys-on-surface-variant);
   }
   .vo-row-sel > * { background: transparent; box-shadow: inset 0 2px 0 var(--mat-sys-on-surface), inset 0 -2px 0 var(--mat-sys-on-surface); }

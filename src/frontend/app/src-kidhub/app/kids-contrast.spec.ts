@@ -9,12 +9,14 @@ import { SwUpdate } from '@angular/service-worker';
 import { of, Subject } from 'rxjs';
 import { KidHubAppComponent } from './app.component';
 import { KidsApiService, KidsLevelDetail } from './core/kids-api.service';
+import { KidsProgressStore } from './core/kids-progress.store';
 import { KidsHomeComponent } from './features/home/kids-home.component';
 import { LevelMapComponent } from './features/levels/level-map.component';
 import { LevelPlayComponent } from './features/levels/level-play.component';
 import { EndlessPlayComponent } from './features/endless/endless-play.component';
 import { KidsPuzzleComponent } from './shared/kids-puzzle.component';
 import { readCoords } from '@rh/testing/board-coords';
+import { setEinkActive } from '@rh/core/eink';
 
 type Rgba = [number, number, number, number];
 
@@ -190,6 +192,26 @@ describe('KidHub: Kontrast der Knoepfe mit Schrift', () => {
     }
   });
 
+  // d16-rk-eink-koordinaten-brett-306px: dieselbe Grenze wie in RookHub, auch mit den eigenen Koordinaten-Stilen.
+  it('Brett-Koordinaten: im E-Ink-Modus erst ab 340 px gezeichneter Breite', async () => {
+    await go('/levels/1');
+    const host = el('app-puzzle-board');
+    const shown = () => Array.from(host.querySelectorAll('.cg-wrap coords')).map(c => getComputedStyle(c).display !== 'none');
+    try {
+      for (const [room, eink] of [[306, false], [339, false], [344, true]] as const) {
+        host.style.cssText = `display:block;width:${room}px`;
+        // Erst wenn das Brett nachgezogen hat (ResizeObserver + Bild), unter Last auch länger.
+        for (let i = 0; i < 40 && Math.abs(parseFloat(el('app-puzzle-board .cg-wrap').style.width) - Math.floor(room / 8) * 8) > 0.1; i++) {
+          await new Promise(r => setTimeout(r, 50));
+        }
+        expect(shown()).withContext(`${room} px`).toEqual([true, true]);
+        setEinkActive(true);
+        expect(shown()).withContext(`${room} px E-Ink`).toEqual([eink, eink]);
+        setEinkActive(false);
+      }
+    } finally { setEinkActive(false); }
+  });
+
   // b1-k-koordinate-auf-auswahlfeld: dunkle Koordinate auf dem grünen Auswahlfeld (blau-hell + rgba(20,85,30,.5)
   // ≈ #749c85) nur ≈ 2,8:1 — jetzt mit deckendem Hof in der Gegenfarbe; Schrift gegen ihren Hof ≥ 4,5:1.
   it('Brett-Koordinaten: deckender Hof in der Gegenfarbe — lesbar auch auf Auswahl- und Zugfeldern', async () => {
@@ -212,6 +234,20 @@ describe('KidHub: Kontrast der Knoepfe mit Schrift', () => {
         expect(contrast(haloColor, selected)).withContext(`${c.textContent}: Hof hebt sich vom Auswahlfeld ab`).toBeGreaterThan(2);
       }
     }
+  });
+
+  it('Stufenkarte und Abschluss: der Umriss fehlender Sterne ist sichtbar (3:1, d16-k-sterne-nur-ueber-farbe)', async () => {
+    const progress = TestBed.inject(KidsProgressStore);
+    progress.recordSolved(1, 9);   // viele Fehler: ein Stern, zwei Umrisse
+    progress.completeRun(1);
+    await go('/levels');
+    const missing = parseColor(getComputedStyle(el('.level.done .row span:not(.on)')).color);
+    expect(contrast(missing, parseColor(getComputedStyle(el('.level.done')).backgroundColor))).withContext('Stufenkarte').toBeGreaterThanOrEqual(3);
+    await go('/levels/1');
+    f.debugElement.query(By.directive(LevelPlayComponent)).componentInstance.finished.set(1);
+    f.detectChanges();
+    const big = parseColor(getComputedStyle(el('.big-stars span:not(.on)')).color);
+    expect(contrast(big, parseColor(getComputedStyle(f.nativeElement as HTMLElement).backgroundColor))).withContext('Abschluss').toBeGreaterThanOrEqual(3);
   });
 
   it('Stufenkarte: der Rahmen der aktuellen Stufe hebt sich ab (3:1, WCAG 1.4.11)', async () => {

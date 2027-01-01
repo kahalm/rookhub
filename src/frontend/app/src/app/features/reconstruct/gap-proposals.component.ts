@@ -86,6 +86,7 @@ import { GapResult, PartKind, ReconstructionPart } from './reconstruct.service';
       .gap-icon { opacity: 0.6; }
       /* Etikett „Halbzüge" + Auswahl als ein Eintrag — brechen gemeinsam um (z2-rk-recon-halbzuege-label). */
       .gap-depth-pick { display: inline-flex; align-items: center; gap: 6px; }
+      .depth-label { white-space: nowrap; }
       .small { font-size: 0.85rem; }
     }
     /* Suchtiefe als kompakte Umschaltgruppe (2 · 4 · … · 12), passt mit „Lücke schließen" in eine Zeile. */
@@ -97,14 +98,15 @@ import { GapResult, PartKind, ReconstructionPart } from './reconstruct.service';
     /* d3-rk-recon-halbzuege-tippziel-klein: am Handy 44 px hohe Segmente (DESIGN 2 Grundsatz 5) — sechs zu je ~44 px plus
        „Halbzüge" passen in 390 px. */
     @media (max-width: 599.98px) {
+      /* Passt das Etikett nicht daneben („Half-moves“), steht es ganz über der Auswahl. */
+      .gap-row .gap-depth-pick { flex-wrap: wrap; }
       .depth-toggle {
         --mat-button-toggle-height: 44px;
         ::ng-deep .mat-button-toggle-label-content { padding: 0 12px; line-height: 44px; min-width: 20px; }
       }
     }
-    /* Handy mit UI-Größe ab 125 % (unter 320 px): Etikett über der Auswahl, Segmente schmaler, aber gleich hoch. */
+    /* Handy mit UI-Größe ab 125 % (unter 320 px): Segmente schmaler, aber gleich hoch. */
     @media (max-width: 319.98px) {
-      .gap-row .gap-depth-pick { flex-wrap: wrap; }
       .depth-toggle ::ng-deep .mat-button-toggle-label-content { padding: 0 4px; }
     }
     @media (max-width: 299.98px) { .depth-toggle { flex-wrap: wrap; } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */

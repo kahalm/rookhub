@@ -95,7 +95,7 @@ describe('CreateRepertoireDialogComponent', () => {
     it('der Inhalt ist der Scroll-Bereich und zeigt am Rand, dass noch etwas kommt', () => {
       const el = render();
       const content = el.querySelector('mat-dialog-content');
-      expect(content?.classList).toContain('scroll-cue');
+      expect(content?.classList).toContain('rh-scroll-hint');
       // der Hinweis unter „Für RepCheck und Vorbereitung verwenden" steht IM Scroll-Bereich, nicht in der Knopfleiste
       expect(content?.querySelector('.ext-note')).not.toBeNull();
       expect(el.querySelector('mat-dialog-actions .ext-note')).toBeNull();
