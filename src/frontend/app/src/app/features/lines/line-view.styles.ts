@@ -1,7 +1,7 @@
 /** Was nur die Linienansicht braucht; den Rahmen stellt `BOARD_FRAME_STYLES`. */
 export const LINE_VIEW_STYLES = `
     .header h1 { overflow-wrap: anywhere; }
-    .moves-scroll { align-content: start; padding: 4px 8px; }
+    .moves-scroll { grid-template-columns: minmax(0, 1fr); align-content: start; padding: 4px 8px; }
     .moves-scroll ::ng-deep app-reading-moves .m { min-height: 32px; }
     .idle { visibility: hidden; }
     .moves-top { display: flex; flex-direction: column; min-width: 0; }

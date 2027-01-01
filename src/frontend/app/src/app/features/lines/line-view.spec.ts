@@ -58,6 +58,17 @@ describe('LineViewComponent', () => {
     for (const b of el.querySelectorAll('.nav button, .header button')) expect(b.getAttribute('aria-label')).withContext(b.className).toBeTruthy();
   });
 
+  it('lange Kommentare brechen in der Zugliste um, statt rechts abgeschnitten zu werden', () => {
+    const { f, h, el } = make(), text = 'Ein langer Satz über die Stellung. '.repeat(40);
+    const [p] = parsePgnTextWithSource(`[Event "x"]\n\n1. e4 {${text}} (1. d4 {${text}} d5) 1... e5 *`), s = new LineStore(readingOf(p.game, p.raw));
+    h.cursor.load(s.lines());
+    h.store.set(s);
+    f.detectChanges();
+    const list = el.querySelector('.moves-scroll')!;
+    expect(list.textContent).toContain('langer Satz');
+    expect(list.scrollWidth).toBeLessThanOrEqual(list.clientWidth);
+  });
+
   it('ein vorhandener Zug wird nur angesteuert, ein neuer wird Variante, ohne die Engine zu starten', () => {
     const { c, store, play, view } = make();
     play('e4');
