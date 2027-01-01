@@ -119,6 +119,7 @@ const HELP = `UI-Sweep — Screenshots aller Seiten + automatische Prüfung + Ve
   --live-data            ohne feste Testdaten (stable.mjs): echte Uhr, echter Zufall, Puzzles und Zeitstempel wie vom Server
                          geliefert, Browser-Engine ohne Knotenziel — solche Bilder ändern sich von Lauf zu Lauf
   --list                 Katalog mit aufgelösten Adressen zeigen, keinen Browser starten
+  --base-url             nur die Adresse von RookHub in der gewählten Umgebung ausgeben (für Skripte)
   --no-states            ohne die Zustände aus states.mjs (Menüs, Dialoge, Reiter … nach einer Bedienung)
   --states-only          NUR die Zustände (ohne die bloßen Seiten)
   --name text            Zusatz am Ordnernamen des Laufs
@@ -165,6 +166,7 @@ function parseArgs(argv) {
       case '--no-cache': o.noCache = true; break;
       case '--live-data': o.liveData = true; break;
       case '--list': o.list = true; break;
+      case '--base-url': o.baseUrl = true; break;
       case '--no-states': o.states = 'none'; break;
       case '--states-only': o.states = 'only'; break;
       case '--name': o.name = v(); break;
@@ -193,6 +195,7 @@ const opts = parseArgs(process.argv.slice(2));
 const suffix = opts.env === 'prod' ? '' : '-dev';
 const remoteBase = app => `https://${APPS[app].host}${suffix}.oberschmid.homes`;
 const apiBase = remoteBase('rookhub');
+if (opts.baseUrl) { console.log(apiBase); process.exit(0); }
 
 function credentials() {
   if (process.env.UI_SWEEP_USER) return { user: process.env.UI_SWEEP_USER, password: process.env.UI_SWEEP_PASSWORD };
@@ -851,7 +854,7 @@ async function main() {
   // ------------------------------------------------------------------------------------- Vergleich
   const compareName = opts.compare === 'none' ? null : opts.compare ?? previousRun(opts.resume ?? runName);
   if (compareName) {
-    await compareWith(path.join(RUNS, compareName), runDir, shots, { fresh: freshFiles, log: (n, of) => process.stdout.write(`\rVergleich mit ${compareName}: ${n}/${of}`.padEnd(110)) });
+    await compareWith(path.join(RUNS, compareName), runDir, shots, { fresh: freshFiles, strips: opts.uiScale !== 100, log: (n, of) => process.stdout.write(`\rVergleich mit ${compareName}: ${n}/${of}`.padEnd(110)) });
     process.stdout.write('\n');
   }
 

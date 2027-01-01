@@ -11,6 +11,30 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.250.3', date: '2027-01-02', changes: [
+      {
+        en: 'Internal: a test of the new design review helpers stopped the rollout of 1.250.2. The background baseline run now replaces its status file in one step instead of deleting it first, and the test no longer depends on timing.',
+        de: 'Intern: Ein Test der neuen Helfer für die Design-Durchsicht hielt das Ausrollen von 1.250.2 auf. Der Basislauf im Hintergrund ersetzt seine Statusdatei jetzt in einem Schritt, statt sie vorher zu löschen, und der Test hängt nicht mehr vom Takt ab.',
+      },
+    ],
+  },
+  {
+    version: '1.250.2', date: '2027-01-01', changes: [
+      {
+        en: 'Internal: the design review (skill “/ui-design-check”) is faster without checking less. Open questions go to the maintainer right after confirmation, each implementer checks its own pages before handing over (shared styles first), the full test chain runs once on the final state, and the new baseline is recorded in the background after the rollout.',
+        de: 'Intern: Die Design-Durchsicht (Skill „/ui-design-check“) ist schneller, ohne weniger zu prüfen. Offene Fragen gehen gleich nach dem Bestätigen an den Maintainer, jeder Umsetzer prüft seine Seiten selbst (geteilte Stile zuerst), die ganze Prüfkette läuft einmal auf dem Endstand, und die neue Basis wird nach dem Ausrollen im Hintergrund aufgenommen.',
+      },
+      {
+        en: 'Internal: screenshots that changed after a review and that nobody looked at are queued for the next review instead of silently becoming the baseline. On the E-Ink tablet the screenshot comparison now also covers the first view and the scrolled strips.',
+        de: 'Intern: Aufnahmen, die sich nach einer Durchsicht geändert haben und die niemand angesehen hat, werden für die nächste Durchsicht vorgemerkt, statt still zur Basis zu werden. Am E-Ink-Tablet vergleicht der Bildvergleich jetzt auch den ersten Blick und die gerollten Streifen.',
+      },
+      {
+        en: 'Internal: the dashboard test for the import queue no longer depends on how busy the machine is, and the dialog measurement from 1.250.1 is additionally checked with a real dialog.',
+        de: 'Intern: Der Dashboard-Test für die Import-Warteschlange hängt nicht mehr davon ab, wie ausgelastet der Rechner ist, und die Dialog-Messung aus 1.250.1 wird zusätzlich an einem echten Dialog geprüft.',
+      },
+    ],
+  },
+  {
     version: '1.250.1', date: '2027-01-01', changes: [
       {
         en: 'Internal: a dialog layout test no longer measures in the middle of the opening animation. It occasionally stopped the rollout.',
