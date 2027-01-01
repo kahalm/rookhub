@@ -18,9 +18,14 @@ UI_SWEEP_PORT=18400 ./sweep.sh --local …        # zweiter --local-Lauf paralle
 ./sweep.sh --no-strips                        # ohne „Gescrollt"-Streifen (schneller; Falz-Messung + Erster Blick bleiben)
 ./sweep.sh --live-data                        # ohne feste Testdaten (echte Uhr, echter Zufall) — siehe „Feste Testdaten“
 ./sweep.sh --list                             # Katalog + aufgelöste Adressen, kein Browser
+./sweep.sh --base-url                         # nur die Adresse von RookHub in der gewählten Umgebung (für Skripte)
 ./sweep.sh <dieselben Optionen> --resume <lauf>   # abgebrochenen Lauf fortsetzen — siehe „Abgebrochener Lauf“
 ./sweep.sh --help
 ```
+
+Zwei fertige Abläufe darum herum liegen im Skill `/ui-design-check` (`.claude/skills/ui-design-check/`, je mit `--help`):
+`selbstpruefung.sh` baut, nimmt einzelne Routen mit `--local` auf und stellt Vorher- und Nachher-Bild nebeneinander;
+`basislauf.sh` nimmt nach dem Ausrollen auf Dev unbeaufsichtigt die neue Vergleichsbasis auf.
 
 Ergebnis in `runs/<Zeitpunkt>[_name]/`: **`index.html`** (Übersicht, Filter „nur Auffällige" / „nur Veränderte" /
 „nur Falz-Befunde"), `report.json`, `fold-summary.json`, `shots/*.png`, `diff/*.png`. `runs/` ist nicht im Repo.
@@ -37,6 +42,8 @@ Grenzen: `api-calls.json` enthält nur die Anfragen ab der Fortsetzung, `seconds
 nebeneinander: in einem einzigen Prozess wuchs er bei einem Volllauf auf 23 GB (01.01.2027, nach einem Drittel von
 14 424 Bildern). Jedes Ergebnis steht sofort in `runs/<lauf>/diff.jsonl`; bricht der Lauf im Vergleich ab, rechnet
 `--resume` nur den Rest. Bilder, die bei der Fortsetzung neu aufgenommen wurden, werden neu verglichen.
+Bei Läufen mit `--ui-scale` zählen auch „Erster Blick“ und Streifen: ist nur dort etwas anders, gilt die Aufnahme als
+`changed` (`note` nennt das Bild), denn die Ganzseite ist da halb so groß und teils unten leer.
 
 Je Aufnahme entstehen bis zu drei Arten Bilder (alle in `shots/`):
 

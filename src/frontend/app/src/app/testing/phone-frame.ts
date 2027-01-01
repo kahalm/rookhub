@@ -22,6 +22,13 @@ export function inFrame<T>(el: HTMLElement, width: number, measure: (root: HTMLE
     doc.body.style.overflow = 'hidden';   // kein Platz für einen Rollbalken, wie am Handy
     doc.documentElement.className = document.documentElement.className;
     doc.body.appendChild(doc.importNode(el, true));
+    // Material gibt einem Dialog „mdc-dialog--open“ erst im nächsten Bild (requestAnimationFrame). Bis dahin steht er auf
+    // 80 % Größe, und jedes Maß der Kopie wäre um ein Fünftel zu klein (unter Last gemessen: Rahmen 1,6 statt 2 px).
+    // Die Kopie zeigt ihn deshalb fertig geöffnet, ohne Übergang.
+    for (const c of Array.from(doc.querySelectorAll('.mat-mdc-dialog-container'))) {
+      c.classList.remove('mdc-dialog--opening', 'mdc-dialog--closing');
+      c.classList.add('mdc-dialog--open', '_mat-animation-noopable');
+    }
     return measure(doc.body.lastElementChild as HTMLElement);
   } finally {
     frame.remove();

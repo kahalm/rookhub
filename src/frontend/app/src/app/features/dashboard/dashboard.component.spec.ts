@@ -660,10 +660,14 @@ describe('DashboardComponent Zeile eines Chessable-Imports', () => {
 describe('DashboardComponent Abschnitt „Offene Chessable-Importe“', () => {
   it('ein pausierter Import heißt nirgends „aktiv“; die Überschrift ist am Handy kleiner als der Seitentitel', async () => {
     const { component, fixture } = setup({ perms: ['chessable.admin'], template: true });
-    component.chessableActive = [{ id: 5, bid: '1', courseName: 'Endspiele', username: 'bob', status: 'paused', statusLabel: 'x' }] as never;
+    // Die Seite fragt die Warteschlange alle 10 s neu ab. Lädt eine Sprachdatei unter Last länger, leert die Antwort der
+    // Attrappe die Liste mitten im Test und die Überschrift fehlt: deshalb nach jedem Warten neu setzen.
+    const paused = () => { component.chessableActive = [{ id: 5, bid: '1', courseName: 'Endspiele', username: 'bob', status: 'paused', statusLabel: 'x' }] as never; };
+    paused();
     const sub = component.tiles.find(t => t.id === 'chessableQueue') ?? (component.editing = true, component.tiles.find(t => t.id === 'chessableQueue')!);
     for (const [lang, active] of [['de', /aktiv/i], ['en', /active/i], ['hr', /aktiv/i], ['hu', /aktív/i]] as const) {
       const t = await useRealTranslations(lang);
+      paused();
       fixture.changeDetectorRef.markForCheck();
       fixture.detectChanges();
       const s = sub.subtitle();
