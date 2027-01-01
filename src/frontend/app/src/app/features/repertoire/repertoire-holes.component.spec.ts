@@ -57,7 +57,7 @@ describe('RepertoireHolesComponent', () => {
     const explorer = { run: jasmine.createSpy('run').and.returnValue(of(result())) };
     const c = make('', explorer);
     const scope = { color: 'b' as const, include: [], exclude: [3] };
-    c.scope = scope;
+    Object.assign(c, { scope: () => scope });
     c.ngOnChanges();
     const colors: string[] = [], views: (HoleBoardView | null)[] = [];
     c.scopeColor.subscribe(x => colors.push(x));
