@@ -1,0 +1,35 @@
+:host { display: block; }
+.counted-games { padding: 16px; max-width: min(900px, 96vw); margin: 0 auto; }
+.header { display: flex; align-items: center; gap: 4px; margin-bottom: 12px; }
+.header h1 { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.back-link { flex: none; margin-left: -8px; }
+.muted { color: color-mix(in srgb, var(--rh-ink) 70%, transparent); font-size: 0.875rem; }
+.settings { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.settings p { margin: 0; }
+.speeds, .reps { max-width: 100%; }
+.run { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.run-now, .toggle, .more { min-height: 44px; }
+h2 { margin: 24px 0 0; font-size: 1.15rem; }
+.rows { list-style: none; margin: 0; padding: 0; }
+.row { display: flex; align-items: center; gap: 8px 16px; padding: 12px 0; border-bottom: 1px solid var(--mat-sys-outline-variant); }
+.info { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+.info p { margin: 0 0 4px; }
+.toggle { flex: none; }
+.who a, .no-names a { color: var(--mat-sys-primary); }
+.who .muted { margin-left: 6px; }
+.ext { width: 1em; height: 1em; font-size: 1em; margin-left: 3px; vertical-align: -0.15em; }
+.counts { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 0.9rem; }
+.counts mat-icon { width: 18px; height: 18px; font-size: 18px; vertical-align: -4px; margin-right: 2px; }
+.right mat-icon { color: var(--rh-success); }
+.wrong mat-icon { color: var(--rh-error); }
+.mistake { font-size: 0.9rem; }
+.mistake .muted { margin-left: 8px; }
+.empty { margin-top: 24px; }
+/* Zurückgenommenes gedämpft, der Knopf nicht (DESIGN 5.4 „Erledigt markieren“). */
+.not-counted .info { opacity: 0.6; }
+
+@media (max-width: 599.98px) {
+  .counted-games { padding: 12px; }
+  .row { flex-direction: column; align-items: stretch; }
+  .toggle { align-self: flex-start; margin-left: -12px; }
+}

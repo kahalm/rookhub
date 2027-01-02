@@ -288,7 +288,7 @@ public class RepertoireGameCheckServiceTests : IDisposable
     [InlineData("chess.com", null, "Blitz", "blitz")]
     [InlineData("pgn", null, "2026/27", "unknown")]
     public void SpeedOf_FromTimeControlOrClassifier(string source, string? control, string? classifier, string expected) =>
-        Assert.Equal(expected, RepertoireGameCheckService.SpeedOf(source, control, classifier));
+        Assert.Equal(expected, RepertoireOwnGames.SpeedOf(source, control, classifier));
 
     [Fact]
     public async Task Check_Speeds_FilterGames()

@@ -2,6 +2,7 @@ import { OverlayContainer } from '@angular/cdk/overlay';
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { ChessBoardComponent } from '@rh/shared/pgn-viewer/chess-board.component';
@@ -114,7 +115,8 @@ describe('MarkedPositionsDialogComponent', () => {
   });
 
   for (const edit of [false, true]) it(`E-Ink, 480 × 640: Titel und Knöpfe sichtbar, Linie durchgehend, Kante vor dem Inhalt (Bearbeiten ${edit}, d16)`, async () => {
-    TestBed.configureTestingModule({ providers: [provideTranslateService({ fallbackLang: 'en' }),
+    // ohne Animation: sonst wird der Dialog mitunter noch auf 80 % verkleinert gemessen
+    TestBed.configureTestingModule({ providers: [provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }),
       { provide: LineupsApiService, useValue: { clubGameMarks: () => Promise.resolve([{ ...MAIN, comments: Array(12).fill('von b') }]) } }] });
     const ref = TestBed.inject(MatDialog).open(MarkedPositionsDialogComponent, { width: '480px', maxWidth: '94vw', data: { games: [{ clubGameId: 9, subtitle: 'A – B' }] } });
     const draw = async () => { TestBed.inject(ApplicationRef).tick(); await new Promise(r => setTimeout(r)); ref.componentRef!.changeDetectorRef.detectChanges(); };

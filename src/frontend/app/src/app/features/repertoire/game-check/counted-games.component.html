@@ -1,0 +1,108 @@
+<div class="counted-games">
+  <div class="header">
+    <a mat-icon-button class="back-link" [routerLink]="['/repertoires/check']" [appIconLabel]="'repertoire.gameCheck.back' | translate">
+      <mat-icon>arrow_back</mat-icon>
+    </a>
+    <h1>{{ 'repertoire.countedGames.title' | translate }}<span class="rh-nowrap">&nbsp;<app-help-hint [text]="'repertoire.countedGames.help' | translate" /></span></h1>
+  </div>
+
+  @if (failure()) {
+    <app-load-error [error]="failure()" messageKey="repertoire.countedGames.failed" (retry)="load()" />
+  } @else if (settings(); as s) {
+    <section class="settings">
+      <mat-slide-toggle class="enabled" [checked]="s.enabled" [disabled]="saving()" (change)="setEnabled($event.checked)">
+        {{ 'repertoire.countedGames.enabled' | translate }}
+      </mat-slide-toggle>
+      <p class="muted">
+        @if (s.enabled && s.since) { {{ 'repertoire.countedGames.since' | translate: { date: (s.since | date:'mediumDate') } }} }
+        @else { {{ 'repertoire.countedGames.off' | translate }} }
+      </p>
+      @if (s.enabled) {
+        <mat-chip-listbox class="speeds" [multiple]="true" [value]="s.speeds" [disabled]="saving()" (change)="setSpeeds($event.value)"
+                          [attr.aria-label]="'repertoire.holes.speeds' | translate">
+          @for (speed of speeds; track speed) {
+            <mat-chip-option [value]="speed">{{ 'repertoire.gameCheck.speed.' + speed | translate }}</mat-chip-option>
+          }
+        </mat-chip-listbox>
+        @if (needSpeed()) { <p class="muted need-speed" role="status">{{ 'repertoire.gameCheck.needSpeed' | translate }}</p> }
+        <mat-slide-toggle class="online" [checked]="s.online" [disabled]="saving()" (change)="setOnline($event.checked)">
+          {{ 'repertoire.gameCheck.online' | translate }}
+        </mat-slide-toggle>
+        @if (s.online && s.withoutNames) {
+          <p class="muted no-names">{{ 'repertoire.gameCheck.noNames' | translate }}
+            <a [routerLink]="['/profile']">{{ 'repertoire.gameCheck.toProfile' | translate }}</a></p>
+        }
+        @if (s.repertoires.length) {
+          <mat-form-field class="reps" subscriptSizing="dynamic">
+            <mat-label>{{ 'repertoire.countedGames.repertoires' | translate }}</mat-label>
+            <mat-select multiple [value]="chosen()" [disabled]="saving()" (selectionChange)="picked = $event.value" (openedChange)="$event || setRepertoires()">
+              <mat-select-trigger>{{ chosen().length === s.repertoires.length ? ('repertoire.countedGames.all' | translate) : chosen().length + '/' + s.repertoires.length }}</mat-select-trigger>
+              @for (rep of s.repertoires; track rep.id) { <mat-option [value]="rep.id">{{ rep.name }}</mat-option> }
+            </mat-select>
+          </mat-form-field>
+          <div class="run">
+            <button mat-stroked-button type="button" class="run-now" [disabled]="running() || saving()" (click)="run()">
+              <mat-icon>sync</mat-icon>{{ 'repertoire.countedGames.run' | translate }}
+            </button>
+            @if (running()) { <span class="muted" role="status">{{ 'repertoire.countedGames.running' | translate }}</span> }
+            @else if (lastRun(); as r) {
+              <div class="muted ran" role="status">
+                @if (r.pending) { {{ (r.pending === 1 ? 'repertoire.countedGames.pendingOne' : 'repertoire.countedGames.pending') | translate: { count: r.pending } }} }
+                @else { {{ (r.games === 0 ? 'repertoire.countedGames.ranNone' : r.games === 1 ? 'repertoire.countedGames.ranOne' : 'repertoire.countedGames.ran') | translate: { count: r.games | count } }} }
+                @for (o of r.online; track o.platform) {
+                  @if (o.status !== 'ok' && o.status !== 'noName') {
+                    <div class="platform">{{ 'repertoire.gameCheck.platform.' + o.status | translate: { platform: o.platform === 'lichess' ? 'Lichess' : 'chess.com' } }}</div>
+                  }
+                }
+              </div>
+            }
+          </div>
+        } @else {
+          <p class="muted nothing-learned">{{ 'repertoire.countedGames.nothingLearned' | translate }}</p>
+        }
+      }
+    </section>
+
+    @if (games().length) {
+      <h2>{{ 'repertoire.countedGames.listTitle' | translate }} ({{ total() | count }})</h2>
+      <ul class="rows">
+        @for (game of games(); track game.id) {
+          <li class="row" [class.not-counted]="!game.counted">
+            <div class="info">
+              <p class="who">
+                @if (game.gameId) { <a [routerLink]="['/games', game.gameId]">{{ players(game) }}</a> }
+                @else if (game.url) { <a [href]="game.url" target="_blank" rel="noopener noreferrer">{{ players(game) }}<mat-icon class="ext" aria-hidden="true">open_in_new</mat-icon></a> }
+                @else { {{ players(game) }} }
+                <span class="muted">{{ result(game) }} {{ game.playedAt | date:'mediumDate' }}</span>
+              </p>
+              <p class="counts">
+                <span class="right"><mat-icon aria-hidden="true">check</mat-icon>{{ 'repertoire.countedGames.right' | translate: { count: game.right } }}</span>
+                @if (game.wrong) { <span class="wrong"><mat-icon aria-hidden="true">close</mat-icon>{{ 'repertoire.countedGames.wrong' | translate: { count: game.wrong } }}</span> }
+                @if (!game.counted) { <span class="muted off">{{ 'repertoire.countedGames.notCounted' | translate }}</span> }
+              </p>
+              @for (move of mistakes(game); track move.ply + (move.expected ?? '')) {
+                <p class="mistake">{{ number(move) }}{{ move.san | san }} {{ 'repertoire.countedGames.insteadOf' | translate }} <strong>{{ move.expected ?? '' | san }}</strong>
+                  <span class="muted">{{ 'repertoire.countedGames.level' | translate: { from: move.levelBefore, to: move.levelAfter } }}</span></p>
+              }
+              @if (advanced(game); as n) {
+                <p class="muted advanced">{{ (n === 1 ? 'repertoire.countedGames.advancedOne' : 'repertoire.countedGames.advanced') | translate: { count: n } }}</p>
+              }
+            </div>
+            @if (game.moves.length) {
+              <button mat-button type="button" class="toggle" [disabled]="busy() !== null" (click)="toggle(game)">
+                {{ (game.counted ? 'repertoire.countedGames.uncount' : 'repertoire.countedGames.recount') | translate }}
+              </button>
+            }
+          </li>
+        }
+      </ul>
+      @if (games().length < total()) {
+        <button mat-button type="button" class="more" [disabled]="loadingMore()" (click)="more()">{{ 'repertoire.countedGames.more' | translate }}</button>
+      }
+    } @else if (s.enabled && !running()) {
+      <p class="muted empty">{{ 'repertoire.countedGames.empty' | translate }}</p>
+    }
+  } @else {
+    <app-loading-spinner />
+  }
+</div>

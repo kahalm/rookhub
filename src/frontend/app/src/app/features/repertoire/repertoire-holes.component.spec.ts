@@ -53,6 +53,28 @@ describe('RepertoireHolesComponent', () => {
     return c;
   }
 
+  it('mit Auswahl des Gesamtbaums: beide Farben wählbar, gefragt wird die Auswahl, das Loch bringt seinen Weg mit', () => {
+    const explorer = { run: jasmine.createSpy('run').and.returnValue(of(result())) };
+    const c = make('', explorer);
+    const scope = { color: 'b' as const, include: [], exclude: [3] };
+    Object.assign(c, { scope: () => scope });
+    c.ngOnChanges();
+    const colors: string[] = [], views: (HoleBoardView | null)[] = [];
+    c.scopeColor.subscribe(x => colors.push(x));
+    c.holeSelected.subscribe(v => views.push(v));
+
+    expect([c.colorsPresent(), c.color()]).toEqual([['w', 'b'], 'b']);
+    c.start();
+    expect(explorer.run.calls.mostRecent().args[0]).toBe(scope);
+    c.select(HOLE);
+    expect(views.at(-1)?.path).toEqual(['e4', 'c5']);
+    c.select({ ...HOLE, startFen: HOLE.fen });
+    expect(views.at(-1)?.path).withContext('eigene Startstellung: im Baum nicht erreichbar').toBeUndefined();
+    c.setColor('w');
+    expect(colors).toEqual(['w']);
+    expect(c.result()).toBeNull();
+  });
+
   it('detects the side from the chapters and sends chapter colours with the request', () => {
     const explorer = { run: jasmine.createSpy('run').and.returnValue(of(result())) };
     const c = make(PGN_BLACK, explorer);

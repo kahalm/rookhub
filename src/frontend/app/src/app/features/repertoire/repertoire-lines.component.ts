@@ -479,7 +479,7 @@ export class RepertoireLinesComponent implements OnInit, OnChanges {
     if (!st) return 'new';
     if (st.paused) return 'paused';
     if (!st.inPool) return 'new';
-    return new Date(st.dueAt).getTime() <= Date.now() ? 'due' : 'scheduled';
+    return new Date(st.positionDueAt ?? st.dueAt).getTime() <= Date.now() ? 'due' : 'scheduled';
   }
 
   /** Kurz-Badge: neu / ⏸ / Stufe (Sx). */
@@ -488,7 +488,7 @@ export class RepertoireLinesComponent implements OnInit, OnChanges {
     if (s === 'new') return '+';
     if (s === 'paused') return '⏸';
     const st = this.states().get(line.lineKey);
-    return 'S' + (st?.level ?? 0);
+    return 'S' + (st?.positionLevel ?? st?.level ?? 0);
   }
 
   readonly lineTitle = lineTitle;

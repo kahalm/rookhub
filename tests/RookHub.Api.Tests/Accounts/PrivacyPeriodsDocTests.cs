@@ -40,6 +40,7 @@ public class PrivacyPeriodsDocTests
         ["`RctTrainingDays`"] = "account",
         ["`EndgameProgresses`"] = "account",
         ["`RepertoireGameCheckHides`"] = "account",
+        ["`RepertoireCountedGames`"] = "account",
         ["`OnlineGameTimes`"] = "account",
         ["`ChessableActivities`"] = "account",
         ["`TrainingLessons`"] = "account",

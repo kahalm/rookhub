@@ -331,6 +331,9 @@ public class RepertoirePositionIndexTests : IDisposable
         Assert.Equal(2, await _db.RepertoireIndexMarks.CountAsync());
         var state = await _db.RepertoireIndexStates.SingleAsync();
         state.MarksVersion = 0;
+        var line = await _db.RepertoireIndexLines.SingleAsync();
+        var key = line.LineKey;
+        line.LineKey = null;   // Bestand von vor der Spalte
         _db.RepertoireIndexMarks.RemoveRange(_db.RepertoireIndexMarks);
         await _db.SaveChangesAsync();
         Assert.True(RepertoirePositionIndexer.IsFresh(state, rep.UpdatedAt));
@@ -341,6 +344,8 @@ public class RepertoirePositionIndexTests : IDisposable
         Assert.Equal(0, await RunAsync());
 
         Assert.Equal(2, await _db.RepertoireIndexMarks.CountAsync());
+        Assert.NotNull(key);
+        Assert.Equal(key, (await _db.RepertoireIndexLines.AsNoTracking().SingleAsync()).LineKey);
         var after = await _db.RepertoireIndexStates.AsNoTracking().SingleAsync();
         Assert.Equal((RepertoireMarkIndex.CurrentVersion, indexedAt), (after.MarksVersion, after.IndexedAt));
         Assert.Empty((await _indexer.PendingWorkAsync([], CancellationToken.None)).WithoutMarks);

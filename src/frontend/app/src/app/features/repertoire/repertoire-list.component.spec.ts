@@ -486,45 +486,65 @@ describe('RepertoireListComponent Vorlauf', () => {
   }
   afterEach(() => TestBed.resetTestingModule());
 
-  it('Tipp und Abschnittserklärung zugeklappt; ⓘ am Abschnitt klappt beides mit Hilfe-Link auf', async () => {
+  it('RepCheck-Tipp zugeklappt am Seitentitel; ⓘ klappt ihn mit Hilfe-Link auf', async () => {
     const fixture = await render([rep(1, { useForExtension: true })]);
     const el = fixture.nativeElement as HTMLElement;
     expect(el.textContent).not.toContain('repertoire.list.extHint');
-    expect(el.textContent).not.toContain('repertoire.list.sectionExtensionHint');
-    const toggle = el.querySelector('.overview-section-head .info-toggle') as HTMLButtonElement;
-    expect(toggle).withContext('ⓘ am Abschnittskopf').not.toBeNull();
-    expect(el.querySelector('h1 .info-toggle')).toBeNull();
+    const toggle = el.querySelector('h1 .info-toggle') as HTMLButtonElement;
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
     toggle.click();
     fixture.detectChanges();
     const panel = el.querySelector('.info-panel')!;
-    expect(panel.textContent).toContain('repertoire.list.sectionExtensionHint');
     expect(panel.textContent).toContain('repertoire.list.extHint');
     expect(panel.querySelector('a[href="/help#extension"]')).not.toBeNull();
   });
 
-  it('übrige Abschnitte erklären sich nur im ⓘ neben der Überschrift, keine Unterzeile', async () => {
-    const fixture = await render([rep(1, { useForExtension: true }), rep(2), rep(3, { isShared: true, createdAt: new Date().toISOString() })]);
-    const el = fixture.nativeElement as HTMLElement;
-    const heads = [...el.querySelectorAll('.overview-section-head')];
-    expect(heads.map(h => h.querySelector('h2')!.textContent!.trim())).toEqual([
-      'repertoire.list.sectionRecent', 'repertoire.list.sectionExtension', 'repertoire.list.sectionOther', 'repertoire.list.sectionSharedWithMe',
-    ]);
-    expect(heads.map(h => h.querySelector('app-help-hint button')?.getAttribute('aria-label') ?? null)).toEqual([
-      'repertoire.list.sectionRecentHint', null, 'repertoire.list.sectionOtherHint', 'repertoire.list.sectionSharedWithMeHint',
-    ]);
-    expect(el.querySelector('.section-hint')).toBeNull();
-  });
+  const heads = (el: HTMLElement) => [...el.querySelectorAll('.overview-section-head')];
 
-  it('ohne RepCheck-Abschnitt sitzt das ⓘ am Seitentitel', async () => {
-    const fixture = await render([rep(1)]);
+  it('Abschnitte nach Zweck, jeder erklärt sich im ⓘ; die Ablage ist zu', async () => {
+    const fixture = await render([
+      rep(1), rep(2, { useForReview: false, useForExtension: true }), rep(3, { useForReview: false, useForPreparation: true }),
+      rep(4, { useForReview: false }), rep(5, { isShared: true, createdAt: new Date().toISOString() }),
+    ]);
     const el = fixture.nativeElement as HTMLElement;
-    const toggle = el.querySelector('h1 .info-toggle') as HTMLButtonElement;
-    expect(toggle).not.toBeNull();
+    const names = ['Recent', 'Review', 'Alternatives', 'SharedWithMe', 'Archive'].map(n => 'repertoire.list.section' + n);
+    expect(heads(el).map(h => names.find(n => h.querySelector('h2')!.textContent!.includes(n)))).toEqual(names);
+    expect(heads(el).map(h => h.querySelector('app-help-hint button')!.getAttribute('aria-label'))).toEqual(names.map(n => n + 'Hint'));
+    const cards = (section: string) => [...el.querySelectorAll(`.${section}-section .rep-name`)].map(n => n.textContent);
+    expect(cards('review')).toEqual(['Rep 1']);
+    expect(cards('alternatives')).toEqual(['Rep 2', 'Rep 3']);
+    const toggle = el.querySelector<HTMLButtonElement>('.archive-toggle')!;
+    expect([toggle.getAttribute('aria-expanded'), cards('archive').length]).toEqual(['false', 0]);
     toggle.click();
     fixture.detectChanges();
-    expect(el.querySelector('.info-panel')?.textContent).toContain('repertoire.list.extHint');
-    expect(el.querySelector('.info-panel')?.textContent).not.toContain('repertoire.list.sectionExtensionHint');
+    expect(cards('archive')).toEqual(['Rep 4']);
+  });
+
+  it('die Suche findet auch in der Ablage', async () => {
+    const fixture = await render([rep(1), rep(2, { useForReview: false })]);
+    fixture.componentInstance.search = 'rep 2';
+    fixture.componentRef.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.archive-section .rep-name')?.textContent).toBe('Rep 2');
+  });
+
+  it('jede Karte führt ins Training, mit der Zahl fälliger Linien nur, wenn etwas fällig ist', async () => {
+    const fixture = await render([rep(1, { dueCount: 3 }), rep(2, { dueCount: 0 }), rep(3, { dueCount: null, useForReview: false, useForExtension: true })]);
+    const due = [...fixture.nativeElement.querySelectorAll('.rep-due')] as HTMLAnchorElement[];
+    expect(due.map(a => a.getAttribute('href'))).toEqual([1, 2, 3].map(id => `/repertoires/${id}/train`));
+    expect(due.map(a => a.textContent!.includes('repertoire.list.due'))).toEqual([true, false, false]);
+  });
+
+  it('Farbfilter: „beide“ gehört zu jeder Farbe; ohne Auswahl an Farben fehlt er', async () => {
+    const fixture = await render([rep(1, { lineColor: 'w' }), rep(2, { lineColor: 'b' }), rep(3, { lineColor: 'both' }), rep(4)]);
+    const comp = fixture.componentInstance, el = fixture.nativeElement as HTMLElement;
+    const pick = (i: number) => { el.querySelectorAll<HTMLButtonElement>('.color-filter button')[i].click(); fixture.detectChanges(); return comp.filteredRepertoires.map(r => r.id); };
+    expect(pick(1)).toEqual([1, 3]);
+    expect(pick(2)).toEqual([2, 3]);
+    expect(pick(0)).toEqual([1, 2, 3, 4]);
+    comp.colorFilter = 'b';
+    comp.repertoires = [rep(1, { lineColor: 'w' })];
+    expect([comp.hasBothColors, comp.filteredRepertoires.length]).withContext('verschwundener Filter filtert nicht').toEqual([false, 1]);
   });
 });
 
@@ -832,10 +852,10 @@ describe('RepertoireListComponent Design-Check d14', () => {
   afterEach(() => { localStorage.clear(); TestBed.resetTestingModule(); });
 
   for (const ext of [false, true]) {
-    it(`Handy 390 px: Titel ${ext ? 'ohne' : 'mit'} ⓘ und beide Knöpfe in einer Zeile`, async () => {
+    it(`Handy 390 px, RepCheck ${ext ? 'an' : 'aus'}: Titel mit ⓘ und beide Knöpfe in einer Zeile`, async () => {
       list = () => of([rep({ useForExtension: ext })]);
       const { el } = await render();
-      expect(!!el.querySelector('.title-row .info-toggle')).toBe(!ext);
+      expect(el.querySelector('.title-row .info-toggle')).not.toBeNull();
       inFrame(el, 390, root => {
         const h1 = root.querySelector<HTMLElement>('.overview-head h1')!;
         h1.style.letterSpacing = '-0.65px';   // die Ersatzschrift im Test läuft 10 px breiter als Roboto

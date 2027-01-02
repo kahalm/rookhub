@@ -8477,6 +8477,12 @@ namespace RookHub.Api.Migrations
                     b.Property<bool>("UseForExtension")
                         .HasColumnType("tinyint(1)");
 
+                    b.Property<bool>("UseForPreparation")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<bool>("UseForReview")
+                        .HasColumnType("tinyint(1)");
+
                     b.Property<int>("UserId")
                         .HasColumnType("int");
 
@@ -8497,6 +8503,9 @@ namespace RookHub.Api.Migrations
                         .HasColumnType("int");
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("ByPosition")
+                        .HasColumnType("tinyint(1)");
 
                     b.Property<string>("CardKey")
                         .IsRequired()
@@ -8554,6 +8563,79 @@ namespace RookHub.Api.Migrations
                     b.HasIndex("UserId", "RepertoireId", "DueAt");
 
                     b.ToTable("RepertoireCardStates");
+                });
+
+            modelBuilder.Entity("RookHub.Api.Models.RepertoireCountedGame", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Black")
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<string>("ChangesJson")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("Color")
+                        .IsRequired()
+                        .HasMaxLength(1)
+                        .HasColumnType("varchar(1)");
+
+                    b.Property<bool>("Counted")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<DateTime>("CountedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("GameKey")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("varchar(160)");
+
+                    b.Property<DateTime>("PlayedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Result")
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<int>("Right")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("SavedGameId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)");
+
+                    b.Property<string>("Url")
+                        .HasMaxLength(300)
+                        .HasColumnType("varchar(300)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("White")
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<int>("Wrong")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "GameKey")
+                        .IsUnique();
+
+                    b.HasIndex("UserId", "PlayedAt");
+
+                    b.ToTable("RepertoireCountedGames");
                 });
 
             modelBuilder.Entity("RookHub.Api.Models.RepertoireFile", b =>
@@ -8671,6 +8753,39 @@ namespace RookHub.Api.Migrations
                     b.ToTable("RepertoireGameCheckHides");
                 });
 
+            modelBuilder.Entity("RookHub.Api.Models.RepertoireGameCountSettings", b =>
+                {
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<string>("ExcludedJson")
+                        .HasColumnType("longtext");
+
+                    b.Property<DateTime?>("LastOnlineAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<DateTime?>("LastRunAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<bool>("Online")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<DateTime>("Since")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Speeds")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("RepertoireGameCountSettings");
+                });
+
             modelBuilder.Entity("RookHub.Api.Models.RepertoireIndexLine", b =>
                 {
                     b.Property<int>("RepertoireId")
@@ -8691,12 +8806,18 @@ namespace RookHub.Api.Migrations
                     b.Property<bool>("IsOwn")
                         .HasColumnType("tinyint(1)");
 
+                    b.Property<string>("LineKey")
+                        .HasMaxLength(120)
+                        .HasColumnType("varchar(120)");
+
                     b.Property<string>("LineName")
                         .IsRequired()
                         .HasMaxLength(300)
                         .HasColumnType("varchar(300)");
 
                     b.HasKey("RepertoireId", "GameIndex");
+
+                    b.HasIndex("RepertoireId", "LineKey");
 
                     b.ToTable("RepertoireIndexLines");
                 });
@@ -8856,8 +8977,16 @@ namespace RookHub.Api.Migrations
                         .HasMaxLength(5)
                         .HasColumnType("varchar(5)");
 
+                    b.Property<long>("AfterHash")
+                        .HasColumnType("bigint");
+
                     b.Property<DateTime>("DueAt")
                         .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Fen")
+                        .IsRequired()
+                        .HasMaxLength(90)
+                        .HasColumnType("varchar(90)");
 
                     b.Property<string>("FromCardKey")
                         .IsRequired()
@@ -14051,6 +14180,17 @@ namespace RookHub.Api.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("RookHub.Api.Models.RepertoireCountedGame", b =>
+                {
+                    b.HasOne("RookHub.Api.Models.AppUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("RookHub.Api.Models.RepertoireFile", b =>
                 {
                     b.HasOne("RookHub.Api.Models.Repertoire", "Repertoire")
@@ -14082,6 +14222,17 @@ namespace RookHub.Api.Migrations
                 });
 
             modelBuilder.Entity("RookHub.Api.Models.RepertoireGameCheckHide", b =>
+                {
+                    b.HasOne("RookHub.Api.Models.AppUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("RookHub.Api.Models.RepertoireGameCountSettings", b =>
                 {
                     b.HasOne("RookHub.Api.Models.AppUser", "User")
                         .WithMany()

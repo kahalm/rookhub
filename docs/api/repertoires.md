@@ -298,18 +298,55 @@ Modus — und die Reihenfolge-Einstellung wirkte dort nicht. Seit 0.999.3 sind e
 
 ## Lernstand je Stellung und Zug
 
-Vorbereitung zu Issue #7, noch ohne sichtbare Wirkung: der Trainer bewertet und plant weiter ganze Linien (`RepertoireCardStates`).
-Deren Stand geht verloren, wenn sich die Linie ändert, und zählt je Linie und Repertoire getrennt. Deshalb hält
-`RepertoirePositionStates` ihn zusätzlich je Nutzer, Stellung und eigenem Zug fest.
+Der Trainer bewertet und plant je Nutzer, Stellung und eigenem Zug (Issue #7, `RepertoirePositionStates`), über alle Repertoires. Ein Fehler
+wirft nur seine Stellung zurück, und eine verlängerte Linie behält ihren Lernstand bis zum neuen Zug. Gespielt wird weiter die ganze Linie.
 
-- **Übernahme** (`RepertoirePositionTakeover`, `RepertoirePositionTakeoverWorker`): alle 15 min die Repertoires, die seit dem letzten
+- **Stand einer Linie** = Stufe ihrer schwächsten, Fälligkeit ihrer frühesten Stellung. Kennt der Nutzer jeden eigenen Zug, gilt sie als
+  gelernt, auch aus einem anderen Repertoire. Pause bleibt bei der Linie. Der Trainer rechnet das selbst (`PositionBook`), der Server
+  in `RepertoirePositionTraining`; beide halten dieselbe Regel.
+- **Bewerten**: `POST …/training/review` mit `positions` (alle eigenen Züge, höchstens 300): `wrong` → Stufe 1, `correct` rückt nur vor, was
+  neu oder fällig ist, `hinted` hält die Stufe, `keep` legt nur einen fehlenden Stand an (`level`/`dueAt` = bisheriger). Ohne `positions`
+  (ältere Oberfläche) zählt allein die Linie. Deren eigener Stand (`RepertoireCardStates`) läuft immer nach der alten Regel mit.
+- **`ByPosition`** an der Linie = jede ihrer Stellungen hat einen Stand; dann zählen Übersicht und Linienliste danach (`positionLevel`,
+  `positionDueAt`). `POST …/training/by-position` meldet Linien, die der Trainer beim Laden so vorfindet.
+- `GET …/training/positions` liefert die Stände der Stellungen dieses Repertoires; ohne sie (Ausfall, alte Offline-Kopie) zählt die Linie.
+- **In einer Sitzung** entfällt eine Linie, wenn alles, was in ihr fällig war, schon in einer anderen vorkam.
+- **Zug aus einem anderen eigenen Repertoire** derselben Farbe ist kein Fehler (`GET …/training/move-elsewhere?fen=&after=`): Hinweis mit dem
+  Namen, gefragt wird weiter. Ohne Netz bleibt er einer. Ein Zug aus einer anderen Linie desselben Repertoires bleibt ein Fehler.
+- **„Abgefragt wird“** im Dialog „Reihenfolge im Training“ (`rookhub_rep_train_ask`, Vorgabe „Ganze Linie“): bei „Nur die Stellung“ spielt das
+  Brett den Weg bis zur fälligen Stellung vor und hört danach auf.
+
+- **Übernahme** aus dem Stand der Linien (`RepertoirePositionTakeover`, `RepertoirePositionTakeoverWorker`): alle 15 min die Repertoires, die seit dem letzten
   Lauf trainiert wurden und seit einer Stunde ruhen. Was scheitert, ruht 30 min, nach jedem weiteren Fehler doppelt so lang, höchstens einen
   Tag; die übrigen laufen weiter. Farbe und Linien wie im Trainer: Hauptlinie, ohne Info-Linien.
+- **Im Trainer Bewertetes** (`FromCardKey` leer) fasst die Übernahme nicht mehr an.
 - **Bester Stand gewinnt.** Stufe, Fälligkeit und letztes Training kommen zusammen von der Linie mit der höchsten Stufe.
 - **Nach unten** geht ein Stand nur mit der Linie, von der er kommt (`FromRepertoireId`, `FromCardKey`). Gibt es sie nicht mehr
   (verlängert, neu importiert, Repertoire gelöscht), bleibt er, bis ein besserer kommt.
-- **Zurücksetzen** löscht die Stände dieser Linien; was andere Linien des Nutzers zu denselben Stellungen wissen, holt der nächste
+- **Zurücksetzen** löscht die Stände aller Stellungen dieser Linien, auch wenn andere Repertoires sie enthalten; was andere Linien des Nutzers zu denselben Stellungen wissen, holt der nächste
   Lauf zurück. Pause bleibt allein bei der Linie.
+
+## Drei Schalter je Repertoire (Issue #1)
+
+Unabhängig voneinander, im Bearbeiten-Dialog unter „Verwenden für“, neu angelegt alle an:
+
+| Feld | Oberfläche | Wirkung |
+|---|---|---|
+| `useForReview` | Wiederholen | Die Übersicht zeigt die Zahl fälliger Linien. Aus = keine Zahl; Lernstand und Training bleiben. |
+| `useForExtension` | RepCheck | Abgleich in der Browser-Erweiterung und das Zeichen „in deinem Repertoire“ in der Partie-Analyse |
+| `useForPreparation` | Gegnervorbereitung | Trainingslinien und Abweichungen gegen einen Gegner (`TrainingLinesService`) |
+
+`POST /api/repertoires` ohne `useForPreparation` übernimmt `useForExtension`; `PUT` ohne ein Feld lässt es, wie es ist. Bestand: die Vorbereitung hat
+bei der Migration den Wert von `UseForExtension` bekommen, Wiederholen war überall an.
+
+`GET /api/repertoires` liefert dazu `dueCount` (`null` = Wiederholen aus) und `lineColor` (`w`/`b`/`both`/`null`, festgelegte Farbe vor den
+Kapitelfarben). `dueCount` zählt Linien im Pool, nicht pausiert, fällig, und nur, wenn es die Linie noch gibt: `RepertoireIndexLines.LineKey` ist der
+Schlüssel des Lernstands. Bestehende Indizes bekommen ihn mit der Fassung 2 der Zeichen im Hintergrund, bis dahin zählt jeder Stand. Eine
+Linie mit `ByPosition` ist fällig, sobald eine ihrer Stellungen es ist. Nicht berücksichtigt sind Linien, die eine Entscheidung zwischen mehreren
+eigenen Zügen ruhen lässt; der Trainer fragt dann weniger ab.
+
+Die Übersicht gliedert danach: „Wiederholen“, „Alternativen“ (nicht wiederholen, aber RepCheck oder Vorbereitung), „Mit mir geteilt“,
+„Ablage“ (alles aus, zugeklappt; Suche und Farbfilter klappen sie auf).
 
 ## Bereich „Letzte Woche" (0.888.0)
 
@@ -472,6 +509,38 @@ Knopfdruck. `RepertoireGameCheckController`, Dienst `RepertoireGameCheckService`
   Abweichungen, beide Farben, ohne Fortsetzung und ohne Lernstand. Das Ergebnis liegt nur im Speicher der App: nach dem Neuladen
   geht es zurück zur Prüfung.
 - Datum, Bedenkzeiten und den Schalter merkt sich die Anzeige je Nutzer (`repertoire.gameCheck`), beim ersten Mal 30 Tage zurück und alles außer Bullet.
+
+## Partien als Wiederholung (Issue #91)
+
+Seite `/repertoires/check/counted` (`game-check/counted-games.component.ts`), erreichbar aus „Partien prüfen“. Freiwillig, Vorgabe aus. Was in einer
+eigenen Partie gespielt wurde, ändert den Lernstand der Stellung (`RepertoirePositionStates`), als wäre sie zum Zeitpunkt der Partie abgefragt worden.
+`RepertoireCountedGamesController`, Dienst `RepertoireCountedGamesService`:
+
+| Methode | Route | Beschreibung |
+|---|---|---|
+| GET/PUT | `/api/repertoires/counted-games/settings` | `{ enabled, speeds, online, excluded }` → Einstellung samt `since` und wählbaren `repertoires` |
+| POST | `/api/repertoires/counted-games/run` | gleich werten → `{ games, pending, online[] }`; Policy `RepertoireScanPolicy` |
+| GET | `/api/repertoires/counted-games?skip=` | gewertete Partien, jüngste zuerst, je 20 → `{ total, games[] }` |
+| PUT | `/api/repertoires/counted-games/{id}` | `{ counted }`: „Nicht werten“ / „Doch werten“ → die Partie, `kept` = unverändert gebliebene Stellungen |
+
+| In der Partie | Wertung |
+|---|---|
+| gelernter Zug gespielt | richtig: fällig (zum Zeitpunkt der Partie) → eine Stufe vor, sonst unverändert |
+| anderer Zug | nur diese Stellung auf Stufe 1, auch wenn sie nicht fällig war |
+| Zug führt in eine Stellung aus einem eigenen oder trainierten Repertoire derselben Farbe, auch nur aus einer Variante | keine |
+| Abweichung ist unter „Partien prüfen“ ausgeblendet | keine |
+| Stellung nie gelernt, Linie pausiert, Repertoire abgewählt oder „Wiederholen“ aus | keine |
+| Stellung nach der Partie schon geübt | keine: der jüngere Stand gilt |
+
+- **Welche Partien**: eigene gespeicherte, auch Turnierpartien, ab dem Tag des Einschaltens (`Since`, UTC), höchstens 90 Tage zurück. Vorgabe ohne Bullet und ohne
+  Fernpartien. Mit `online` auch die von Lichess und chess.com, ohne sie zu speichern (`OnlineGameFetcher`). Aus- und wieder Einschalten setzt den Tag neu.
+- **Jede zählt einmal** (`RepertoireCountedGames`, `GameKey` = Quelle und fremde Kennung, sonst die der gespeicherten Partie), auch wenn man sie nach dem
+  Werten speichert.
+- **`RepertoireCountedGamesWorker`** alle 30 min, die Plattformen je Konto höchstens alle 3 h, je Lauf 100 Partien, die ältesten zuerst. Fehlt einem Repertoire der
+  Stellungsindex, wartet der ganze Lauf (`pending`): sonst sähe ein Zug daraus wie ein Fehler aus.
+- **Rücknahme** stellt Stufe, Fälligkeit und Zähler von davor her. Eine seither geübte Stellung bleibt, wie sie ist.
+- Gewertet wird die Stellung, nicht die Linie: Übersicht und Linienliste zeigen die Änderung bei Linien mit `ByPosition`, bei den übrigen, sobald der Trainer sie
+  das nächste Mal geladen hat.
 
 ## Stellungssuche: nur die Stellung zählt (1.050.0)
 

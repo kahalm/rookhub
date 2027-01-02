@@ -10,6 +10,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatDialogModule, MatDialog } from '@angular/material/dialog';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -19,17 +20,19 @@ import { LoadingSpinnerComponent } from '../../shared/loading-spinner/loading-sp
 import { CreateRepertoireDialogComponent } from './create-repertoire-dialog.component';
 import { ShareRepertoireDialogComponent, ShareRepertoireDialogData } from './share-repertoire-dialog.component';
 import { mergeChapterColorsFromServer, storeRepertoireColor } from '../../shared/repertoire/repertoire-color.util';
-import { EMPTY, Subscription, forkJoin, of, catchError, takeUntil } from 'rxjs';
+import { EMPTY, Subscription, forkJoin, of, catchError, map, takeUntil } from 'rxjs';
 import { Repertoire } from '../../core/models';
 import { RepertoireService } from '../../core/repertoire.service';
 import { RepertoireKind, REPERTOIRE_KIND_LABELS, toRepertoireKind } from '../../core/repertoire.types';
 import { ReprocessBannerComponent } from '../../shared/reprocess-banner/reprocess-banner.component';
 import { StaleBadgeComponent } from '../../shared/reprocess-banner/stale-badge.component';
+import { packPositions } from './repertoire-position-book';
 import { RepertoireTrainingService } from './repertoire-training.service';
 import { saveRepertoireOffline, hasRepertoireOffline, removeRepertoireOffline, cachedRepertoires, tidyRepertoireOffline } from './repertoire-offline.util';
 import { isOfflineMode, setOfflineMode } from '../../core/offline-mode';
 import { downloadBlob } from '../../shared/download.util';
 import { repertoireDownloadPgn } from '../../shared/pgn-export.util';
+import { CountPipe } from '../../shared/format/count';
 import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { openTrainOrderDialog } from './train-order-dialog.component';
@@ -57,18 +60,18 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-repertoire-list',
   standalone: true,
-  imports: [GoldIconComponent, IconLabelDirective, CommonModule, FormsModule, RouterModule, MatCardModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, MatDialogModule, MatMenuModule, MatTooltipModule, MatSlideToggleModule, TranslatePipe, LoadingSpinnerComponent, ReprocessBannerComponent, StaleBadgeComponent, HelpHintComponent],
+  imports: [GoldIconComponent, IconLabelDirective, CommonModule, FormsModule, RouterModule, MatCardModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, MatDialogModule, MatMenuModule, MatButtonToggleModule, MatTooltipModule, CountPipe, MatSlideToggleModule, TranslatePipe, LoadingSpinnerComponent, ReprocessBannerComponent, StaleBadgeComponent, HelpHintComponent],
   template: `
     <div class="repertoire-container">
-      <!-- UI-Sweep 2026-10-11 (d2-rk-rep-list-lead): RepCheck-Tipp und Abschnittserklärung liegen hinter EINEM ⓘ
-           (am Abschnitt „Für RepCheck und Vorbereitung", ohne diesen Abschnitt am Seitentitel) — über der Liste steht
+      <!-- UI-Sweep 2026-10-11 (d2-rk-rep-list-lead): der RepCheck-Tipp liegt hinter dem ⓘ
+           am Seitentitel — über der Liste steht
            höchstens das Aufbereitungs-Banner. Am Handy kurze Knopfbeschriftung, damit die Titelzeile hält. -->
       <!-- d12-rk-repertoires-kopf-suche-eigene-zeile (DESIGN 8.1): Kopf wie /courses — Titel ⓘ | Suche | Knopf, ab
            1 024 px in einer Zeile, darunter die Suche in voller Breite; danach Banner, dann Liste (src/_overview.scss). -->
       <div class="header overview-head">
         <div class="title-row">
           <h1 class="title-with-info">{{ 'repertoire.list.title' | translate }}
-            @if (!loading && extensionRepertoires.length === 0) { <ng-container [ngTemplateOutlet]="infoToggle" /> }
+            @if (!loading) { <ng-container [ngTemplateOutlet]="infoToggle" /> }
           </h1>
         </div>
         @if (!loading && repertoires.length > 0) {
@@ -106,7 +109,7 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
           }
         </div>
       </div>
-      @if (!loading && extensionRepertoires.length === 0 && infoOpen) { <ng-container [ngTemplateOutlet]="infoPanel" /> }
+      @if (!loading && infoOpen) { <ng-container [ngTemplateOutlet]="infoPanel" /> }
 
       <ng-template #infoToggle>
         <button type="button" class="info-toggle" (click)="infoOpen = !infoOpen" [attr.aria-expanded]="infoOpen"
@@ -116,7 +119,6 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
       </ng-template>
       <ng-template #infoPanel>
         <div class="info-panel">
-          @if (extensionRepertoires.length > 0) { <p>{{ 'repertoire.list.sectionExtensionHint' | translate }}</p> }
           <p>{{ 'repertoire.list.extHint' | translate }}
             <a routerLink="/help" fragment="extension">{{ 'repertoire.list.extHintLink' | translate }}</a></p>
         </div>
@@ -135,6 +137,15 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
           <mat-icon>cloud_off</mat-icon>
           <span>{{ (offlineMode ? 'repertoire.offline.listMode' : 'repertoire.offline.listFallback') | translate }}</span>
         </div>
+      }
+
+      @if (!loading && hasBothColors) {
+        <mat-button-toggle-group class="color-filter" hideSingleSelectionIndicator [value]="colorFilter" (change)="colorFilter = $event.value"
+                                 [attr.aria-label]="'repertoire.list.colorFilter' | translate">
+          <mat-button-toggle value="all">{{ 'repertoire.list.colorAll' | translate }}</mat-button-toggle>
+          <mat-button-toggle value="w">{{ 'repertoire.holes.white' | translate }}</mat-button-toggle>
+          <mat-button-toggle value="b">{{ 'repertoire.holes.black' | translate }}</mat-button-toggle>
+        </mat-button-toggle-group>
       }
 
       @if (loading) {
@@ -156,33 +167,30 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
             </div>
           </section>
         }
-        @if (extensionRepertoires.length > 0) {
-          <section class="repertoire-section">
-            <!-- Dieses ⓘ klappt auf statt nur zu erklären: im Kasten steht ein Link zur Hilfe. -->
+        @if (reviewRepertoires.length > 0) {
+          <section class="repertoire-section review-section">
             <div class="overview-section-head">
-              <mat-icon class="section-icon">extension</mat-icon>
-              <h2>{{ 'repertoire.list.sectionExtension' | translate }}</h2>
-              <ng-container [ngTemplateOutlet]="infoToggle" />
+              <mat-icon class="section-icon">fitness_center</mat-icon>
+              <h2>{{ 'repertoire.list.sectionReview' | translate }}</h2>
+              <app-help-hint icon="info_outline" [text]="'repertoire.list.sectionReviewHint' | translate" />
             </div>
-            @if (infoOpen) { <ng-container [ngTemplateOutlet]="infoPanel" /> }
             <div class="repertoire-grid overview-grid">
-              @for (rep of extensionRepertoires; track rep.id) {
+              @for (rep of reviewRepertoires; track rep.id) {
                 <ng-container *ngTemplateOutlet="repCard; context: { $implicit: rep }"></ng-container>
               }
             </div>
           </section>
         }
 
-        @if (otherRepertoires.length > 0) {
-          <section class="repertoire-section">
-            @if (extensionRepertoires.length > 0) {
-              <div class="overview-section-head">
-                <h2>{{ 'repertoire.list.sectionOther' | translate }}</h2>
-                <app-help-hint icon="info_outline" [text]="'repertoire.list.sectionOtherHint' | translate" />
-              </div>
-            }
+        @if (alternativeRepertoires.length > 0) {
+          <section class="repertoire-section alternatives-section">
+            <div class="overview-section-head">
+              <mat-icon class="section-icon">alt_route</mat-icon>
+              <h2>{{ 'repertoire.list.sectionAlternatives' | translate }}</h2>
+              <app-help-hint icon="info_outline" [text]="'repertoire.list.sectionAlternativesHint' | translate" />
+            </div>
             <div class="repertoire-grid overview-grid">
-              @for (rep of otherRepertoires; track rep.id) {
+              @for (rep of alternativeRepertoires; track rep.id) {
                 <ng-container *ngTemplateOutlet="repCard; context: { $implicit: rep }"></ng-container>
               }
             </div>
@@ -204,10 +212,29 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
           </section>
         }
 
+        <!-- Ganz unten und zu: hier liegt, was gerade zu nichts dient. Suche und Farbfilter klappen auf, sonst bliebe ein Treffer unsichtbar. -->
+        @if (archivedRepertoires.length > 0) {
+          <section class="repertoire-section archive-section">
+            <div class="overview-section-head">
+              <h2><button type="button" class="archive-toggle" [attr.aria-expanded]="archiveShown" [disabled]="filtering" (click)="archiveOpen = !archiveOpen">
+                <mat-icon>{{ archiveShown ? 'expand_more' : 'chevron_right' }}</mat-icon>{{ 'repertoire.list.sectionArchive' | translate }} ({{ archivedRepertoires.length }})
+              </button></h2>
+              <app-help-hint icon="info_outline" [text]="'repertoire.list.sectionArchiveHint' | translate" />
+            </div>
+            @if (archiveShown) {
+              <div class="repertoire-grid overview-grid">
+                @for (rep of archivedRepertoires; track rep.id) {
+                  <ng-container *ngTemplateOutlet="repCard; context: { $implicit: rep }"></ng-container>
+                }
+              </div>
+            }
+          </section>
+        }
+
         @if (filteredRepertoires.length === 0) {
           <div class="empty-state">
-            <app-gold-icon [name]="search ? 'search-empty' : 'repertoire'" />
-            <p>{{ (search ? 'repertoire.list.noMatch' : 'repertoire.list.empty') | translate:{ query: search } }}</p>
+            <app-gold-icon [name]="search || repertoires.length ? 'search-empty' : 'repertoire'" />
+            <p>{{ (search ? 'repertoire.list.noMatch' : repertoires.length ? 'repertoire.list.noColor' : 'repertoire.list.empty') | translate:{ query: search } }}</p>
           </div>
         }
       }
@@ -223,8 +250,12 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
           <mat-card-title class="rep-title overview-card-title">
             <span class="rep-name" [title]="rep.name">{{ rep.name }}</span>
             @if (rep.useForExtension && !rep.isShared) {
-              <mat-icon class="ext-badge"
-                        [matTooltip]="'repertoire.list.extensionBadge' | translate">extension</mat-icon>
+              <mat-icon class="ext-badge" aria-hidden="false" [attr.aria-label]="'repertoire.list.repCheckBadge' | translate"
+                        [matTooltip]="'repertoire.list.repCheckBadge' | translate">extension</mat-icon>
+            }
+            @if (rep.useForPreparation && !rep.isShared) {
+              <mat-icon class="ext-badge prep-badge" aria-hidden="false" [attr.aria-label]="'repertoire.list.preparationBadge' | translate"
+                        [matTooltip]="'repertoire.list.preparationBadge' | translate">person_search</mat-icon>
             }
             @if (rep.needsReimport) {
               <!-- Showstopper am REPERTOIRE statt als anonyme Zahl im Banner — derselbe Baustein wie an der Kurs-Karte
@@ -240,6 +271,9 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
             @let kind = kindOf(rep);
             @if (kind !== Kind.None) {
               <span class="kind-chip overview-card-chip">{{ kindLabel(kind) | translate }}</span>
+            }
+            @if (rep.lineColor === 'w' || rep.lineColor === 'b') {
+              {{ (rep.lineColor === 'w' ? 'repertoire.holes.white' : 'repertoire.holes.black') | translate }} ·
             }
             {{ (rep.fileCount === 1 ? 'repertoire.list.fileCountOne' : 'repertoire.list.fileCount') | translate: { count: rep.fileCount } }} · {{ (rep.isPublic ? 'repertoire.list.public' : 'repertoire.list.private') | translate }}
             @if (rep.isShared && rep.sharedByUsername) {
@@ -262,6 +296,9 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
             </a>
           } @else {
             <a mat-flat-button color="primary" class="rep-open overview-card-primary rh-tile-target" [routerLink]="['/repertoires', rep.id]">{{ 'repertoire.list.open' | translate }}</a>
+            <a mat-stroked-button class="rep-due" [routerLink]="['/repertoires', rep.id, 'train']" [attr.title]="'repertoireTrainer.train' | translate">
+              <mat-icon>fitness_center</mat-icon>{{ rep.dueCount ? ('repertoire.list.due' | translate: { count: rep.dueCount | count }) : ('repertoireTrainer.train' | translate) }}
+            </a>
             <button mat-icon-button class="offline-toggle" [disabled]="savingOffline === rep.id"
                     (click)="toggleOffline(rep)"
                     [appIconLabel]="(isOffline(rep) ? 'repertoire.list.offlineRemoveTooltip' : 'repertoire.list.offlineSaveTooltip') | translate">
@@ -356,6 +393,12 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
                       color: color-mix(in srgb, var(--rh-ink) 80%, transparent); }
     .offline-banner mat-icon { flex: 0 0 auto; opacity: 0.7; }
     .offline-toggle { margin-left: auto; }
+    .rep-due { margin-left: 8px; white-space: nowrap; }
+    @media (max-width: 359.98px) { .rep-due mat-icon { display: none; } }   /* sonst klebt das Symbol am Rand */
+    .color-filter { margin: 0 0 16px; }
+    .archive-toggle { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 8px 0 0; border: 0; background: none;
+      color: inherit; font: inherit; cursor: pointer; }
+    .archive-toggle:disabled { cursor: default; }
     /* Rotes Icon fuer den Loeschen-Eintrag im Aktionen-Menue (wie course-card). */
     .delete-item mat-icon { color: var(--rh-error); }
     .repertoire-section { margin-bottom: 1.75rem; }
@@ -392,13 +435,23 @@ export class RepertoireListComponent implements OnInit {
   search = '';
   loading = true;
 
-  /** Repertoires nach Suchtext gefiltert (Name + Beschreibung, case-insensitive). */
+  colorFilter: 'all' | 'w' | 'b' = 'all';
+  /** Ablage aufgeklappt (nur für diesen Besuch). */
+  archiveOpen = false;
+
+  /** Nach Farbe und Suchtext gefiltert (Name + Beschreibung, case-insensitive). „beide“ gehört zu jeder Farbe, unbekannt zu keiner. */
   get filteredRepertoires(): Repertoire[] {
-    const q = this.search.trim().toLowerCase();
-    if (!q) return this.repertoires;
-    return this.repertoires.filter(r =>
-      (r.name || '').toLowerCase().includes(q) || (r.description || '').toLowerCase().includes(q));
+    const q = this.search.trim().toLowerCase(), color = this.hasBothColors ? this.colorFilter : 'all';
+    return this.repertoires.filter(r => (color === 'all' || r.lineColor === color || r.lineColor === 'both')
+      && (!q || (r.name || '').toLowerCase().includes(q) || (r.description || '').toLowerCase().includes(q)));
   }
+
+  /** Nur dann trennt der Farbfilter etwas. */
+  get hasBothColors(): boolean {
+    return new Set(this.repertoires.map(r => r.lineColor).filter(Boolean)).size > 1;
+  }
+
+  get filtering(): boolean { return !!this.search.trim() || this.hasBothColors && this.colorFilter !== 'all'; }
 
   /** Zuletzt benutzt: in den letzten {@link RECENT_DAYS} Tagen trainiert oder angelegt (auch geteilte), jüngste
    *  Aktivität zuerst, höchstens {@link RECENT_MAX}. */
@@ -406,15 +459,22 @@ export class RepertoireListComponent implements OnInit {
     return recentRepertoires(this.filteredRepertoires, Date.now());
   }
 
-  /** Für die RepCheck-Extension aktive Repertoires — als eigener Block oben (nur eigene). */
-  get extensionRepertoires(): Repertoire[] {
-    return this.filteredRepertoires.filter(r => r.useForExtension && !r.isShared);
+  /** Zum Wiederholen vorgemerkte eigene Repertoires. */
+  get reviewRepertoires(): Repertoire[] {
+    return this.filteredRepertoires.filter(r => !r.isShared && r.useForReview !== false);
   }
 
-  /** Alle übrigen eigenen Repertoires (Archiv / nicht für die Extension aktiv). */
-  get otherRepertoires(): Repertoire[] {
-    return this.filteredRepertoires.filter(r => !r.useForExtension && !r.isShared);
+  /** Nicht zum Wiederholen, aber von RepCheck oder der Vorbereitung genutzt. */
+  get alternativeRepertoires(): Repertoire[] {
+    return this.filteredRepertoires.filter(r => !r.isShared && r.useForReview === false && (r.useForExtension || r.useForPreparation));
   }
+
+  /** Alle drei Schalter aus. */
+  get archivedRepertoires(): Repertoire[] {
+    return this.filteredRepertoires.filter(r => !r.isShared && r.useForReview === false && !r.useForExtension && !r.useForPreparation);
+  }
+
+  get archiveShown(): boolean { return this.archiveOpen || this.filtering; }
 
   /** Von anderen Nutzern mit mir geteilte Repertoires (eigene Sektion „Mit mir geteilt"). */
   get sharedRepertoires(): Repertoire[] {
@@ -433,7 +493,7 @@ export class RepertoireListComponent implements OnInit {
   /** Liegt mindestens eine Kopie auf dem Gerät? Einmal gelesen, nicht je Prüflauf. */
   hasCopies = false;
   private listSub?: Subscription;
-  /** RepCheck-Tipp + Abschnittserklärung aufgeklappt (ⓘ)? */
+  /** RepCheck-Tipp aufgeklappt (ⓘ)? */
   infoOpen = false;
 
   constructor(private repertoireService: RepertoireService, private training: RepertoireTrainingService, private dialog: MatDialog, private snackbar: SnackbarService, private translate: TranslateService, private confirm: ConfirmService) {}
@@ -512,12 +572,13 @@ export class RepertoireListComponent implements OnInit {
     forkJoin({
       pgn: this.repertoireService.getPgnText(rep.id),
       states: this.training.getLineStates(rep.id),
+      positions: (this.training.getPositionStates?.(rep.id) ?? of(null)).pipe(map(p => p && packPositions(p)), catchError(() => of(null))),
       // Config ist fürs Offline-Fälligkeits-Rechnen nice-to-have — ohne sie greifen die Defaults.
       config: this.training.getConfig(rep.id).pipe(catchError(() => of(null))),
     }).subscribe({
-      next: async ({ pgn, states, config }) => {
+      next: async ({ pgn, states, positions, config }) => {
         if (config) { storeRepertoireColor(rep.id, config.repertoireColor); mergeChapterColorsFromServer(rep.id, config.chapterColors); }
-        const ok = await saveRepertoireOffline({ meta: rep, pgn, states, config: config?.effective ?? null, lineOrder: config?.lineOrder ?? null, savedAt: new Date().toISOString() });
+        const ok = await saveRepertoireOffline({ meta: rep, pgn, states, positions, config: config?.effective ?? null, lineOrder: config?.lineOrder ?? null, savedAt: new Date().toISOString() });
         this.savingOffline = null;
         if (ok) this.hasCopies = true;
         const key = ok ? 'repertoire.list.offlineSaved' : 'repertoire.list.offlineFailed';

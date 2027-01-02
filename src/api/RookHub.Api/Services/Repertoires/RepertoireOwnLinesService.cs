@@ -297,6 +297,7 @@ public class RepertoireOwnLinesService(AppDbContext db, RepertoireService repert
                 if (present != null) db.RepertoireCardStates.Remove(present);
                 old[0].CardKey = newKey;
                 old[0].DueAt = now;
+                old[0].ByPosition = false;   // die neuen Züge haben noch keinen Stand
                 old.RemoveAt(0);
             }
             db.RepertoireCardStates.RemoveRange(old);
@@ -332,7 +333,7 @@ public class RepertoireOwnLinesService(AppDbContext db, RepertoireService repert
             var rest = user.SingleOrDefault(c => c.CardKey == restKey);
             if (rest == null)
                 db.RepertoireCardStates.Add(rest = new RepertoireCardState { UserId = user.Key, RepertoireId = repertoireId, CardKey = restKey });
-            (rest.ExpectedMove, rest.Level, rest.InPool, rest.Paused) = (best.ExpectedMove, best.Level, best.InPool, best.Paused);
+            (rest.ExpectedMove, rest.Level, rest.InPool, rest.Paused, rest.ByPosition) = (best.ExpectedMove, best.Level, best.InPool, best.Paused, best.ByPosition);
             (rest.Reps, rest.Lapses, rest.IntervalDays, rest.Ease) = (best.Reps, best.Lapses, best.IntervalDays, best.Ease);
             var due = RepertoireTrainingService.DueFromLastReview(best,
                 RepertoireTrainingService.EffectiveHours(rep.SrIntervalsJson, intervals.GetValueOrDefault(user.Key)));

@@ -4,7 +4,7 @@ import { Observable, tap } from 'rxjs';
 import { AuthService } from '../../../core/auth.service';
 import { parseYmd } from '../../../shared/date-field/locale-date-adapter';
 
-/** Spiegel von `RepertoireGameCheckService.Speeds` (C#). */
+/** Spiegel von `RepertoireOwnGames.Speeds` (C#). */
 export const CHECK_SPEEDS = ['bullet', 'blitz', 'rapid', 'classical', 'daily', 'unknown'] as const;
 export type CheckSpeed = (typeof CHECK_SPEEDS)[number];
 

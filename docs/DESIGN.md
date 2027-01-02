@@ -2400,6 +2400,8 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   GELTENDE Reihenfolge als Text, `aria-label` „Reihenfolge im Training: <Wert>“, Tooltip sagt, was der Knopf tut) — er
   öffnet den Einstellungs-Dialog (5.6); derselbe Dialog steht als „Reihenfolge im Training“ (`sort`) im ⋮ der
   Linienleiste der Detailseite und als erster Eintrag im ⋮ der Repertoire-Karte (auch bei geteilten Repertoires).
+  Darin auch „Abgefragt wird: Ganze Linie / Nur die Stellung“ (Issue #7). Ein Zug aus einem anderen eigenen Repertoire ist kein Fehler: Kasten wie
+  beim geduldeten Zug, mit dem Namen des Repertoires, danach wird weiter gefragt.
   Übungszyklen und „Fortschritt zurücksetzen“ (zuletzt, rot) im ⋮; Leerzustand mit genau einer Aktion — dort weder der
   Reihenfolge-Knopf noch „Fortschritt zurücksetzen“ (nur Übungszyklen im ⋮, d4); offline und in der Gegner-Sitzung
   (dort bestimmt der Gegner die Reihenfolge) ebenfalls kein Reihenfolge-Knopf — in der Gegner-Sitzung rückt das ⋮ am
@@ -2772,6 +2774,18 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   Leiste unten (≥ 44 px, nur Text) auf drei festen Plätzen, ein fehlender bleibt leer; die Zusammenfassung scrollt im Inhaltsbereich.
   Auf beiden Seiten stehen Meldungen (5.7) über der Leiste; ihre Höhe wird gemessen, und die Leiste bleibt antippbar. Kopf und Entwurfsleiste brechen bei großer Schrift
   oder 320 px um. Ab 600 px gilt die breite Ansicht.
+- **Repertoire-Übersicht**: Abschnitte nach Zweck in fester Reihenfolge: Letzte Woche, Wiederholen, Alternativen, Mit mir geteilt, Ablage. Die Ablage steht unten
+  und ist zu; ihr Kopf ist der Knopf (44 px, Zahl dahinter), beim Suchen und Filtern ist sie offen. Neben „Öffnen“ führt ein Rahmenknopf
+  direkt ins Training: „14 fällig“, ohne fällige Linien „Trainieren“. Farbfilter Alle | Weiß | Schwarz über den Abschnitten, nur wenn es verschiedene
+  Farben gibt. Wofür ein Repertoire dient, steht als Symbol am Titel (`extension` RepCheck, `person_search` Gegnervorbereitung).
+- **Partien als Wiederholung** (`/repertoires/check/counted`): oben der Schalter, darunter ein Satz, ab wann gezählt wird; Bedenkzeiten, Plattformen und Repertoires erst,
+  wenn er an ist. Jede Änderung gilt sofort, ohne „Speichern“. Je Partie eine Zeile „n richtig“ (`check`, `--rh-success`) und „n falsch“ (`close`, `--rh-error`), darunter
+  jeder Fehler mit gespieltem und gelerntem Zug und „Stufe 6 → 1“; Vorgerücktes nur als Zahl. „Nicht werten“ dämpft die Zeile, der Knopf heißt dann „Doch werten“ und
+  bleibt ungedämpft (5.4). Einstieg als Link unter den Einstellungen von „Partien prüfen“.
+- **Lochfinder über mehrere Repertoires** (`/repertoires/holes`): links Brett, rechts dasselbe Werkzeug wie im einzelnen Repertoire; darüber eine graue Zeile,
+  dass die Auswahl des Gesamtbaums gilt, mit Link „Auswahl ändern“. „Im Gesamtbaum“ steht als Rahmenknopf unter dem Brett, erst mit gewähltem Loch.
+  Unter 900 px untereinander, das Brett bis zum ersten gewählten Loch unten. Einstieg: ☰, Symbol `travel_explore` im Gesamtbaum (am Handy im Reiter „Optionen“)
+  und ein Link vor der Suche im einzelnen Repertoire.
   Solange kein Zug da ist (keine Linien, nichts gewählt, keine Repertoires), entfallen Statistikzeile und Zahnrad, damit Satz und Knopf über den
   Reitern sichtbar sind. (d16)
 - **Partien prüfen** (`/repertoires/check`): Kopf mit Zurück-Pfeil, darunter Datum, Bedenkzeiten als Chips (Mehrfachauswahl) und der
@@ -3469,6 +3483,10 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2027-01-01 | offen | RookHub, Seite „Partien als Wiederholung“ mit Schalter, gewerteten Partien und Rücknahme (8.1) | Wer etwas automatisch ändert, muss zeigen, was, und es zurücknehmen lassen | Issue #91 |
+| 2026-12-31 | offen | RookHub, Repertoire-Trainer: „Abgefragt wird: Ganze Linie / Nur die Stellung“ im Dialog „Reihenfolge im Training“; Zug aus einem anderen eigenen Repertoire ist kein Fehler (8.1) | Der Lernstand hängt an der Stellung, nicht mehr an der Linie | Issue #7 |
+| 2026-12-31 | offen | RookHub, Repertoire-Übersicht nach Zweck gegliedert, Farbfilter, Zahl fälliger Linien; Bearbeiten-Dialog mit drei Schaltern „Verwenden für“ (8.1) | RepCheck und Vorbereitung hingen an einem Schalter, Fälliges war nicht zu sehen | Issue #1 |
+| 2026-12-31 | offen | RookHub, neue Seite „Lochfinder“ über mehrere Repertoires `/repertoires/holes` (8.1) | Das einzelne Repertoire meldete Löcher, die ein anderes beantwortet | Issue #6 |
 | 2027-01-01 | 1.250.0 · KidHub | Vor der Übernahme in ein Konto fragt die Karte nach dem Namen, Ja und Nein gleich groß (5.11) | Auf geteilten Tablets landeten die Sterne sonst im Konto des falschen Kindes, und trennen lässt es sich nicht mehr | Code-Review 01.01. |
 | 2027-01-01 | 1.250.0 · KidHub | Meldung nach dem Umzug, ob der Spielstand ohne Konto mitgekommen ist (`kid-move-notice`, 5.11) | Ein Kind soll nicht raten, wo seine Sterne sind | Nutzerwunsch 01.01. |
 | 2027-01-01 | 1.250.0 · Schwesterseiten | Umzugshinweis auch auf Turnierseite, LeagueHub, KidHub und ClubHub, ohne Material in den Farben der Oberfläche; nicht auf geteilten Seiten, Live-Brettern und im KidHub-Spiel (5.11) | Neue Hauptadressen unter rookhub.org, die alten laufen ohne Weiterleitung weiter | Nutzerwunsch 01.01. |

@@ -72,6 +72,83 @@ public class RepertoireExplorerServiceTests : IDisposable
         };
     }
 
+    private async Task<int> AddAsync(int userId, string name, string pgn, string? color = null)
+    {
+        var service = TestServices.Repertoire(_db);
+        var rep = await service.CreateAsync(userId, new CreateRepertoireDto { Name = name, Kind = RepertoireKind.Opening });
+        using var stream = new MemoryStream(Encoding.UTF8.GetBytes(pgn));
+        await service.UploadFileAsync(rep.Id, userId, "rep.pgn", stream);
+        (await _db.Repertoires.SingleAsync(r => r.Id == rep.Id)).Color = color;
+        await _db.SaveChangesAsync();
+        return rep.Id;
+    }
+
+    private static SelectionAnalysisRequestDto Selection(string? color = "b") => new() { Color = color, Source = "local", Database = "masters", ThresholdPercent = 5 };
+
+    private async Task<string> HolesAsync(int userId, SelectionAnalysisRequestDto req)
+    {
+        var result = await Service().AnalyzeSelectionAsync(userId, req, default);
+        Assert.True(result.Complete);
+        return $"{result.Repertoires}: {string.Join(" ", result.Holes.Select(h => h.San))}";
+    }
+
+    [Fact]
+    public async Task Selection_HoleIsOnlyWhatNoChosenRepertoireAnswers()
+    {
+        var (user, first) = await SeedAsync("[Event \"a\"]\n[Black \"gegen e4\"]\n\n1. e4 c5 *");
+        var second = await AddAsync(user, "Zweites", "[Event \"b\"]\n[Black \"gegen d4\"]\n\n1. d4 d5 *");
+        await AddAsync(user, "Prep: Muster", "[Event \"c\"]\n[Black \"gegen c4\"]\n\n1. c4 e5 *");
+        await AddAsync(user, "Weiß", "[Event \"d\"]\n[Black \"Englisch\"]\n\n1. c4 e5 2. Nc3 *");
+        _localHandler.Respond(StartKey, StartJson);
+
+        Assert.Equal("2: c4", await HolesAsync(user, Selection()));
+        var req = Selection();
+        req.Exclude = [second];
+        Assert.Equal("1: d4 c4", await HolesAsync(user, req));
+        req = Selection();
+        req.Only = [first];
+        Assert.Equal("1: d4 c4", await HolesAsync(user, req));
+    }
+
+    [Fact]
+    public async Task Selection_AnswerThroughAnotherMoveOrder_InAnotherRepertoire_IsNoHole()
+    {
+        // Weiß: 1.d4 d5 2.c4 e6 3.Sf3 endet hier, 3…Sf6 steht nur im anderen Repertoire über 1…Sf6.
+        var (user, first) = await SeedAsync("[Event \"a\"]\n[Black \"d5\"]\n\n1. d4 d5 2. c4 e6 3. Nf3 Be7 4. Nc3 *");
+        await AddAsync(user, "Zweites", "[Event \"b\"]\n[Black \"Nf6\"]\n\n1. d4 Nf6 2. c4 e6 3. Nf3 d5 4. Nc3 *");
+        const string afterNf3 = "rnbqkbnr/ppp2ppp/4p3/3p4/2PP4/5N2/PP2PPPP/RNBQKB1R b KQkq";
+        _localHandler.Respond("rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq", Moves(("g8f6", "Nf6", 50), ("d7d5", "d5", 50)));
+        _localHandler.Respond("rnbqkbnr/ppp1pppp/8/3p4/2PP4/8/PP2PPPP/RNBQKBNR b KQkq", Moves(("e7e6", "e6", 100)));
+        _localHandler.Respond(afterNf3, Moves(("g8f6", "Nf6", 60), ("f8e7", "Be7", 40)));
+
+        Assert.Equal("2: ", await HolesAsync(user, Selection("w")));
+        var req = Selection("w");
+        req.Only = [first];
+        Assert.Equal("1: Nf6 Nf6", await HolesAsync(user, req));
+    }
+
+    private static string Moves(params (string Uci, string San, int Games)[] moves) =>
+        $$"""{"white":{{moves.Sum(m => m.Games)}},"draws":0,"black":0,"moves":[{{string.Join(",", moves.Select(m =>
+            $$$"""{"uci":"{{{m.Uci}}}","san":"{{{m.San}}}","averageRating":2400,"white":{{{m.Games}}},"draws":0,"black":0}"""))}}]}""";
+
+    [Fact]
+    public async Task Selection_ColourOfTheRepertoireWins_AndForeignOnesNeverCount()
+    {
+        var (user, _) = await SeedAsync("[Event \"a\"]\n\n1. e4 e5 2. Nf3 *");
+        await AddAsync(user, "Festgelegt", "[Event \"b\"]\n[Black \"x\"]\n\n1. e4 c5 2. Nf3 *", color: "b");
+        var stranger = new AppUser { Username = "s", Email = "s@x.y", PasswordHash = "h" };
+        _db.AppUsers.Add(stranger);
+        await _db.SaveChangesAsync();
+        var foreign = await AddAsync(stranger.Id, "Fremd", "[Event \"c\"]\n\n1. d4 d5 *", color: "b");
+        _localHandler.Respond(StartKey, StartJson);
+
+        var req = Selection();
+        req.Include = [foreign];
+        Assert.Equal("1: d4 c4", await HolesAsync(user, req));
+        Assert.Equal("0: ", await HolesAsync(stranger.Id, Selection("w")));
+        await Assert.ThrowsAsync<DomainValidationException>(() => HolesAsync(user, Selection(null)));
+    }
+
     /// <summary>Alle Plätze des Kontos belegt: die Anfrage wartet, statt nebenher noch einen Graphen zu bauen; danach kommt sie dran.</summary>
     [Fact]
     public async Task Analyze_WaitsForAGraphSlotOfTheAccount()

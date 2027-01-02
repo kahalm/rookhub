@@ -8,8 +8,11 @@ import { normSan } from './repertoire-tree.util';
  */
 export function lineKeyFromSans(sans: string[]): string {
   const norm = sans.map(normSan).join(' ');
-  return 'l' + cyrb53(norm).toString(36);
+  return 'l' + compactHash(norm);
 }
+
+/** Kurzer Schlüssel für einen Text (53 Bit). */
+export function compactHash(text: string): string { return cyrb53(text).toString(36); }
 
 /** Kompakter, kollisionsarmer 53-bit-String-Hash (deterministisch, kein Krypto-Anspruch). */
 function cyrb53(str: string, seed = 0): number {

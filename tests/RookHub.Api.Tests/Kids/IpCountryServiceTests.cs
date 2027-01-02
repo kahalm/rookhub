@@ -255,13 +255,16 @@ public class IpCountryServiceTests : IDisposable
     public async Task AbbruchDesAufrufers_BrichtDenDownloadNichtAb()
     {
         // KidHub bricht nach 4 s ab — der Download lief mit diesem Token und fing jedes Mal von vorn an.
-        var handler = new AsyncHandler(async (_, ct) => { await Task.Delay(300, ct); return Ok(); });
+        // Der Download steht, bis der Aufrufer weg ist: mit fester Dauer war er auf einer ausgelasteten Maschine
+        // mitunter fertig, bevor der Abbruch des Aufrufers ankam.
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var handler = new AsyncHandler(async (_, ct) => { await release.Task.WaitAsync(ct); return Ok(); });
         var now = new DateTime(2026, 9, 27, 12, 0, 0, DateTimeKind.Utc);
-        var service = CreateWith(handler, () => now);
+        var service = CreateWith(handler, () => now, new() { ["IpCountry:CallerWaitSeconds"] = "30" });
         using var caller = new CancellationTokenSource(50);
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => service.CountryOfAsync(IPAddress.Parse("2.16.16.9"), caller.Token));
-        await Task.Delay(800);
+        release.SetResult();
 
         Assert.Equal("AT", await service.CountryOfAsync(IPAddress.Parse("2.16.16.9")));
         Assert.Equal(1, handler.Requests);

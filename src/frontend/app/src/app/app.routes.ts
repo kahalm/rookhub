@@ -47,8 +47,11 @@ export const routes: Routes = [
   { path: 'repertoires/tree', loadComponent: () => import('./features/repertoire/merged-tree/merged-tree.component').then(m => m.MergedTreeComponent), canActivate: [authGuard, menuGuard('repertoires')], canDeactivate: [unsavedChangesGuard] },
   // „Stellungen üben“ im Gesamtbaum: VOR 'repertoires/:id/train', sonst wäre „tree“ eine Id.
   { path: 'repertoires/tree/train', loadComponent: () => import('./features/repertoire/merged-tree/merged-train.component').then(m => m.MergedTrainComponent), canActivate: [authGuard, menuGuard('repertoires')] },
+  // Lochfinder über die Auswahl des Gesamtbaums: VOR 'repertoires/:id'.
+  { path: 'repertoires/holes', loadComponent: () => import('./features/repertoire/merged-holes/merged-holes.component').then(m => m.MergedHolesComponent), canActivate: [authGuard, menuGuard('repertoires')] },
   // „Partien prüfen“ und „Diese Stellen wiederholen“: ebenfalls VOR 'repertoires/:id' und 'repertoires/:id/train'.
   { path: 'repertoires/check', loadComponent: () => import('./features/repertoire/game-check/game-check.component').then(m => m.GameCheckComponent), canActivate: [authGuard, menuGuard('repertoires')] },
+  { path: 'repertoires/check/counted', loadComponent: () => import('./features/repertoire/game-check/counted-games.component').then(m => m.CountedGamesComponent), canActivate: [authGuard, menuGuard('repertoires')] },
   { path: 'repertoires/check/train', data: { positions: 'gameCheck' }, loadComponent: () => import('./features/repertoire/merged-tree/merged-train.component').then(m => m.MergedTrainComponent), canActivate: [authGuard, menuGuard('repertoires')] },
   { path: 'repertoires/:id/train', loadComponent: () => import('./features/repertoire/repertoire-trainer.component').then(m => m.RepertoireTrainerComponent), canActivate: [authGuard, menuGuard('repertoires')] },
   { path: 'repertoires/:id/decisions', loadComponent: () => import('./features/repertoire/decisions/repertoire-decisions.component').then(m => m.RepertoireDecisionsComponent), canActivate: [authGuard, menuGuard('repertoires')] },

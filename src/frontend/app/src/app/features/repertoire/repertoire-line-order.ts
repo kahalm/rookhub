@@ -70,6 +70,14 @@ export const LEARN_ORDER_KEY = 'rookhub_rep_train_learn_order';
 export function readLearnOrder(): LearnOrder { return readRaw(localStore(), LEARN_ORDER_KEY) === 'repertoire' ? 'repertoire' : 'same'; }
 export function saveLearnOrder(order: LearnOrder): void { writeRaw(localStore(), LEARN_ORDER_KEY, order); }
 
+/** Was eine fällige Linie abfragt: alle ihre Züge (Vorgabe) oder nur die fälligen Stellungen, der Weg dorthin wird vorgespielt. Gilt wie
+ *  {@link LineTies}. */
+export type AskScope = 'line' | 'position';
+export const ASK_SCOPE_KEY = 'rookhub_rep_train_ask';
+
+export function readAskScope(): AskScope { return readRaw(localStore(), ASK_SCOPE_KEY) === 'position' ? 'position' : 'line'; }
+export function saveAskScope(scope: AskScope): void { writeRaw(localStore(), ASK_SCOPE_KEY, scope); }
+
 /** Kann bei dieser Reihenfolge ein Gleichstand offen bleiben? Gegen den gespeicherten Gegner entscheidet meist seine Reihenfolge. */
 export function hasOpenTies(order: LineOrder, hasOpponent: boolean): boolean {
   return order === 'frequency' || ((order === 'leastTrained' || order === 'mostTrained') && !hasOpponent);
