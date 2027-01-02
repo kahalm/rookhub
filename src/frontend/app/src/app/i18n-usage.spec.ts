@@ -70,6 +70,13 @@ async function fetchText(url: string): Promise<string> {
   return res.text();
 }
 
+/** In Paketen: hunderte Anfragen auf einmal bricht Chrome auf einer ausgelasteten Maschine mit „Failed to fetch“ ab. */
+async function fetchAll(urls: readonly string[]): Promise<string[]> {
+  const texts: string[] = [];
+  for (let i = 0; i < urls.length; i += 50) texts.push(...await Promise.all(urls.slice(i, i + 50).map(fetchText)));
+  return texts;
+}
+
 describe('i18n: jeder Schlüssel wird benutzt (F8-011)', () => {
   it('erkennt Literal, Präfix, Namensraum-Literal und Suffix — und meldet den Rest', () => {
     const keys = ['a.lit', 'b.plus.x', 'c.tpl.x', 'd.ns.x', 'e.x.suffix', 'f.x.tplSuffix', 'g.dead', 'h.only'];
@@ -86,14 +93,12 @@ describe('i18n: jeder Schlüssel wird benutzt (F8-011)', () => {
     const urls = sourceUrls();
     expect(urls.length).withContext('Quelltexte nicht ausgeliefert — files in karma.conf.js?').toBeGreaterThan(300);
     expect(urls.some(u => u.startsWith('/base/src-turnier/'))).withContext('src-turnier fehlt').toBeTrue();
-    const [en, ...sources] = await Promise.all([
-      fetchText('/i18n/en.json').catch(() => fetchText('/base/i18n/en.json')),
-      ...urls.map(fetchText),
-    ]);
+    const en = await fetchText('/i18n/en.json').catch(() => fetchText('/base/i18n/en.json'));
+    const sources = await fetchAll(urls);
     const keys = flatKeys(JSON.parse(en));
     expect(keys.length).toBeGreaterThan(1000);
     expect(unusedKeys(keys, sources))
       .withContext('Sprachschlüssel ohne Verwendung — aus allen Sprachdateien löschen (oder wieder benutzen)')
       .toEqual([]);
-  });
+  }, 60_000);
 });

@@ -9,11 +9,15 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../core/auth.service';
 import { SharedGameComponent } from './shared-game.component';
+import { GAMES_LIST_VIEW_KEY } from './games-list-view';
 
 /**
  * Design-Runde d3 (Partien) auf der Partieseite — eigene Datei, weil shared-game.component.spec.ts über 1 000 Zeilen hat.
  */
 describe('SharedGameComponent (Design-Runde d3)', () => {
+  // Ein von einem anderen Spec gemerkter Listenfilter änderte sonst die Rücksprung-Adresse (Reihenfolge der Specs).
+  beforeEach(() => sessionStorage.removeItem(GAMES_LIST_VIEW_KEY));
+
   async function setup(own = false) {
     const snapshot = own
       ? { paramMap: convertToParamMap({ id: '4' }), data: { mode: 'own' } }
