@@ -100,7 +100,9 @@ describe('Lernplan-Seiten', () => {
     const { c, el } = await page(LearningPlanComponent);
     expect(c.next()).toEqual({ id: 10, learn: false });
     expect(el.querySelectorAll('.goal').length).toBe(2);
+    const ask = spyOn(TestBed.inject(ConfirmService), 'ask').and.callThrough();
     c.remove(c.rows()[1]);
+    expect(ask.calls.mostRecent().args.slice(0, 2)).toEqual(['learningPlan.deleteConfirm', { name: 'learningPlan.gone' }]);
     expect(service.remove).toHaveBeenCalledWith(2);
     expect(c.rows().length).toBe(1);
   });

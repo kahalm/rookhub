@@ -121,7 +121,7 @@ export class LearningPlanComponent {
   }
 
   remove(row: Row): void {
-    this.confirm.ask('learningPlan.deleteConfirm', undefined, { confirm: this.text('learningPlan.deleteGoal') }).subscribe(yes => {
+    this.confirm.ask('learningPlan.deleteConfirm', { name: row.name || this.text('learningPlan.gone') }, { confirm: this.text('learningPlan.deleteGoal') }).subscribe(yes => {
       if (!yes) return;
       this.service.remove(row.goal.id).subscribe({
         next: () => this.goals.update(goals => goals?.filter(g => g.id !== row.goal.id) ?? null),
