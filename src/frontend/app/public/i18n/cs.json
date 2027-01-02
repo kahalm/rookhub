@@ -1262,7 +1262,7 @@
       "empty": "Zatím žádné repertoáry. Vytvořte jeden a začněte!",
       "loadFailed": "Načtení repertoárů se nezdařilo",
       "createFailed": "Vytvoření repertoáru se nezdařilo",
-      "deleteConfirm": "Smazat tento repertoár?",
+      "deleteConfirm": "Smazat repertoár „{{name}}“?",
       "deleteFailed": "Smazání repertoáru se nezdařilo",
       "convertToCourse": "Převést na kurz",
       "convertedToCourse": "Repertoár přesunut do kurzu: {{name}}",
@@ -1471,7 +1471,7 @@
         "eloOpen": "libovolný",
         "eloHint": "Lichess seskupuje rating do pásem: 1800–2200 znamená 1800 až 2199 (průměr obou hráčů).",
         "mastersHint": "Mistrovské partie jsou partie u šachovnice hráčů s ratingem 2200 a výše – tam nelze filtrovat rating ani tempo.",
-        "scope": "Platí na tomto zařízení pro hledač děr, „Nejčastější nejdřív“ v trenažéru, oblíbenost ve stromu a průzkumník na analytické šachovnici.",
+        "scope": "Platí v tvém účtu na všech zařízeních pro hledač děr, „Nejčastější nejdřív“ v trenažéru, oblíbenost ve stromu a průzkumník na analytické šachovnici.",
         "noSpeed": "Vyberte alespoň jedno tempo."
       },
       "summary": {

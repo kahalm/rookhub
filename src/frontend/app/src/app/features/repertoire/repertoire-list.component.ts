@@ -324,7 +324,7 @@ import { TreeScope, askTreeScope } from '../../shared/tree-scope-dialog/tree-sco
                   <mat-icon>group_add</mat-icon>
                   <span>{{ 'repertoire.share.action' | translate }}</span>
                 </button>
-                <button mat-menu-item class="delete-item" (click)="deleteRepertoire(rep.id)">
+                <button mat-menu-item class="delete-item" (click)="deleteRepertoire(rep)">
                   <mat-icon>delete</mat-icon>
                   <span>{{ 'common.delete' | translate }}</span>
                 </button>
@@ -679,8 +679,8 @@ export class RepertoireListComponent implements OnInit {
     if (parts.length) this.snackbar.info(parts.join(' '), { action: 'common.ok', duration: 5000 });
   }
 
-  deleteRepertoire(id: number): void {
-    this.confirm.ask('repertoire.list.deleteConfirm').subscribe(ok => {
+  deleteRepertoire({ id, name }: { id: number; name: string }): void {
+    this.confirm.ask('repertoire.list.deleteConfirm', { name }).subscribe(ok => {
       if (!ok) return;
       this.repertoireService.remove(id).subscribe({
         next: () => this.loadRepertoires(),

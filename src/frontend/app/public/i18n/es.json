@@ -1262,7 +1262,7 @@
       "empty": "Aún no hay repertorios. ¡Crea uno para empezar!",
       "loadFailed": "Error al cargar repertorios",
       "createFailed": "Error al crear el repertorio",
-      "deleteConfirm": "¿Eliminar este repertorio?",
+      "deleteConfirm": "¿Eliminar el repertorio «{{name}}»?",
       "deleteFailed": "Error al eliminar el repertorio",
       "convertToCourse": "Convertir en curso",
       "convertedToCourse": "Repertorio trasladado a un curso: {{name}}",
@@ -1471,7 +1471,7 @@
         "eloOpen": "cualquiera",
         "eloHint": "Lichess agrupa el Elo por tramos: 1800–2200 significa de 1800 a 2199 (media de ambos jugadores).",
         "mastersHint": "Las partidas de maestros son partidas sobre el tablero de jugadores de 2200 o más – allí no se puede filtrar ni por Elo ni por ritmo.",
-        "scope": "Se aplica en este dispositivo al buscador de huecos, a «Más frecuentes primero» en el entrenador, a la popularidad en el árbol y al explorador del tablero de análisis.",
+        "scope": "Se aplica a tu cuenta, en todos tus dispositivos, al buscador de huecos, a «Más frecuentes primero» en el entrenador, a la popularidad en el árbol y al explorador del tablero de análisis.",
         "noSpeed": "Elige al menos un ritmo."
       },
       "summary": {
