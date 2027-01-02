@@ -183,7 +183,7 @@ public class SavedGameService
         var study = await _db.LineStudies.Include(s => s.Positions).FirstOrDefaultAsync(s => s.UserId == userId && s.GameKey == key);
         if (study is null) return;
         var others = _db.SavedGames.AsNoTracking()
-            .Where(x => x.UserId == userId && x.Id != g.Id && (x.MoveCount == null || x.MoveCount == g.MoveCount))
+            .Where(x => x.UserId == userId && x.Id != g.Id && (g.MoveCount == null || x.MoveCount == null || x.MoveCount == g.MoveCount))
             .Select(x => x.Pgn).AsAsyncEnumerable();
         await foreach (var pgn in others)
             if (SavedGameAnalysisMarks.KeyOf(pgn) == key) return;
