@@ -1964,7 +1964,7 @@
         "eloOpen": "any",
         "eloHint": "Lichess groups ratings in steps: 1800–2200 covers players rated 1800 to 2199 (average of both players).",
         "mastersHint": "Master games are over-the-board games of players rated 2200 and above – neither rating nor time control can be filtered there.",
-        "scope": "Applies on this device to the hole finder, “Most frequent first” in the trainer, popularity in the tree and the explorer on the analysis board.",
+        "scope": "Applies to your account, on all your devices, to the hole finder, “Most frequent first” in the trainer, popularity in the tree and the explorer on the analysis board.",
         "noSpeed": "Choose at least one time control."
       },
       "summary": {
@@ -2034,7 +2034,7 @@
     },
     "mergedHoles": {
       "back": "Back to the merged tree",
-      "against": "All repertoires you have selected in the merged tree are searched.",
+      "against": "All repertoires you have selected in the merged tree are searched.", "againstOnly": "Only the selection you opened the merged tree with is searched.",
       "help": "Searches several repertoires at once. A hole is only a move that none of the selected repertoires answers, not even through a different move order.\n\nClick a hole to see it on the board. “In the merged tree” opens the position before it, where you can play the move and answer it.",
       "noLines": "The selected repertoires have no lines for this colour.",
       "all": "Search all repertoires together"

@@ -12,8 +12,8 @@
                                                        Umfang hat als die bisherige; der alte Wert kommt nach
                                                        baseline-run.vorher. --probe: eine vorhandene Basis bleibt stehen.
                                                        Exitcode 0 = eingetragen, 1 = nicht; der Grund steht auf der Konsole
-  laufwerte.py status <datei> <feld>=<text> …          Felder der Statusdatei setzen; <feld>:=<json> setzt einen JSON-Wert,
-                                                       <feld>+=<text> hängt an eine Liste an
+  laufwerte.py status <datei> [--neu] <feld>=<text> …  Felder der Statusdatei setzen; <feld>:=<json> setzt einen JSON-Wert,
+                                                       <feld>+=<text> hängt an eine Liste an; --neu verwirft den alten Inhalt
   laufwerte.py status-lauf <datei> <art> <lauf> <rc>   Ergebnis eines Laufs in die Statusdatei schreiben
   laufwerte.py art <lauf>                              „boox“, „en“ oder „haupt“, nach der Matrix im Bericht
   laufwerte.py entsichten <datei> <art> <lauf> <true|false> [<nachprüflauf> …]
@@ -200,8 +200,10 @@ def tabelle(lauf, vorher):
 
 
 def status(datei, felder):
-    d = laden(datei) or {}
-    for f in felder:
+    # „--neu“ beginnt leer, in EINEM Schreibvorgang: wer nebenher liest, findet die Datei immer vor.
+    neu = felder[:1] == ['--neu']
+    d = {} if neu else laden(datei) or {}
+    for f in felder[1:] if neu else felder:
         k, _, v = f.partition('=')
         if k.endswith(':'):
             d[k[:-1]] = json.loads(v)
