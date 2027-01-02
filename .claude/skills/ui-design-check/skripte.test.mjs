@@ -123,8 +123,10 @@ function umgebung(t, { aufnahmen = [AUFNAHME], frei = 20000, sweepLaeuft = false
     repo, fake, pruef, app, git, datei, runs: path.join(repo, 'tools/ui-sweep/runs'),
     start: (name, args, mehr = {}) => lauf(path.join(ziel, name), args, { env: { ...env, ...mehr } }),
     // Im Hintergrund starten, nach „bereit“ mit dem Signal beenden; gibt Exitcode bzw. Signal.
-    abwuergen: async (name, args, signal, bereit) => {
-      const k = spawn(path.join(ziel, name), args, { env, stdio: 'ignore' });
+    // „mehr“: zusätzliche Umgebung. Wer auf einen Zwischenstand wartet („wartet_auf“), hält ihn damit lange genug offen:
+    // mit UI_VERSION_MAX=1 endet das Warten am nächsten Sekundenwechsel, unter Last vor dem ersten Blick des Tests.
+    abwuergen: async (name, args, signal, bereit, mehr = {}) => {
+      const k = spawn(path.join(ziel, name), args, { env: { ...env, ...mehr }, stdio: 'ignore' });
       const ende = new Promise(r => k.on('exit', (code, sig) => r(code ?? sig)));
       await bis(bereit, `${name} ${args.join(' ')}`);
       k.kill(signal);
@@ -133,6 +135,8 @@ function umgebung(t, { aufnahmen = [AUFNAHME], frei = 20000, sweepLaeuft = false
     werte: (...args) => lauf('python3', [path.join(ziel, 'laufwerte.py'), ...args], { env }),
     aufrufe: name => { const d = path.join(fake, name); return fs.existsSync(d) ? fs.readFileSync(d, 'utf8').trim().split('\n') : []; },
     status: () => JSON.parse(fs.readFileSync(path.join(pruef, 'basislauf-status.json'), 'utf8')),
+    // Nach einem KILL hält ein verwaistes Kind (sleep, curl) die Sperre noch einen Takt lang.
+    sperreFrei: name => lauf('flock', ['-n', path.join(pruef, 'sperren', name), 'true'], { env }).rc === 0,
     basis: () => { const d = path.join(pruef, 'baseline-run'); return fs.existsSync(d) ? fs.readFileSync(d, 'utf8').trim() : null; },
   };
 }
@@ -811,7 +815,8 @@ test('basislauf: beim Warten beendet: der Status nennt es, ebenso einen nie gest
   assert.doesNotMatch(kurz(), /ACHTUNG/);
   fs.writeFileSync(path.join(u.pruef, 'letzter-durchgang'), '1.2.4\n');
   assert.match(kurz(), /ACHTUNG: Der letzte Durchgang endete mit 1[.]2[.]4/);
-  await u.abwuergen('basislauf.sh', ['--version', '1.2.4'], 'SIGKILL', () => u.status().wartet_auf);
+  await u.abwuergen('basislauf.sh', ['--version', '1.2.4'], 'SIGKILL', () => u.status().wartet_auf, { UI_VERSION_MAX: '60' });
+  await bis(() => u.sperreFrei('basislauf'), 'Sperre des abgewürgten Basislaufs frei');
   assert.match(kurz(), /ACHTUNG: Ein Basislauf wartet auf Dev .*1[.]2[.]4/);
   assert.equal(u.status().version, '1.2.3', 'die Angaben zum Fortsetzen bleiben');
   fs.writeFileSync(path.join(u.fake, 'changelog.json'), JSON.stringify([{ version: '1.2.4' }]));
@@ -882,8 +887,25 @@ test('basislauf: Probelauf, älterer Lauf gleichen Namens, zweiter Aufruf danebe
   await u.abwuergen('basislauf.sh', ['--version', '1.2.9'], 'SIGKILL', () => {
     if (u.status().wartet_auf) zweiter ??= u.start('basislauf.sh', ['--version', '1.2.3']).rc;
     return zweiter !== undefined;
-  });
+  }, { UI_VERSION_MAX: '60' });
   assert.equal(zweiter, 5);
+});
+
+// CI 01.01.2027: der Test oben las die Statusdatei genau zwischen „rm“ und dem Neuschreiben (ENOENT).
+test('basislauf: die Statusdatei wird ersetzt, nie gelöscht („--neu“ in einem Schreibvorgang)', t => {
+  const u = umgebung(t);
+  const datei = path.join(u.pruef, 'basislauf-status.json');
+  u.datei(datei, JSON.stringify({ alt: 1, laeufe: [1] }));
+  assert.equal(u.werte('status', datei, '--neu', 'version=1.2.3', 'laeufe:=[]').rc, 0);
+  assert.deepEqual(u.status(), { version: '1.2.3', laeufe: [] });
+  assert.equal(u.werte('status', datei, 'grund=x').rc, 0);
+  assert.deepEqual(u.status(), { version: '1.2.3', laeufe: [], grund: 'x' });
+  assert.doesNotMatch(fs.readFileSync(path.join(HIER, 'basislauf.sh'), 'utf8'), /\brm\b[^\n]*\$STATUS/);
+  // Ein anderer Auftrag als der verzeichnete: der alte Status weicht dem neuen, die Datei fehlt dabei in keinem Augenblick.
+  u.datei(datei, JSON.stringify({ name: 'basis-0.0.1', version: '0.0.1', umfang: 'standard', route: '', begonnen: '2026-12-31T00:00:00Z', beendet: null, laeufe: [], alt: 1 }));
+  assert.equal(u.start('basislauf.sh', ['--version', '1.2.3']).rc, 0);
+  assert.equal(u.status().version, '1.2.3');
+  assert.equal(u.status().alt, undefined);
 });
 
 test('basislauf: Dev ohne Adresse, API nicht bereit, Container unbekannt, Dev wechselt während des Laufs', t => {

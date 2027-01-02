@@ -1476,7 +1476,7 @@
         "eloOpen": "fark etmez",
         "eloHint": "Lichess puanları basamaklara ayırır: 1800–2200, 1800 ile 2199 arası demektir (iki oyuncunun ortalaması).",
         "mastersHint": "Usta oyunları, 2200 ve üzeri puanlı oyuncuların tahta başı oyunlarıdır – orada ne puan ne de tempo filtrelenebilir.",
-        "scope": "Bu cihazda delik bulucu, antrenördeki „En sık önce”, ağaçtaki popülerlik ve analiz tahtasındaki explorer için geçerlidir.",
+        "scope": "Hesabında, tüm cihazlarında delik bulucu, antrenördeki „En sık önce”, ağaçtaki popülerlik ve analiz tahtasındaki explorer için geçerlidir.",
         "noSpeed": "En az bir tempo seçin."
       },
       "summary": {

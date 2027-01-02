@@ -1476,7 +1476,7 @@
         "eloOpen": "indifférent",
         "eloHint": "Lichess regroupe les classements par paliers : 1800–2200 signifie 1800 à 2199 (moyenne des deux joueurs).",
         "mastersHint": "Les parties de maîtres sont des parties sur l’échiquier de joueurs classés 2200 et plus – ni le classement ni la cadence ne peuvent y être filtrés.",
-        "scope": "S’applique sur cet appareil au détecteur de trous, à « Les plus fréquentes d’abord » dans l’entraîneur, à la popularité dans l’arbre et à l’explorateur de l’échiquier d’analyse.",
+        "scope": "S’applique à votre compte, sur tous vos appareils, au détecteur de trous, à « Les plus fréquentes d’abord » dans l’entraîneur, à la popularité dans l’arbre et à l’explorateur de l’échiquier d’analyse.",
         "noSpeed": "Choisissez au moins une cadence."
       },
       "summary": {
