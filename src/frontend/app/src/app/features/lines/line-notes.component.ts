@@ -39,7 +39,7 @@ export const SUPPLEMENT_EVALS: readonly CalcEval[] = CALC_EVALS.slice(0, 8);
   styles: [`
     :host { display: block; }
     /* Am Handy steht das Feld unter den Knöpfen: so schiebt sein Wachsen keinen davon weg. */
-    @media (max-width: 599.98px) { :host ::ng-deep .calc-annotate.strip .calc-comment-row { order: 1; } }
+    @media (max-width: 768px) { :host ::ng-deep .calc-annotate.strip mat-card-content .calc-comment-row { order: 1; } }
     button { --mat-icon-button-state-layer-size: 36px; width: 36px; height: 36px; padding: 6px; }
     @media (pointer: coarse) { button { --mat-icon-button-state-layer-size: 44px; width: 44px; height: 44px; padding: 10px; } }
   `],
