@@ -1484,7 +1484,7 @@
         "eloOpen": "dowolny",
         "eloHint": "Lichess grupuje ranking w przedziały: 1800–2200 oznacza od 1800 do 2199 (średnia obu graczy).",
         "mastersHint": "Partie mistrzowskie to partie przy szachownicy graczy z rankingiem 2200 i wyższym – nie da się tam filtrować ani rankingu, ani tempa.",
-        "scope": "Dotyczy na tym urządzeniu wyszukiwarki dziur, „Najczęstsze najpierw” w trenerze, popularności w drzewie i eksploratora na planszy analizy.",
+        "scope": "Dotyczy na twoim koncie, na wszystkich urządzeniach, wyszukiwarki dziur, „Najczęstsze najpierw” w trenerze, popularności w drzewie i eksploratora na planszy analizy.",
         "noSpeed": "Wybierz co najmniej jedno tempo."
       },
       "summary": {

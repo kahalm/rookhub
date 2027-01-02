@@ -1484,7 +1484,7 @@
         "eloOpen": "oricare",
         "eloHint": "Lichess grupează ratingul pe trepte: 1800–2200 înseamnă de la 1800 la 2199 (media celor doi jucători).",
         "mastersHint": "Partidele de maeștri sunt partide la tablă ale jucătorilor cu rating de 2200 sau mai mult – acolo nu se pot filtra nici ratingul, nici ritmul.",
-        "scope": "Se aplică pe acest dispozitiv pentru căutătorul de goluri, „Cele mai frecvente întâi” din antrenor, popularitatea din arbore și explorerul de pe tabla de analiză.",
+        "scope": "Se aplică în contul tău, pe toate dispozitivele, pentru căutătorul de goluri, „Cele mai frecvente întâi” din antrenor, popularitatea din arbore și explorerul de pe tabla de analiză.",
         "noSpeed": "Alege cel puțin un ritm."
       },
       "summary": {

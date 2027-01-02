@@ -1484,7 +1484,7 @@
         "eloOpen": "valfri",
         "eloHint": "Lichess grupperar rating i steg: 1800–2200 betyder 1800 till 2199 (snitt av båda spelarna).",
         "mastersHint": "Mästarpartier är brädpartier mellan spelare med 2200 eller mer – där går varken rating eller betänketid att filtrera.",
-        "scope": "Gäller på den här enheten för hålsökaren, ”Vanligaste först” i tränaren, populariteten i trädet och explorern på analysbrädet.",
+        "scope": "Gäller för ditt konto, på alla dina enheter, för hålsökaren, ”Vanligaste först” i tränaren, populariteten i trädet och explorern på analysbrädet.",
         "noSpeed": "Välj minst en betänketid."
       },
       "summary": {
