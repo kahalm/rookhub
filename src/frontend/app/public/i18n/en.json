@@ -4609,7 +4609,7 @@
     "notFound": "This game doesn't exist or was removed.",
     "clubNoAccess": "Only members of the club can see this club game.",
     "toMyGames": "To my games",
-    "deleteConfirm": "Delete this saved game?",
+    "deleteConfirm": "Delete the game “{{name}}”? Its saved analysis is deleted with it.",
     "deleteError": "Could not delete the game.",
     "shared": {
       "notFound": "This shared game does not exist or was removed."

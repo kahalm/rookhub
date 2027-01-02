@@ -4609,7 +4609,7 @@
     "notFound": "Diese Partie gibt es nicht oder nicht mehr.",
     "clubNoAccess": "Diese Vereinspartie sehen nur Mitglieder des Vereins.",
     "toMyGames": "Zu meinen Partien",
-    "deleteConfirm": "Diese gespeicherte Partie löschen?",
+    "deleteConfirm": "Partie „{{name}}“ löschen? Eine dazu gespeicherte Analyse wird mitgelöscht.",
     "deleteError": "Partie konnte nicht gelöscht werden.",
     "shared": {
       "notFound": "Diese geteilte Partie existiert nicht oder wurde entfernt."
