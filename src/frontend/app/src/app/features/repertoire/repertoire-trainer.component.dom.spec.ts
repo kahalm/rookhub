@@ -442,6 +442,8 @@ describe('RepertoireTrainerComponent Brettgröße (a1)', () => {
   it('ein und zwei Bretter: die Leseansicht nimmt genau dieselben Maße', () => {
     const w = block('@media(min-width:900px){[_nghost');
     expect(w).toContain('--boards:calc(2*var(--trainer-board)+16px)');
+    // Über zwei Brettern steht je eine Namenszeile; ohne sie im Abzug rollte die Seite um ein paar Pixel.
+    expect(w).toContain('--used:324px');
     expect(css).toMatch(/app-reading-view(\[[^\]]*\])?\{--reading-board:var\(--trainer-board\);--reading-boards:var\(--boards\)/);
     expect(css).toMatch(/\.play(\[[^\]]*\])?,app-reading-view(\[[^\]]*\])?\{min-height:calc\(100vh-196px\)/);
   });

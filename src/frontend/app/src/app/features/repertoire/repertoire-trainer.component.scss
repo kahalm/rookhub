@@ -99,11 +99,11 @@
     /* Tablet hochkant: Aufgabe und Züge stehen noch über der Falz; am Handy volle Inhaltsbreite. */
     @media (min-width: 600px) and (max-width: 899.98px) { :host { --trainer-board: max(300px, calc(100vh - 540px)); } }
     @media (min-width: 900px) {
-      /* --used = alles über und unter dem Brett bis zum Ende der Kommentarzeile. */
+      /* --used = alles über und unter dem Brett bis zum Ende der Kommentarzeile (zwei Bretter: dazu die Zeile mit den Namen). */
       :host { --page: min(96vw, 1760px); --used: 312px; --board-max: 760px; --two-max: 700px; --side-min: clamp(320px, 30vw, 520px);
         --trainer-board: clamp(300px, min(calc(100vh - var(--used)), calc(var(--page) - var(--side-min) - 60px)), var(--board-max));
         --trainer-side: clamp(300px, calc(var(--page) - 60px - var(--boards)), 760px); }
-      :host(.two-boards) { --boards: calc(2 * var(--trainer-board) + 16px); --side-min: clamp(320px, 26vw, 520px);
+      :host(.two-boards) { --used: 324px; --boards: calc(2 * var(--trainer-board) + 16px); --side-min: clamp(320px, 26vw, 520px);
         --trainer-board: clamp(280px, min(calc(100vh - var(--used)), calc((var(--page) - var(--side-min) - 76px) / 2)), var(--two-max)); }
       :host(.hand) { --trainer-board: clamp(280px, var(--hand), min(calc(100vh - 150px), calc(var(--page) - 380px))); }
       :host(.hand.two-boards) { --trainer-board: clamp(240px, var(--hand), min(calc(100vh - 150px), calc((var(--page) - 396px) / 2))); }
