@@ -39,7 +39,7 @@ export const SUPPLEMENT_EVALS: readonly CalcEval[] = CALC_EVALS.slice(0, 8);
   styles: [`
     :host { display: block; }
     /* Am Handy steht das Feld unter den Knöpfen: so schiebt sein Wachsen keinen davon weg. */
-    @media (max-width: 768px) { :host ::ng-deep .calc-annotate.strip mat-card-content .calc-comment-row { order: 1; } }
+    @media (max-width: 768px) { :host ::ng-deep .calc-annotate.strip mat-card-content .calc-comment-row { order: 4; } }
     button { --mat-icon-button-state-layer-size: 36px; width: 36px; height: 36px; padding: 6px; }
     @media (pointer: coarse) { button { --mat-icon-button-state-layer-size: 44px; width: 44px; height: 44px; padding: 10px; } }
   `],
@@ -77,8 +77,9 @@ export class LineNotesComponent implements OnDestroy {
   fit(): void {
     const field = this.host.nativeElement.querySelector('textarea');
     if (!field) return;
+    // Am Handy steht nichts Bedienbares darunter; und wo nicht einmal eine Zeile Platz hat, bliebe nur ein Schlitz: dann nicht begrenzen.
     const free = window.innerHeight - field.getBoundingClientRect().top - 8;
-    field.style.maxHeight = free > 0 ? `min(12.5em, ${Math.floor(free)}px)` : '';
+    field.style.maxHeight = free >= 48 && !matchMedia('(max-width: 768px)').matches ? `min(12.5em, ${Math.floor(free)}px)` : '';
   }
 
   comment(): string {

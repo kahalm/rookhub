@@ -27,6 +27,10 @@ describe('LineNotesComponent: Kommentarfeld', () => {
       expect(field.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight);
       expect(field.scrollHeight).toBeGreaterThan(field.clientHeight);
       expect(button.getBoundingClientRect().top).toBe(at);
+      // Nicht einmal eine Zeile Platz: lieber nicht begrenzen als ein Schlitz.
+      el.style.top = `${window.innerHeight - 20}px`;
+      field.dispatchEvent(new Event('focusin', { bubbles: true }));
+      expect(field.style.maxHeight).toBe('');
     } finally { el.remove(); }
   });
 });
