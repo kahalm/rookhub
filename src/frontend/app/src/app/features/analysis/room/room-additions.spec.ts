@@ -90,5 +90,6 @@ describe('Raum beenden: was neu ist und was übernommen wird', () => {
     s.sourceLine = null;
     at(['e2e4', 'c7c5']);
     expect(roomReturnUrl('/cg/abc', s)).toBe('/cg/abc?ply=1');
+    for (const url of ['/club-games/12', '/s/tok/club-games/12']) expect(roomReturnUrl(url, s)).toBe(url + '?ply=1');
   });
 });
