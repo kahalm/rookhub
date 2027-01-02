@@ -214,7 +214,7 @@ describe('Gleichartige Übersichten: ein Kopf, ein Raster, ein Kartentitel (d12)
 
   // d15: Die Hilfe des Seitenkopfs trägt auf diesen sechs Seiten (DESIGN 8.1) das ⓘ, nie das Standard-?.
   for (const [name, url, keys] of [
-    ['Repertoires', 'repertoire/repertoire-list.component.ts', ['repertoire.list.sectionRecentHint', 'repertoire.list.sectionOtherHint', 'repertoire.list.sectionSharedWithMeHint']],
+    ['Repertoires', 'repertoire/repertoire-list.component.ts', ['repertoire.list.sectionRecentHint', 'repertoire.list.sectionReviewHint', 'repertoire.list.sectionSharedWithMeHint']],
     ['Kurse', 'courses/course-list.component.ts', ['courses.intro']],
     ['Partien', 'games/games-list.component.ts', ['games.hint']],
     ['Aufgabenblätter', 'worksheets/worksheet-list.component.html', ['worksheets.list.hint', 'worksheets.list.hintMore']],

@@ -50,7 +50,7 @@ public class TrainingPrewarmTests
         await db.SaveChangesAsync();
         foreach (var (user, pgn, marked) in reps)
         {
-            var rep = new Repertoire { UserId = user, Name = "R" + db.Repertoires.Count(), UseForExtension = marked };
+            var rep = new Repertoire { UserId = user, Name = "R" + db.Repertoires.Count(), UseForPreparation = marked };
             db.Repertoires.Add(rep);
             await db.SaveChangesAsync();
             db.RepertoireFiles.Add(new RepertoireFile { RepertoireId = rep.Id, FileName = "a.pgn", PgnContent = pgn, FileSize = pgn.Length });

@@ -45,9 +45,9 @@ des Kurses (`ChessableCourseId == bid`, `RepertoireService.ChessableRepertoireId
 (nur Eröffnung) — Ziel `book` und fehlendes Feld lassen alles wie bisher (aus). Anlass (Prod 20.12.2026): 27 externe Konten hatten
 RepCheck verbunden, nur 5 ein markiertes Repertoire; die Prüfung fand nichts, und die Nutzer kamen nicht wieder.
 
-`UseForExtension` heißt in der Oberfläche „Für RepCheck und Vorbereitung verwenden": solche Repertoires
-nutzt RepCheck UND die Spielervorbereitung (Trainingslinien gegen einen Gegner, siehe „Spielervorbereitung (Prep)").
-Feld- und API-Name bleiben.
+`UseForExtension` heißt in der Oberfläche „RepCheck“ und gilt nur noch dafür; die Spielervorbereitung hat ihren eigenen Schalter
+(`UseForPreparation`, siehe `docs/api/repertoires.md`, „Drei Schalter je Repertoire“). Feld- und API-Name bleiben. Markiert die Erweiterung
+ein frisch importiertes Repertoire (`useForExtension` im Import), gehen beide an, wie beim Anlegen von Hand.
 
 **Der Browser-Import laeuft LAUFEND, nicht gepuffert (0.484.0).** Die Extension streamt einen Kurs
 kapitelweise an `POST /api/extension/chessable/ingest/chunk`; jeder Chunk wird SOFORT geparst und

@@ -17,6 +17,9 @@ export interface LineNovelty {
 export class LearnedMoves {
   private readonly known = new Map<string, Map<string, { san: string; lines: number }>>();
 
+  /** @param knows Eigene Züge, die auch ohne gelernte Linie bekannt sind (Lernstand je Stellung). */
+  constructor(private readonly knows: (line: ParsedGame, ply: number) => boolean = () => false) {}
+
   add(line: ParsedGame, color: TrainColor): void {
     line.moves.forEach((m, ply) => {
       const at = positionKey(line, ply, color), move = moveKey(line, ply);
@@ -28,7 +31,7 @@ export class LearnedMoves {
   }
 
   private has(line: ParsedGame, ply: number, color: TrainColor): boolean {
-    return !!this.known.get(positionKey(line, ply, color))?.has(moveKey(line, ply));
+    return !!this.known.get(positionKey(line, ply, color))?.has(moveKey(line, ply)) || this.knows(line, ply);
   }
 
   /** Halbzug, ab dem die Linie zu lernen ist: der Gegnerzug vor dem ersten neuen eigenen Zug. Ist jeder eigene Zug

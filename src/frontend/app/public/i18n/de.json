@@ -8,6 +8,7 @@
     "whiteToMove": "Weiß am Zug – spiel deinen Repertoirezug.",
     "blackToMove": "Schwarz am Zug – spiel deinen Repertoirezug.",
     "toleratedPlayable": "Auch spielbar – jetzt den Hauptzug.",
+    "elsewhere": "Der Zug steht in deinem Repertoire „{{name}}“ – hier ist ein anderer gesucht.",
     "wrong": "Nicht im Repertoire. Der Zug ist {{move}}.",
     "wrongNoHint": "Nicht im Repertoire – nochmal versuchen oder Lösung zeigen.",
     "mouseslip": "Mausrutscher",
@@ -1645,6 +1646,18 @@
       "reset": "Filter zurücksetzen"
     },
     "list": {
+      "sectionReview": "Wiederholen",
+      "sectionReviewHint": "Repertoires, die du regelmäßig wiederholst. Auf der Karte steht, wie viele Linien fällig sind. Wofür ein Repertoire dient, stellst du unter „Bearbeiten“ ein.",
+      "sectionAlternatives": "Alternativen",
+      "sectionAlternativesHint": "Nicht zum Wiederholen vorgemerkt, aber von RepCheck oder der Gegnervorbereitung genutzt.",
+      "sectionArchive": "Ablage",
+      "sectionArchiveHint": "Dient gerade weder dem Wiederholen noch RepCheck noch der Gegnervorbereitung. Öffnen und trainieren kannst du es trotzdem.",
+      "due": "{{count}} fällig",
+      "repCheckBadge": "Wird von RepCheck genutzt",
+      "preparationBadge": "Wird für die Gegnervorbereitung genutzt",
+      "colorFilter": "Farbe",
+      "colorAll": "Alle",
+      "noColor": "Kein Repertoire dieser Farbe.",
       "title": "Meine Repertoires",
       "link": "Meine Repertoires",
       "new": "Neues Repertoire",
@@ -1672,11 +1685,6 @@
       "newShort": "Neu",
       "infoLabel": "Hinweise zu RepCheck und den Abschnitten",
       "extHintLink": "Mehr dazu in der Hilfe",
-      "sectionExtension": "Für RepCheck und Vorbereitung",
-      "sectionExtensionHint": "Repertoires, die die RepCheck-Erweiterung auf chess.com / Lichess abgleicht und die die Spielervorbereitung als Trainingslinien gegen einen Gegner anbietet.",
-      "sectionOther": "Weitere Repertoires",
-      "sectionOtherHint": "Weder von RepCheck noch von der Spielervorbereitung genutzt. Über „Für RepCheck und Vorbereitung verwenden“ im Bearbeiten-Dialog kannst du ein Repertoire nach oben schieben.",
-      "extensionBadge": "Wird von der RepCheck-Erweiterung und der Spielervorbereitung genutzt",
       "sectionSharedWithMe": "Mit mir geteilt",
       "sectionSharedWithMeHint": "Repertoires, die andere Mitglieder mit dir geteilt haben.",
       "offlineSaveTooltip": "Repertoire offline speichern (ohne Internet ansehen und trainieren)",
@@ -1696,6 +1704,13 @@
       "backToList": "Zurück zu den Repertoires"
     },
     "dialog": {
+      "uses": "Verwenden für",
+      "useForReview": "Wiederholen",
+      "useForReviewHint": "Die Übersicht zeigt, wie viele Linien fällig sind. Schaltest du es aus, bleibt dein Lernstand erhalten.",
+      "useForRepCheck": "RepCheck",
+      "useForRepCheckHint": "Die Browser-Erweiterung RepCheck zeigt, wo du von diesem Repertoire abweichst.",
+      "useForPreparation": "Gegnervorbereitung",
+      "useForPreparationHint": "Die Spielervorbereitung bietet die Linien als Training gegen einen Gegner an.",
       "title": "Neues Repertoire",
       "name": "Name",
       "description": "Beschreibung",
@@ -1703,7 +1718,6 @@
       "kind": "Kategorie",
       "create": "Erstellen",
       "editTitle": "Repertoire bearbeiten",
-      "useForExtension": "Für RepCheck und Vorbereitung verwenden",
       "color": "Farbe",
       "colorAuto": "Automatisch (je Kapitel erkannt)",
       "colorOtherBlack": "Als Schwarz erkannte Kapitel: {{count}}. Sie gelten dann als Weiß.",
@@ -1712,7 +1726,6 @@
       "colorOtherWhiteOne": "Ein Kapitel ist als Weiß erkannt. Es gilt dann als Schwarz.",
       "colorLostTargetBlack": "„{{name}}“ ist jetzt auf Weiß festgelegt und deshalb nicht mehr dein Schreibziel für Schwarz.",
       "colorLostTargetWhite": "„{{name}}“ ist jetzt auf Schwarz festgelegt und deshalb nicht mehr dein Schreibziel für Weiß.",
-      "useForExtensionHint": "Wenn aktiviert, nutzt die RepCheck-Erweiterung dieses Repertoire zur Abweichungserkennung, und die Spielervorbereitung bietet seine Linien als Trainingslinien gegen einen Gegner an.",
       "chessableCourseId": "Chessable-Kurs-ID",
       "chessableCourseIdHint": "Numerische Kurs-ID aus der Chessable-URL (z. B. 12345). Verknüpft dieses Repertoire mit einem Chessable-Kurs.",
       "needName": "Erst einen Namen eingeben."
@@ -1927,7 +1940,7 @@
         "eloOpen": "beliebig",
         "eloHint": "Lichess fasst Elo in Stufen: 1800–2200 heißt Elo 1800 bis 2199 (Schnitt beider Spieler).",
         "mastersHint": "Meisterpartien sind Brettpartien ab Elo 2200 – dort lässt sich weder Elo noch Bedenkzeit filtern.",
-        "scope": "Gilt auf diesem Gerät für den Lochfinder, „Häufigste zuerst“ im Trainer, die Beliebtheit im Baum und den Explorer am Analysebrett.",
+        "scope": "Gilt in deinem Konto, also auf allen deinen Geräten, für den Lochfinder, „Häufigste zuerst“ im Trainer, die Beliebtheit im Baum und den Explorer am Analysebrett.",
         "noSpeed": "Wähle mindestens eine Bedenkzeit."
       },
       "summary": {
@@ -1952,6 +1965,10 @@
       "failed": "Das Repertoire konnte nicht angelegt werden."
     },
     "trainOrder": {
+      "ask": "Abgefragt wird",
+      "askLine": "Ganze Linie",
+      "askPosition": "Nur die Stellung",
+      "askPositionHint": "Das Brett spielt den Weg bis zur fälligen Stellung vor.",
       "title": "Reihenfolge im Training",
       "change": "Reihenfolge der Linien ändern",
       "scope": "Die Reihenfolge gilt für dieses Repertoire, die Wahl darunter für alle – für dich, auf allen deinen Geräten.",
@@ -1989,6 +2006,13 @@
       "unreadable": "Hier gibt es noch nichts zu teilen.",
       "missingInRoom": "Linien, die nicht mehr in den Raum passen: {{n}}",
       "linkTooLarge": "Zu groß für einen Nur-Ansehen-Link. Dieser Link öffnet das Analysebrett mit der Stellung."
+    },
+    "mergedHoles": {
+      "back": "Zurück zum Gesamtbaum",
+      "against": "Durchsucht werden alle Repertoires, die du im Gesamtbaum gewählt hast.", "againstOnly": "Durchsucht wird nur die Auswahl, mit der du den Gesamtbaum geöffnet hast.",
+      "help": "Sucht über mehrere Repertoires zugleich. Ein Loch ist nur, was in keinem der gewählten Repertoires beantwortet wird, auch nicht über eine andere Zugfolge.\n\nEin Klick auf ein Loch zeigt es auf dem Brett. „Im Gesamtbaum“ öffnet die Stellung davor, dort kannst du den Zug spielen und beantworten.",
+      "noLines": "In den gewählten Repertoires gibt es keine Linien dieser Farbe.",
+      "all": "In allen Repertoires zusammen suchen"
     },
     "gameCheck": {
       "title": "Partien prüfen",
@@ -4746,7 +4770,7 @@
       "master": "Mit einem Meisterkommentar zu dieser Stellung: {{game}}",
       "masterBy": "kommentiert von {{name}}",
       "explaining": "Erklärungen werden geschrieben …",
-      "bookHint": "In deinem Repertoire (für RepCheck und Vorbereitung markiert)",
+      "bookHint": "In deinem Repertoire (für RepCheck markiert)",
       "masterBookHint": "Eröffnungstheorie (in Meisterpartien etabliert)",
       "lines": "Computer-Linien",
       "arrow": "Pfeil für den besten Zug",
@@ -7631,7 +7655,7 @@
       "against": "Trainingslinien gegen {{who}}",
       "title": "Trainingslinien",
       "sub": "– deine Linien, wahrscheinlichste zuerst",
-      "noRepertoire": "Kein Repertoire ist für die Vorbereitung freigegeben. In RookHub unter „Repertoires“ → Bearbeiten „Für RepCheck und Vorbereitung verwenden“ anhaken.",
+      "noRepertoire": "Kein Repertoire ist für die Vorbereitung freigegeben. In RookHub unter „Repertoires“ → Bearbeiten „Gegnervorbereitung“ anhaken.",
       "repertoire": "Repertoire",
       "count": "Linien",
       "countAll": "Alle",
@@ -8983,7 +9007,7 @@
     "skip": "Linie überspringen",
     "locked": "Die Spielervorbereitung ist für dein Konto nicht freigeschaltet.",
     "notFound": "Diese Vorbereitung gibt es nicht (mehr).",
-    "noRepertoire": "Kein passendes Repertoire: Markiere in den Einstellungen eines Repertoires „Für RepCheck und Vorbereitung verwenden“."
+    "noRepertoire": "Kein passendes Repertoire: Hake beim Bearbeiten eines Repertoires „Gegnervorbereitung“ an."
   },
   "maxims": {
     "label": "Merksatz:",

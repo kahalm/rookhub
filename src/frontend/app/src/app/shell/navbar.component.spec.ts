@@ -423,7 +423,7 @@ describe('NavbarComponent entrümpelte Toolbar (UI-Welle Navbar)', () => {
       close();
       return items;
     };
-    expect(entries(['puzzles', 'repertoires', 'guess'])).toEqual(['nav.puzzles', 'nav.repertoires', 'repertoire.mergedTree.title', 'repertoire.gameCheck.title', 'nav.guess']);
+    expect(entries(['puzzles', 'repertoires', 'guess'])).toEqual(['nav.puzzles', 'nav.repertoires', 'repertoire.mergedTree.title', 'repertoire.gameCheck.title', 'repertoire.detail.modeHoles', 'nav.guess']);
     TestBed.resetTestingModule();
     expect(entries(['puzzles', 'guess'])).toEqual(['nav.puzzles', 'nav.guess']);
   });

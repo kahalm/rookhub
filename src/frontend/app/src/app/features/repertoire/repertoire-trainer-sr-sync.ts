@@ -1,4 +1,8 @@
 import { Observable } from 'rxjs';
+import type { ParsedGame } from '../../shared/pgn-viewer/pgn-parser';
+import type { TrainColor } from '../../shared/repertoire/repertoire-color.util';
+import { MoveAnswer, PackedPositions, PositionBook } from './repertoire-position-book';
+import { lineKeyOf } from './repertoire-trainer-queue.util';
 import type { LineReviewRequest, LineStateDto, SrLevel } from './repertoire-training.service';
 import { DEFAULT_SR_LEVELS, applyPause, applyPromote, applySrReview } from './repertoire-sr.util';
 import { isOfflineMode } from '../../core/offline-mode';
@@ -40,6 +44,8 @@ export class TrainerSrSync {
   /** Effektive SR-Intervalle vom Server bzw. aus der Offline-Kopie — fürs lokale Fälligkeits-Rechnen und für die
    *  Reihenfolge „Wenig/Viel trainierte zuerst" (Wiederkehr bei richtiger Lösung). */
   private srLevels: SrLevel[] | null = null;
+  /** Stand je Stellung; `null` = nicht zu haben, dann zählt der Stand der Linien. */
+  private book: PositionBook | null = null;
 
   constructor(private readonly deps: SrSyncDeps) {}
 
@@ -48,13 +54,29 @@ export class TrainerSrSync {
   private get offline(): boolean { return (this.deps.isOffline ?? browserOffline)(); }
 
   /** Zustände (neu) setzen — frisch vom Server oder aus der Offline-Kopie. */
-  setStates(states: LineStateDto[]): void { this.states = new Map(states.map(s => [s.lineKey, s])); }
+  setStates(states: LineStateDto[]): void { this.states = new Map(states.map(s => [s.lineKey, s])); this.book?.cardsChanged(); }
+
+  setPositions(positions: PackedPositions | null): void { this.book = positions && new PositionBook(positions, () => this.states); }
+
+  get byPosition(): boolean { return !!this.book; }
+
+  /** Die Linien, um deren Stellungen es geht; `startOf` = Halbzug, bei dem eine beginnt. */
+  setLines(lines: readonly ParsedGame[], colorOf: (line: ParsedGame) => TrainColor, startOf: (line: ParsedGame) => number): void {
+    this.book?.setLines(lines, lineKeyOf, colorOf, startOf);
+  }
+
+  /** Siehe {@link PositionBook.uncounted}. */
+  uncounted(): string[] { return this.book?.uncounted() ?? []; }
+
+  duePlies(line: ParsedGame): Set<number> { return this.book?.duePlies(lineKeyOf(line), this.now) ?? new Set(); }
+
+  knowsMove(line: ParsedGame, ply: number): boolean { return !!this.book?.knows(line, ply); }
 
   setSrLevels(levels: SrLevel[] | null): void { this.srLevels = levels; }
 
-  stateOf(lineKey: string): LineStateDto | undefined { return this.states.get(lineKey); }
+  stateOf(lineKey: string): LineStateDto | undefined { return this.book ? this.book.lineState(lineKey) : this.states.get(lineKey); }
 
-  clear(): void { this.states.clear(); }
+  clear(): void { this.states.clear(); this.book?.clear(); }
 
   /** Linie oft genug gelernt → in den Pool (sofort fällig). Lokal IMMER nachziehen; offline bzw. bei einem Fehler
    *  geht der Request in die Offline-Queue. Eine Linie, die schon im Pool ist (nochmal gelernt, etwa über den
@@ -89,8 +111,14 @@ export class TrainerSrSync {
     }
   }
 
-  /** Urteil über eine Linie melden; `onDue` bekommt die neue Fälligkeit (Server-Antwort oder lokal gerechnet). */
-  review(req: LineReviewRequest, onDue: (dueAt: string) => void): void {
+  /** Urteil über eine Linie melden; `onDue` bekommt die neue Fälligkeit (Server-Antwort oder lokal gerechnet). Mit `line` und `answers` zählt
+   *  jede Stellung für sich, sofort am Gerät: die nächste Linie fragt danach. */
+  review(req: LineReviewRequest, onDue: (dueAt: string) => void, line?: ParsedGame, answers?: ReadonlyMap<number, MoveAnswer>): void {
+    if (this.book && line && answers) {
+      const done = onDue;
+      req = { ...req, positions: this.book.review(req.lineKey, line, answers, this.effectiveSrLevels(), this.now) };
+      onDue = due => done(this.stateOf(req.lineKey)?.dueAt ?? due);
+    }
     if (this.offline) { this.applyLocal(req, onDue); return; }
     this.deps.training().reviewLine(this.repId, req).subscribe({
       next: st => {
@@ -126,6 +154,11 @@ export class TrainerSrSync {
 
   /** SR-Zustände in die Offline-Kopie spiegeln (No-op, wenn nicht heruntergeladen). */
   private persist(): void {
-    updateRepertoireOfflineStates(this.repId, [...this.states.values()]);
+    const book = this.book;
+    book?.cardsChanged();
+    updateRepertoireOfflineStates(this.repId, [...this.states.values()].map(s => {
+      const now = book?.lineState(s.lineKey);
+      return now ? { ...s, positionLevel: now.level, positionDueAt: now.dueAt } : s;
+    }), book ? () => book.pack() : undefined);
   }
 }
