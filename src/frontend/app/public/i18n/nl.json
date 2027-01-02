@@ -1484,7 +1484,7 @@
         "eloOpen": "willekeurig",
         "eloHint": "Lichess groepeert ratings in stappen: 1800–2200 betekent 1800 tot 2199 (gemiddelde van beide spelers).",
         "mastersHint": "Meesterpartijen zijn bordpartijen van spelers met 2200 of hoger – daar kun je niet op rating of tempo filteren.",
-        "scope": "Geldt op dit apparaat voor de gatenzoeker, „Meest gespeeld eerst” in de trainer, de populariteit in de boom en de explorer op het analysebord.",
+        "scope": "Geldt voor je account, op al je apparaten, voor de gatenzoeker, „Meest gespeeld eerst” in de trainer, de populariteit in de boom en de explorer op het analysebord.",
         "noSpeed": "Kies minstens één tempo."
       },
       "summary": {

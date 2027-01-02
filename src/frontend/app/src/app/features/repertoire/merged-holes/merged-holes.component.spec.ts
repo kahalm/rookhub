@@ -48,6 +48,8 @@ describe('MergedHolesComponent', () => {
   it('andere Farbe: Ergebnis weg, Adresse nachgeführt; die engere Auswahl bleibt', async () => {
     const { harness, el, search } = await open('/repertoires/holes?color=b&only=12', { holes: [HOLE], repertoires: 1 });
     expect(search().only).toEqual([12]);
+    expect(el.querySelector('.against')!.textContent).toContain('repertoire.mergedHoles.againstOnly');
+    expect(el.querySelector('.against a')!.getAttribute('href')).toBe('/repertoires/tree?color=b');
     (el.querySelector('mat-button-toggle button') as HTMLButtonElement).click();
     await harness.fixture.whenStable();
     harness.detectChanges();

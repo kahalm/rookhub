@@ -1484,7 +1484,7 @@
         "eloOpen": "qualsiasi",
         "eloHint": "Lichess raggruppa l’Elo in fasce: 1800–2200 significa da 1800 a 2199 (media dei due giocatori).",
         "mastersHint": "Le partite dei maestri sono partite a tavolino di giocatori con Elo 2200 o superiore – lì non si possono filtrare né Elo né cadenza.",
-        "scope": "Vale su questo dispositivo per il cercatore di buchi, «Più frequenti prima» nell’allenatore, la popolarità nell’albero e l’explorer della scacchiera di analisi.",
+        "scope": "Vale per il tuo account, su tutti i dispositivi, per il cercatore di buchi, «Più frequenti prima» nell’allenatore, la popolarità nell’albero e l’explorer della scacchiera di analisi.",
         "noSpeed": "Scegli almeno una cadenza."
       },
       "summary": {

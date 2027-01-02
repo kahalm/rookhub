@@ -1484,7 +1484,7 @@
         "eloOpen": "bebas",
         "eloHint": "Lichess mengelompokkan rating per tingkat: 1800–2200 berarti 1800 sampai 2199 (rata-rata kedua pemain).",
         "mastersHint": "Partai master adalah partai di papan dari pemain berating 2200 ke atas – di sana rating maupun kecepatan tidak bisa difilter.",
-        "scope": "Berlaku di perangkat ini untuk pencari lubang, „Paling sering dulu” di pelatih, popularitas di pohon, dan explorer di papan analisis.",
+        "scope": "Berlaku untuk akunmu, di semua perangkat, untuk pencari lubang, „Paling sering dulu” di pelatih, popularitas di pohon, dan explorer di papan analisis.",
         "noSpeed": "Pilih setidaknya satu kecepatan."
       },
       "summary": {

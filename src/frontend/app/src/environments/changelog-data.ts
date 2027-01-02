@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.250.3', date: '2027-01-02', changes: [
+      {
+        en: 'Internal: a test of the new design review helpers stopped the rollout of 1.250.2. The background baseline run now replaces its status file in one step instead of deleting it first, and the test no longer depends on timing.',
+        de: 'Intern: Ein Test der neuen Helfer für die Design-Durchsicht hielt das Ausrollen von 1.250.2 auf. Der Basislauf im Hintergrund ersetzt seine Statusdatei jetzt in einem Schritt, statt sie vorher zu löschen, und der Test hängt nicht mehr vom Takt ab.',
+      },
+    ],
+  },
+  {
     version: '1.250.2', date: '2027-01-01', changes: [
       {
         en: 'Internal: the design review (skill “/ui-design-check”) is faster without checking less. Open questions go to the maintainer right after confirmation, each implementer checks its own pages before handing over (shared styles first), the full test chain runs once on the final state, and the new baseline is recorded in the background after the rollout.',
