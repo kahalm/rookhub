@@ -169,9 +169,28 @@ public class SavedGameService
             await ScoresheetScanService.ViewKeysAsync(_db, scanKeys.Select(k => k.Id).ToList()));
         // Die Zusammenfassung gehört zur Partie; die Kontingent-Zeilen bleiben (sonst hieße Löschen neues Kontingent).
         _db.OwnGameSummaries.RemoveRange(await _db.OwnGameSummaries.Where(s => s.SavedGameId == id).ToListAsync());
+        await RemoveAnalysisAsync(userId, g);
         _db.SavedGames.Remove(g);
         await _db.SaveChangesAsync();
         return true;
+    }
+
+    /// <summary>Die eigene Analyse der Partie (<see cref="LineStudy"/>) samt Stellungen und offenen Aufträgen — nur, wenn keine andere
+    /// eigene Partie dieselben Züge hat (beide teilten sich die Analyse). Analysen anderer Konten bleiben.</summary>
+    private async Task RemoveAnalysisAsync(int userId, SavedGame g)
+    {
+        if (SavedGameAnalysisMarks.KeyOf(g.Pgn) is not { } key) return;
+        var study = await _db.LineStudies.Include(s => s.Positions).FirstOrDefaultAsync(s => s.UserId == userId && s.GameKey == key);
+        if (study is null) return;
+        var others = _db.SavedGames.AsNoTracking()
+            .Where(x => x.UserId == userId && x.Id != g.Id && (x.MoveCount == null || x.MoveCount == g.MoveCount))
+            .Select(x => x.Pgn).AsAsyncEnumerable();
+        await foreach (var pgn in others)
+            if (SavedGameAnalysisMarks.KeyOf(pgn) == key) return;
+        var jobIds = study.Positions.Where(p => p.AnalysisJobId != null).Select(p => p.AnalysisJobId!.Value).ToList();
+        _db.AnalysisJobs.RemoveRange(await _db.AnalysisJobs.Where(j => j.UserId == userId && jobIds.Contains(j.Id)).ToListAsync());
+        _db.LineStudyPositions.RemoveRange(study.Positions);
+        _db.LineStudies.Remove(study);
     }
 
     /// <summary>

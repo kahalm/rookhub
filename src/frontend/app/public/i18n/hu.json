@@ -5221,7 +5221,7 @@
     "notFound": "Ez a játszma nem létezik, vagy törölték.",
     "clubNoAccess": "Ezt a klubjátszmát csak a klub tagjai láthatják.",
     "toMyGames": "A játszmáimhoz",
-    "deleteConfirm": "Törlöd ezt a mentett játszmát?",
+    "deleteConfirm": "Törlöd a(z) „{{name}}” játszmát? A mentett elemzése is törlődik.",
     "deleteError": "A játszmát nem sikerült törölni.",
     "shared": {
       "notFound": "Ez a megosztott játszma nem létezik, vagy eltávolították."
