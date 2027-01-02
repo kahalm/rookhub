@@ -539,7 +539,7 @@ describe('GamesListComponent', () => {
     const c = fixture.componentInstance;
 
     c.remove(c.games[0]);
-    expect(ask).toHaveBeenCalledWith('games.deleteConfirm');
+    expect(ask).toHaveBeenCalledWith('games.deleteConfirm', { name: jasmine.stringContaining(' – ') });
     http.expectNone(r => r.method === 'DELETE');
     expect(c.games.length).toBe(1);
 

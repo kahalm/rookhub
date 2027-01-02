@@ -891,6 +891,7 @@ Aktionen und Querverweise, nie der Rückweg (d16). Gäste (öffentlicher Kurs ü
   passiert. Lösch-Rückfragen mit einem Schlüssel `….delete…Confirm` (`isDeleteConfirmKey`) bekommen „Löschen“
   (`common.delete`) von selbst; andere Gefahraktionen geben `labels.confirm` mit („Ersetzen“, „Verwerfen“ …),
   Rückfragen zum Zurücksetzen `common.reset` (d15). Am besten dasselbe Wort wie am auslösenden Knopf (1.245.6).
+- **Lösch-Rückfragen nennen, was gelöscht wird** (Name von Kurs, Raum, Repertoire, Partie, Linie), und sagen, was mitgeht.
 - **Einheit im Eingabefeld** („Min“, „%“) ist ein `matTextSuffix`; `matSuffix` ist für Symbole und klebt am Rand. (1.245.6)
 - **Breiten** (Ist: 360–760 px, häufig 440 / 400 / 560). **Regel ab jetzt:** einfache Frage/kurzes Formular
   400–440 px, Auswahl-Dialog 560 px, Inhalts-Dialog bis 760 px, immer `maxWidth: '94vw'`;
@@ -4068,3 +4069,4 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | 2027-01-01 | 1.249.0 · Gedankenstrich (d16) | Gedankenstrich in allen Sprachen, Oberflächen und Servertexten „ – “ statt „ — “ (6, 5.13, 8.3); in LeagueHub „ · “ zwischen Brettangabe und Paarung | Beide Striche standen gemischt, in `en.json` rund 500-mal „ — “ | Entscheidung des Betreibers 01.01.2027, Fund d16-rk-en-gedankenstrich-gemischt |
 | 2027-01-01 | Repertoire-Trainer | Lernen, Lesen und Abfragen im Aufbau der Brettansicht: zwei gleich große Bretter, Reiter „Züge“ / „Nachschlagen“, dieselbe Engine, Griff, Kommentarzeile; beim Lösen gesperrt, was die Lösung verriete (8.1) | Der Trainer sah anders aus als die Analyse, und das Brett änderte beim Ziehen seine Größe | Klickdummy, Wunsch User |
 | 2027-01-01 | Repertoire-Trainer | „Stellung im Baum“ führt bei Kommentar- und eigenen Zügen zur Stellung, von der sie abgehen (8.1) | Der Gesamtbaum blieb leer („kommt in deiner Auswahl nicht vor“) | Rückmeldung User |
+| 2027-01-02 | Lösch-Rückfragen | Die Rückfrage nennt, was gelöscht wird, und was mitgeht (5.6) | Bisher „Diese … löschen?“ ohne Namen | Entscheidung des Betreibers 02.01.2027 |
