@@ -879,6 +879,7 @@ Aktionen und Querverweise, nie der Rückweg (d16). Gäste (öffentlicher Kurs ü
   passiert. Lösch-Rückfragen mit einem Schlüssel `….delete…Confirm` (`isDeleteConfirmKey`) bekommen „Löschen“
   (`common.delete`) von selbst; andere Gefahraktionen geben `labels.confirm` mit („Ersetzen“, „Verwerfen“ …),
   Rückfragen zum Zurücksetzen `common.reset` (d15). Am besten dasselbe Wort wie am auslösenden Knopf (1.245.6).
+- **Lösch-Rückfragen nennen, was gelöscht wird** (Name von Kurs, Raum, Repertoire, Partie, Linie), und sagen, was mitgeht.
 - **Einheit im Eingabefeld** („Min“, „%“) ist ein `matTextSuffix`; `matSuffix` ist für Symbole und klebt am Rand. (1.245.6)
 - **Breiten** (Ist: 360–760 px, häufig 440 / 400 / 560). **Regel ab jetzt:** einfache Frage/kurzes Formular
   400–440 px, Auswahl-Dialog 560 px, Inhalts-Dialog bis 760 px, immer `maxWidth: '94vw'`;
@@ -4007,3 +4008,4 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | 2027-01-01 | 1.249.0 · E-Ink, Brett-Koordinaten (d16) | Im E-Ink-Modus entfallen die Brett-Koordinaten unter 340 px gezeichneter Breite (bisher unter 300 px), auf allen Oberflächen; außerhalb des Modus bleibt die Grenze bei 300 px (3.6, 5.12) | Am Boox ist das Brett im Aufgabenblatt bei 200 % UI-Größe rund 306 px breit, die Linienbuchstaben stießen an die Figuren | Entscheidung des Betreibers 01.01.2027, Fund d16-rk-eink-koordinaten-brett-306px |
 | 2027-01-01 | 1.249.0 · RookHub, öffentliche Startseite (d16) | Kopfleiste auf `/` und `/de` zurückgenommen: „Konto anlegen“ umrandet, „Anmelden“ bis 480 px ohne Füllung; Detailseiten und alle übrigen Gastseiten unverändert (8.1) | Zwei gefüllte Knöpfe mit demselben Ziel, in der Leiste und im Seitenkopf | Entscheidung des Betreibers 01.01.2027, Fund d16-rk-startseite-zwei-hauptknoepfe |
 | 2027-01-01 | 1.249.0 · Gedankenstrich (d16) | Gedankenstrich in allen Sprachen, Oberflächen und Servertexten „ – “ statt „ — “ (6, 5.13, 8.3); in LeagueHub „ · “ zwischen Brettangabe und Paarung | Beide Striche standen gemischt, in `en.json` rund 500-mal „ — “ | Entscheidung des Betreibers 01.01.2027, Fund d16-rk-en-gedankenstrich-gemischt |
+| 2027-01-02 | Lösch-Rückfragen | Die Rückfrage nennt, was gelöscht wird, und was mitgeht (5.6) | Bisher „Diese … löschen?“ ohne Namen | Entscheidung des Betreibers 02.01.2027 |

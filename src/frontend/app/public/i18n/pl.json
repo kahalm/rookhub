@@ -3462,7 +3462,7 @@
     "notFound": "Ta partia nie istnieje lub została usunięta.",
     "clubNoAccess": "Tę partię klubową widzą tylko członkowie klubu.",
     "toMyGames": "Do moich partii",
-    "deleteConfirm": "Usunąć tę zapisaną partię?",
+    "deleteConfirm": "Usunąć partię „{{name}}”? Zapisana analiza też zostanie usunięta.",
     "deleteError": "Nie udało się usunąć partii.",
     "shared": {
       "notFound": "Ta udostępniona partia nie istnieje lub została usunięta."

@@ -3462,7 +3462,7 @@
     "notFound": "Bu oyun mevcut değil veya kaldırıldı.",
     "clubNoAccess": "Bu kulüp oyununu yalnızca kulüp üyeleri görebilir.",
     "toMyGames": "Oyunlarıma",
-    "deleteConfirm": "Bu kayıtlı oyun silinsin mi?",
+    "deleteConfirm": "“{{name}}” oyunu silinsin mi? Kayıtlı analizi de silinir.",
     "deleteError": "Oyun silinemedi.",
     "shared": {
       "notFound": "Bu paylaşılan oyun mevcut değil veya kaldırıldı."

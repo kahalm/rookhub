@@ -3462,7 +3462,7 @@
     "notFound": "이 게임은 존재하지 않거나 삭제되었습니다.",
     "clubNoAccess": "이 클럽 대국은 클럽 회원만 볼 수 있습니다.",
     "toMyGames": "내 게임으로",
-    "deleteConfirm": "이 저장된 게임을 삭제할까요?",
+    "deleteConfirm": "‘{{name}}’ 게임을 삭제할까요? 저장된 분석도 함께 삭제됩니다.",
     "deleteError": "게임을 삭제할 수 없습니다.",
     "shared": {
       "notFound": "이 공유된 게임은 존재하지 않거나 삭제되었습니다."
