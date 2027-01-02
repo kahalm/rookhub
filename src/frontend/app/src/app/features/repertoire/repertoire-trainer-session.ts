@@ -250,10 +250,10 @@ export class TrainerSession extends TrainerLearnMode {
     if (this.currentStreak > this.bestStreak) this.bestStreak = this.currentStreak;
   }
 
-  /** Steht der Zug an dieser Stellung irgendwo im Repertoire? Schach- und Mattzeichen zählen nicht. */
+  /** Steht der Zug an dieser Stellung in irgendeiner Linie? (Der Graph kennt nur Stellungen mit geduldeten Zügen.) */
   private inRepertoire(cardKey: string, san: string | undefined): boolean {
     const bare = (s: string) => s.replace(/[+#]+$/, '');
-    return !!san && !!this.graph?.moves.get(cardKey)?.some(m => bare(m.san) === bare(san));
+    return !!san && this.lines.some(l => l.moves.some((m, i) => bare(m.san) === bare(san) && normFen(l.fens[i]) === cardKey));
   }
 
   /** Die geduldeten Alternativen ([%alt]) DIESER Stellung in der Form des gemeinsamen Kerns. Der Hauptzug wird

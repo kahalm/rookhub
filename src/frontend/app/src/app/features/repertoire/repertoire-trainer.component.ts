@@ -803,6 +803,7 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
     const { lines, notes } = splitNotes(parsed);
     this.ownNotes = notes;
     this.allLines = lines.filter(p => !isInfoLineGame(p.raw)).map(p => p.game);
+    this.s.lines = lines.map(p => p.game);
     this.rawByLine = new WeakMap(parsed.map(p => [p.game, p.raw] as [ParsedGame, string]));
     // Trainingsfarbe je Kapitel automatisch erkennen + manuelle Overrides drüberlegen. Dadurch
     // wird jede Linie aus der RICHTIGEN Seite abgefragt, auch wenn das Repertoire Kapitel beider

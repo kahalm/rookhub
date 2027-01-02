@@ -494,8 +494,20 @@ describe('TrainerSession — 0.886.0: Fehlzug bleibt stehen, Tipp, Überspringen
 });
 
 describe('TrainerSession: Fehlzug aus einer anderen Linie', () => {
+  it('auch mitten in der Linie', () => {
+    const pgn = ['[Event "R"]', '[White "a"]', '', '1. e4 e5 2. Nf3 *', '', '[Event "R"]', '[White "b"]', '', '1. e4 e5 2. Bc4 *', ''].join('\n');
+    const { s, clock, lines } = setup({ pgn });
+    s.lines = lines;
+    s.start([lines[0]]);
+    s.onMove({ orig: 'e2', dest: 'e4' } as any);
+    clock.advance(ADVANCE_MS.correct + OPP_MOVE_DELAY_MS);
+    s.onMove({ orig: 'f1', dest: 'c4' } as any);
+    expect([s.outcome, s.otherLine]).toEqual(['wrong', true]);
+  });
+
   it('bleibt ein Fehler, heißt aber so; ein Zug, den das Repertoire dort nicht hat, nicht', () => {
     const { s, lines } = setup({});
+    s.lines = lines;
     s.start([lines[0]]);
     s.onMove({ orig: 'd2', dest: 'd4' } as any);
     expect([s.outcome, s.otherLine]).toEqual(['wrong', true]);
