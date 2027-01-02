@@ -489,7 +489,13 @@ public class RepertoireTrainingService
             .Where(c => c.UserId == userId && c.RepertoireId == repertoireId && keys.Contains(c.CardKey))
             .ToListAsync(ct);
         var have = existing.Select(c => c.CardKey).ToHashSet();
-        foreach (var c in existing) { c.InPool = true; c.Paused = false; c.DueAt = now; if (learned) c.LastReviewedAt = now; }
+        foreach (var c in existing)
+        {
+            // Nochmal gelernt: die Linie läuft schon, ihre Fälligkeit bleibt.
+            if (!(learned && c.InPool && !c.Paused)) c.DueAt = now;
+            c.InPool = true; c.Paused = false;
+            if (learned) c.LastReviewedAt = now;
+        }
         foreach (var k in keys.Where(k => !have.Contains(k)))
             _db.RepertoireCardStates.Add(new RepertoireCardState
             {

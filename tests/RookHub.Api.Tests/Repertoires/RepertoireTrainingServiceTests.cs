@@ -266,6 +266,12 @@ public class RepertoireTrainingServiceTests : IDisposable
 
         await _service.PromoteAsync(user, repId, new() { "l1", "l2" }, learned: true);
         Assert.All((await _service.GetLineStatesAsync(user, repId))!, s => Assert.NotNull(s.LastReviewedAt));
+
+        var due = DateTime.UtcNow.AddDays(5);
+        foreach (var c in _db.RepertoireCardStates) c.DueAt = due;
+        await _db.SaveChangesAsync();
+        await _service.PromoteAsync(user, repId, new() { "l1" }, learned: true);
+        Assert.Equal(due, (await _service.GetLineStatesAsync(user, repId))!.Single(s => s.LineKey == "l1").DueAt);
     }
 
     [Fact]

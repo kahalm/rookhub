@@ -96,15 +96,25 @@ describe('TrainerSrSync', () => {
     expect(enqueue).not.toHaveBeenCalled();
   });
 
-  it('promoteLearned: eine Linie, die schon im Pool ist, bleibt unverändert (kein Aufruf, keine Queue)', () => {
+  it('promoteLearned: eine geübte Linie im Pool bleibt unverändert (kein Aufruf, keine Queue)', () => {
     const promote = jasmine.createSpy('promote');
     const { sync, enqueue } = make({ promote });
-    const card = st({ level: 5, dueAt: '2026-12-01T00:00:00.000Z' });
+    const card = st({ level: 5, dueAt: '2026-12-01T00:00:00.000Z', lastReviewedAt: '2026-11-01T00:00:00.000Z' });
     sync.setStates([card]);
     sync.promoteLearned(KEY);
     expect(sync.stateOf(KEY)).toEqual(card);
     expect(promote).not.toHaveBeenCalled();
     expect(enqueue).not.toHaveBeenCalled();
+  });
+
+  it('promoteLearned: eine nur aufgenommene Linie zählt nach dem Lernen als geübt, die Fälligkeit bleibt', () => {
+    const promote = jasmine.createSpy('promote').and.returnValue(of({ affected: 1 }));
+    const { sync } = make({ promote });
+    sync.setStates([st({ dueAt: '2026-12-01T00:00:00.000Z', lastReviewedAt: null })]);
+    sync.promoteLearned(KEY);
+    expect(sync.stateOf(KEY)!.dueAt).toBe('2026-12-01T00:00:00.000Z');
+    expect(sync.stateOf(KEY)!.lastReviewedAt).toBeTruthy();
+    expect(promote).toHaveBeenCalledOnceWith(5, [KEY], true);
   });
 
   it('promoteLearned: eine pausierte Linie im Pool läuft weiter und wird fällig', () => {

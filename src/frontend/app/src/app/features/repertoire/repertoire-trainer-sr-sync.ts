@@ -80,11 +80,13 @@ export class TrainerSrSync {
 
   /** Linie oft genug gelernt → in den Pool (sofort fällig). Lokal IMMER nachziehen; offline bzw. bei einem Fehler
    *  geht der Request in die Offline-Queue. Eine Linie, die schon im Pool ist (nochmal gelernt, etwa über den
-   *  Stellungsfilter), behält ihre Karte unverändert: Aufnehmen setzte ihre Fälligkeit auf jetzt. Eine pausierte läuft weiter. */
+   *  Stellungsfilter), behält ihre Karte; stand sie dort noch ungeübt, zählt sie jetzt als geübt (die Fälligkeit bleibt). Eine pausierte läuft weiter. */
   promoteLearned(key: string): void {
     const state = this.states.get(key);
-    if (state?.inPool && !state.paused) return;
-    this.states.set(key, { ...applyPromote(state, key, this.now), lastReviewedAt: new Date(this.now).toISOString() });
+    const running = !!state?.inPool && !state.paused;
+    if (running && state.lastReviewedAt) return;
+    const card = running ? state : applyPromote(state, key, this.now);
+    this.states.set(key, { ...card, lastReviewedAt: new Date(this.now).toISOString() });
     this.persist();
     const url = `/api/repertoires/${this.repId}/training/promote`;
     const body = { lineKeys: [key], learned: true };
