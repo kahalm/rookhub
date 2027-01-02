@@ -27,10 +27,10 @@ function branchLabel(top: AnalysisNode): string {
   return words.join(' ') + (node ? ' …' : '');
 }
 
-/** Wohin das Beenden führt: die Partieseite (`/games/:id`, `/g/…`, `/cg/…`) bekommt mit `?ply=` die Partiestellung, an der der Raum
+/** Wohin das Beenden führt: die Partieseite (`/games/:id`, `/club-games/:id` auch über `/s/…`, `/g/…`, `/cg/…`) bekommt mit `?ply=` die Partiestellung, an der der Raum
  *  zuletzt stand — sonst begänne die Partie wieder vorn. Andere Seiten bleiben wie sie waren. */
 export function roomReturnUrl(cameFrom: string, state: AnalysisRoomState): string {
-  if (!/^\/(games\/\d+|c?g\/)/.test(cameFrom)) return cameFrom;
+  if (!/^\/((s\/[^/]+\/)?(club-)?games\/\d+|c?g\/)/.test(cameFrom)) return cameFrom;
   const path: AnalysisNode[] = [];
   for (let n: AnalysisNode | null = state.current; n?.parent; n = n.parent) path.unshift(n);
   const line = state.sourceLine;
