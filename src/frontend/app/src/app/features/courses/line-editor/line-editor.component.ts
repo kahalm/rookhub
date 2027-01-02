@@ -164,7 +164,12 @@ export class LineEditorComponent implements LeaveConfirm {
       return;
     }
     this.api.getLineEdit(this.bookId, id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: line => { this.accept(line); this.ply.set(line.isInfoOnly ? 0 : line.startPly + 1); },
+      next: line => {
+        const place = this.drafts.takePlace(id);
+        this.accept(line);
+        this.ply.set(Math.min(place?.ply ?? (line.isInfoOnly ? 0 : line.startPly + 1), line.moves.length));
+        if (place) this.flipped.set(place.flipped);
+      },
       error: e => this.loadError.set(e ?? true),
     });
   }
@@ -267,7 +272,10 @@ export class LineEditorComponent implements LeaveConfirm {
           this.saving.set(false);
           this.accept(line);
           this.noteChapter(line.chapter);
-          if (!id) void this.router.navigate(['/courses', this.bookId, 'lines', line.id, 'edit'], { replaceUrl: true });
+          if (!id) {
+            this.drafts.keepPlace(line.id, this.ply(), this.flipped());
+            void this.router.navigate(['/courses', this.bookId, 'lines', line.id, 'edit'], { replaceUrl: true });
+          }
           this.snackbar.success(this.translate.instant('courses.editor.saved'));
           if (wasSolved && taskOf(JSON.parse(before)) !== taskOf(line)) this.offerUnsolved(line.id);
         },

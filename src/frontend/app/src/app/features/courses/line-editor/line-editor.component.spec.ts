@@ -88,6 +88,27 @@ describe('LineEditorComponent', () => {
     expect(c.canLeave()).toBeTrue();
   });
 
+  it('erstes Speichern einer neuen Linie: die neu aufgebaute Seite bleibt an der Stelle', () => {
+    const c = open(null);
+    spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    move('e2', 'e4'); move('e7', 'e5'); move('g1', 'f3'); move('b8', 'c6');
+    c.flip();
+    c.go(3);
+    c.save();
+    const drafts = TestBed.inject(LineDraftService);
+    const place = drafts.takePlace(9)!;
+    expect(place).toEqual(jasmine.objectContaining({ ply: 3, flipped: true }));
+    // So findet die neue Seite die Stelle vor:
+    drafts.keepPlace(9, place.ply, place.flipped);
+    c.lineId.set(9);
+    (TestBed.inject(CourseAuthoringApi) as unknown as Record<string, jasmine.Spy>)['getLineEdit'].and.returnValue(of(stored({ id: 9 })));
+    c.load();
+    expect(c.ply()).toBe(3);
+    expect(c.flipped()).toBeTrue();
+    c.load();   // nur einmal: später öffnet die Linie wieder an der Aufgabe
+    expect(c.ply()).toBe(2);
+  });
+
   it('öffnet an der Aufgabe, zeigt Löserzüge, Alternative und Kommentar', () => {
     const c = open(7);
     expect(c.ply()).toBe(2);
