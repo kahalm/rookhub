@@ -1927,7 +1927,7 @@
         "eloOpen": "bilo koji",
         "eloHint": "Lichess grupira rejting u stupnjeve: 1800–2200 znači rejting od 1800 do 2199 (prosjek oba igrača).",
         "mastersHint": "Majstorske partije su partije za pločom igrača s rejtingom od 2200 naviše – ondje se ne mogu filtrirati ni rejting ni tempo.",
-        "scope": "Vrijedi na ovom uređaju za tražilicu rupa, „Najčešće prve“ u treneru, popularnost u stablu i explorer na ploči za analizu.",
+        "scope": "Vrijedi za tvoj račun, na svim uređajima, za tražilicu rupa, „Najčešće prve“ u treneru, popularnost u stablu i explorer na ploči za analizu.",
         "noSpeed": "Odaberi barem jedan tempo."
       },
       "summary": {
@@ -1992,7 +1992,7 @@
     },
     "mergedHoles": {
       "back": "Natrag na zajedničko stablo",
-      "against": "Pretražuju se svi repertoari odabrani u zajedničkom stablu.",
+      "against": "Pretražuju se svi repertoari odabrani u zajedničkom stablu.", "againstOnly": "Pretražuje se samo izbor s kojim je otvoreno zajedničko stablo.",
       "help": "Pretražuje više repertoara odjednom. Rupa je samo potez na koji nijedan odabrani repertoar nema odgovor, ni drugim redoslijedom poteza.\n\nKlik na rupu prikazuje je na ploči. „U zajedničkom stablu“ otvara poziciju prije nje, gdje možeš odigrati potez i odgovoriti na njega.",
       "noLines": "Odabrani repertoari nemaju linija za ovu boju.",
       "all": "Traži u svim repertoarima zajedno"

@@ -1491,7 +1491,7 @@
         "eloOpen": "qualquer",
         "eloHint": "O Lichess agrupa o rating por faixas: 1800–2200 significa de 1800 a 2199 (média dos dois jogadores).",
         "mastersHint": "Partidas de mestres são partidas presenciais de jogadores com 2200 ou mais – aí não é possível filtrar rating nem ritmo.",
-        "scope": "Aplica-se neste dispositivo ao localizador de buracos, a «Mais frequentes primeiro» no treinador, à popularidade na árvore e ao explorador do tabuleiro de análise.",
+        "scope": "Aplica-se à tua conta, em todos os dispositivos, ao localizador de buracos, a «Mais frequentes primeiro» no treinador, à popularidade na árvore e ao explorador do tabuleiro de análise.",
         "noSpeed": "Escolha pelo menos um ritmo."
       },
       "summary": {

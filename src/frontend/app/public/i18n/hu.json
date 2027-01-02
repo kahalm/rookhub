@@ -1480,7 +1480,7 @@
         "eloOpen": "bármennyi",
         "eloHint": "A Lichess sávokban csoportosítja az Élő-pontokat: az 1800–2200 1800 és 2199 közötti pontszámot jelent (a két játékos átlaga).",
         "mastersHint": "A mesterjátszmák 2200 Élő-pont feletti játékosok táblás játszmái – ott sem az Élő-pont, sem az időbeosztás nem szűrhető.",
-        "scope": "Ezen az eszközön érvényes a lyukkeresőre, az edző „Leggyakoribb elöl” sorrendjére, a fa népszerűségi adataira és az elemzőtábla explorerére.",
+        "scope": "A fiókodban, minden eszközödön érvényes a lyukkeresőre, az edző „Leggyakoribb elöl” sorrendjére, a fa népszerűségi adataira és az elemzőtábla explorerére.",
         "noSpeed": "Válassz legalább egy időbeosztást."
       },
       "summary": {
@@ -1545,7 +1545,7 @@
     },
     "mergedHoles": {
       "back": "Vissza a közös fához",
-      "against": "A keresés a közös fában kiválasztott összes repertoárra kiterjed.",
+      "against": "A keresés a közös fában kiválasztott összes repertoárra kiterjed.", "againstOnly": "A keresés csak arra a kiválasztásra terjed ki, amellyel a közös fát megnyitottad.",
       "help": "Egyszerre több repertoárban keres. Lyuk csak az a lépés, amelyre egyik kiválasztott repertoár sem ad választ, más lépéssorrenddel sem.\n\nEgy lyukra kattintva megjelenik a táblán. „A közös fában” az előtte lévő állást nyitja meg, ott meglépheted és megválaszolhatod a lépést.",
       "noLines": "A kiválasztott repertoárokban nincs ilyen színű változat.",
       "all": "Keresés az összes repertoárban együtt"
