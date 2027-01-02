@@ -57,6 +57,9 @@ Gerechnet wird in C# über die schlanken Spalten ALLER Partien der Lasche (Namen
 kein PGN), danach filtert die Datenbank per `Id IN (…)` — Suche, `take` und Zählung sehen dieselbe Menge. Ohne Profilnamen
 und Konten bleibt nur Regel 1–2.
 
+**Eigene Seite in der Liste**: `mySide` = `white`/`black` nach denselben vier Regeln (`SavedGameOwnership.SideOf`), `null`, wenn keine
+oder beide Seiten passen. Die Liste setzt den eigenen Namen fett und startet „Fehler“ mit `/games/{id}?train=<Seite>`.
+
 **Zusammenfassung in der Liste** (0.954.0, `OwnGameSummaries.ListStatesAsync`; Wunsch 2026-11-10 „zeig an, wenn es eine
 fertige gibt oder eine angefragt wurde“). Drei Abfragen je Seite (eigene Zusammenfassungen, Vereins-Zusammenfassungen der
 verbundenen Partien, Vereine des Nutzers), keine je Partie. Vorrang: (1) eigene Zusammenfassung mit Text oder offener

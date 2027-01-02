@@ -31,28 +31,29 @@ describe('GamesListComponent', () => {
       return fixture.nativeElement as HTMLElement;
     }
 
-    it('Angaben beginnen unter den Namen, kein nackter Strich, nichts läuft über', async () => {
+    it('Handy: Namen, eine Zeile Angaben, ein Knopf — gleich hohe Zeilen, nichts läuft über', async () => {
       const el = await page();
       expect(getComputedStyle(el.querySelector('.no-analysis')!.parentElement!).display).withContext('breite Tabelle').not.toBe('none');
       for (const w of [320, 360, 390, 480]) {
         inFrame(el, w, root => {
-          const [done, bare] = Array.from(root.querySelectorAll<HTMLElement>('.row.game'));
-          const box = (r: HTMLElement, s: string) => r.querySelector(s)!.getBoundingClientRect();
-          expect(box(bare, '.no-analysis').width).withContext(`${w}: Strich`).toBe(0);
-          for (const [r, first] of [[done, '.accuracy'], [bare, '.moves']] as const) {
-            const names = box(r, '.players');
-            expect(Math.abs(box(r, first).left - names.left)).withContext(`${w}: ${first} an der Namenskante`).toBeLessThanOrEqual(1);
-            for (const s of ['.moves', '.date']) expect(box(r, s).left).withContext(`${w}: ${s} nie links der Namen`).toBeGreaterThanOrEqual(names.left - 1);
-            expect(box(r, first).top).withContext(`${w}: ${first} unter den Namen`).toBeGreaterThanOrEqual(names.bottom);
-            expect(box(r, '.score').top).withContext(`${w}: Ergebnis neben den Namen`).toBeLessThan(names.bottom);
+          const rows = Array.from(root.querySelectorAll<HTMLElement>('.row.game'));
+          for (const r of rows) {
+            const names = r.querySelector('.players')!.getBoundingClientRect(), line = r.querySelector('.phone-line')!.getBoundingClientRect();
+            expect(line.top).withContext(`${w}: Angaben unter den Namen`).toBeGreaterThanOrEqual(names.bottom - 1);
+            expect(r.querySelector('.place')!.getClientRects().length).withContext(`${w}: keine Spalten`).toBe(0);
             expect(r.scrollWidth).toBeLessThanOrEqual(r.clientWidth);
           }
-          expect(Math.abs(box(bare, '.mistakes').left - box(bare, '.players').left)).withContext(`${w}: Fußzeile`).toBeLessThanOrEqual(1);
+          expect(new Set(rows.map(r => Math.round(r.getBoundingClientRect().height))).size).withContext(`${w}: Höhe`).toBe(1);
+          // DESIGN 4.6 Nr. 6: „keine Engine frei“ steht am Handy unter der Liste.
+          expect(root.querySelector('.no-engine')!.getBoundingClientRect().top).toBeGreaterThanOrEqual(rows[1].getBoundingClientRect().bottom);
+          const lines = rows.map(r => r.querySelector('.phone-line')!.textContent!.replace(/\s+/g, ' '));
+          expect(lines[0]).toContain('Liga · 2026 · 85 · 79 %');
+          expect(lines[1]).toContain('43 Züge');
         });
       }
     });
 
-    it('480 × 640: Häkchen unter Suche und „Filter“, Suchfeld breit genug, Liste beginnt über 40 % der Höhe', async () => {
+    it('480 × 640: „Filter“ neben der Suche, Suchfeld breit genug, Liste beginnt über 40 % der Höhe', async () => {
       // Rahmen der App: die gemeinsamen Maße niedriger Fenster (styles.scss) hängen an „app-navbar ~ main“.
       const shell = document.createElement('div');
       shell.innerHTML = '<app-navbar></app-navbar><main></main>';
@@ -60,10 +61,9 @@ describe('GamesListComponent', () => {
       const m = inFrame(shell, 480, root => {
         root.ownerDocument.body.style.margin = '0';
         const box = (s: string) => root.querySelector(s)!.getBoundingClientRect();
-        return { search: box('.games-search'), mine: box('.only-mine'), filter: box('.filters-toggle'), row: box('.row.game').top - root.getBoundingClientRect().top };
+        return { search: box('.games-search'), filter: box('.filters-toggle'), row: box('.row.game').top - root.getBoundingClientRect().top };
       }, 640);
       expect(m.search.width).toBeGreaterThan(250);
-      expect(m.mine.top).toBeGreaterThanOrEqual(m.search.bottom);
       expect(m.filter.top).toBeLessThan(m.search.bottom);
       expect(m.row + 56).toBeLessThanOrEqual(256);
     });
@@ -145,11 +145,12 @@ describe('GamesListComponent', () => {
     fixture.detectChanges();
     const header = fixture.nativeElement.querySelector('.header') as HTMLElement;
     expect(header.querySelector(':scope > h1')).not.toBeNull();
-    const actions = Array.from(header.querySelectorAll(':scope > .header-actions > *')) as HTMLElement[];
+    const actions = Array.from(header.querySelectorAll(':scope > .header-actions > .mat-mdc-button-base')) as HTMLElement[];
     expect(actions.map(a => a.className.includes('pgn-upload') ? 'pgn' : a.className.includes('mistakes-collection') ? 'mistakes' : '?'))
-      .toEqual(['mistakes', 'pgn']);
-    // d15: genau ein gefüllter Hauptknopf, ganz rechts wie bei Kursen und E-Books.
-    expect(actions.map(a => a.classList.contains('mat-mdc-unelevated-button'))).toEqual([false, true]);
+      .toEqual(['mistakes', 'pgn', '?']);   // „?“ = ⋮ am Handy, dort liegt „Fehler nachspielen“
+    expect(actions[2].classList).toContain('phone-only');
+    // d15: genau ein gefüllter Hauptknopf, rechts wie bei Kursen und E-Books.
+    expect(actions.map(a => a.classList.contains('mat-mdc-unelevated-button'))).toEqual([false, true, false]);
   });
 
   // „Partie analysieren" in der Liste (seit 0.512.0): kein PGN mehr nachladen — der Server hat es —, und man
@@ -210,12 +211,7 @@ describe('GamesListComponent', () => {
     fixture.detectChanges();
     expect(el.querySelector('.progress')).toBeNull();
     expect(el.querySelector('button.analyze')).toBeNull();
-    // Je Seite eine Zeile, auf Höhe des Spielernamens daneben.
-    // Farbquadrate wie vor den Namen: ♚ sähe in heller Schrift auf dunklem Grund wie Weiß aus.
-    const sides = Array.from(el.querySelectorAll('.accuracy > span'));
-    expect(sides.map(e => e.textContent!.trim())).toEqual(['games.review.white 87%', 'games.review.black 72%']);
-    expect(sides.map(e => e.querySelector('.dot')!.className)).toEqual(['dot white', 'dot black']);
-    expect(el.querySelector('.accuracy')!.textContent).not.toMatch(/[♔♚]/);
+    expect(el.querySelector('.accuracy')!.textContent).toBe('87 · 72%');
     tick(ANALYSIS_POLL_MS);
     http.expectNone(listRequest);
     discardPeriodicTasks();
@@ -235,19 +231,15 @@ describe('GamesListComponent', () => {
     const el: HTMLElement = fixture.nativeElement;
     expect(el.querySelectorAll('button.analyze').length).toBe(2);
     expect(el.querySelectorAll('.progress').length).toBe(0);
-    expect(Array.from(el.querySelectorAll('.accuracy > span')).map(e => e.textContent!.trim())).toEqual(['games.review.white 100%', 'games.review.black —']);
-    // Am Handy (ohne Spaltenkopf) stehen Genauigkeit als Etikett mit Trenner und die Zugzahl mit Einheit da.
-    expect(el.querySelector('.accuracy .sep')!.textContent).toBe('·');
-    expect(el.querySelectorAll('.moves .moves-num').length).toBe(3);
+    expect(el.querySelector('.accuracy')!.textContent).toBe('100% · –');
     // „Züge“ sind ganze Züge, nicht Halbzüge (Durchklicken 1.245.1: eine Partie mit 4 Zügen zeigte 8).
     expect([7, 8, 1].map(fullMoves)).toEqual([4, 4, 1]);
-    expect(el.querySelectorAll('.moves .moves-label').length).toBe(3);
     tick(ANALYSIS_POLL_MS);
     http.expectNone(listRequest);   // nichts läuft → kein Nachfragen
     discardPeriodicTasks();
   }));
 
-  it('opens a game as a page: name and play button link to /games/:id (no dialog since 0.513.0)', async () => {
+  it('opens a game as a page: the row links to /games/:id (no dialog since 0.513.0)', async () => {
     const { fixture, http } = await setup();
     fixture.detectChanges();
     http.expectOne(req => req.method === 'GET' && req.url.startsWith('/api/games') && !req.url.startsWith('/api/games/'))
@@ -256,7 +248,8 @@ describe('GamesListComponent', () => {
     fixture.detectChanges();
 
     const links = Array.from(fixture.nativeElement.querySelectorAll('a[href="/games/4"]')) as HTMLAnchorElement[];
-    expect(links.length).toBe(2);   // Spielernamen + Abspiel-Knopf
+    expect(links.length).toBe(1);   // die Namen; ihr Ziel deckt die ganze Zeile ab
+    expect(links[0].classList).toContain('rh-tile-target');
     http.expectNone('/api/games/4');
   });
 
@@ -276,17 +269,42 @@ describe('GamesListComponent', () => {
     shareToken: 't' + id, createdAt: '2026-09-24T00:00:00Z', mistakes,
   });
 
-  it('zeigt je Partie den Stand des Fehler-Trainings', async () => {
-    const { fixture } = await setupMitPartien([partie(1, { total: 7, solved: 4, open: 3, solvedPlies: [2, 4, 6, 8], lastTrainedAt: '2026-09-24T10:00:00Z' })]);
+  it('nächster Schritt je Zeile: Analysieren, Fehler, nachgespielt', async () => {
+    const done = { status: 'done', analyzed: 1, total: 1 };
+    const { fixture } = await setupMitPartien([
+      partie(1),
+      { ...partie(2, { total: 7, solved: 4, open: 3, solvedPlies: [2, 4, 6, 8] }), analysis: done, mySide: 'black' },
+      { ...partie(3, { total: 7, solved: 7, open: 0, solvedPlies: [] }), analysis: done, mySide: 'white' },
+      { ...partie(4), analysis: done, mySide: 'white' },
+      { ...partie(5), analysis: done },
+    ]);
+    const c = fixture.componentInstance;
+    expect(c.games.map(g => c.nextStep(g))).toEqual(['analyze', 'mistakes', 'replayed', 'mistakes', null]);
+    const rows = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('.row.game'));
+    // Offene Fehler getönt, noch nie nachgespielt umrandet; beide starten gleich mit der eigenen Seite.
+    const train = rows.map(r => r.querySelector<HTMLAnchorElement>('a.train'));
+    expect(train.map(a => a?.getAttribute('href') ?? null)).toEqual([null, '/games/2?train=black', null, '/games/4?train=white', null]);
+    expect(train[1]!.classList).toContain('mat-tonal-button');
+    expect(train[3]!.classList).not.toContain('mat-tonal-button');
+    expect(rows[2].querySelector('.mistakes')!.textContent).toContain('games.mistakes.replayed');
+    c.uploadStatus = { engineAvailable: false } as never;
+    expect(c.nextStep(c.games[0])).toBeNull();
+  });
 
-    // Im Test sind keine Übersetzungen geladen (die Vorlage zeigt die Schlüssel). Seit 0.526.3 steht in der Zeile nur
-    // noch „Fehler nachgespielt" (gewünscht 2026-09-24) — die Zahlen wandern in den Tooltip.
-    const el = (fixture.nativeElement as HTMLElement).querySelector('.mistakes.open');
+  it('der eigene Name steht fett, sonst keiner', async () => {
+    const { fixture } = await setupMitPartien([{ ...partie(1), mySide: 'black' }, partie(2)]);
+    expect(Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.p.me .name')).map(e => e.textContent)).toEqual(['b']);
+  });
 
-    expect(el).toBeTruthy();
-    expect(el!.textContent).toContain('games.mistakes.replayed');
-    expect(el!.textContent).not.toContain('games.mistakes.progressShort');
-    expect(fixture.componentInstance.games[0].mistakes).toEqual(jasmine.objectContaining({ solved: 4, total: 7, open: 3 }));
+  it('Herkunft: Turnier vor Plattform; Liga und Jahrgang nur, wenn das Turnier sie nicht nennt; Tags dahinter', async () => {
+    const { fixture } = await setupMitPartien([
+      { ...partie(1), classifier1: 'Lichess', classifier2: 'Blitz', tags: ['x'] },
+      { ...partie(2), event: 'TMM Landesliga 2025/2026 · R5', classifier1: 'Landesliga', classifier2: '2025/26' },
+      { ...partie(3), event: 'Vereinsabend', classifier1: 'Landesliga', tags: ['y', 'z'] },
+    ]);
+    const c = fixture.componentInstance;
+    expect(c.games.map(g => [c.placeOf(g), c.labelsOf(g)])).toEqual([
+      ['Lichess · Blitz', '#x'], ['TMM Landesliga 2025/2026 · R5', ''], ['Vereinsabend', 'Landesliga · #y · #z']]);
   });
 
   // Die Liste im Schnitt der chess.com-Uebersicht (0.526.0): Spieler mit Wertung, Punkte untereinander,
@@ -297,10 +315,10 @@ describe('GamesListComponent', () => {
     }]);
     const el = fixture.nativeElement as HTMLElement;
 
-    expect(Array.from(el.querySelectorAll('.elo')).map(e => e.textContent!.trim())).toEqual(['(1632)', '(1667)']);
+    expect(Array.from(el.querySelectorAll('.elo')).map(e => e.textContent!.trim())).toEqual(['1632', '1667']);
     // Ergebnis 1-0: die Punkte stehen untereinander, die Gewinnerseite hervorgehoben.
-    expect(Array.from(el.querySelectorAll('.score span')).map(e => e.textContent!.trim())).toEqual(['1', '0']);
-    expect(el.querySelector('.score .win')!.textContent!.trim()).toBe('1');
+    expect(Array.from(el.querySelectorAll('.score')).map(e => e.textContent!.trim())).toEqual(['1', '0']);
+    expect(el.querySelector('.score.win')!.textContent!.trim()).toBe('1');
     // Uebersetzungen sind im Test nicht geladen — geprueft wird der gewaehlte Schluessel.
     expect(el.querySelector('.tc')!.textContent).toContain('games.tc.plus');
   });
@@ -320,8 +338,8 @@ describe('GamesListComponent', () => {
     const el = fixture.nativeElement as HTMLElement;
 
     expect(el.querySelector('.elo')).toBeNull();
-    expect(el.querySelector('.tc')).toBeNull();
-    expect(Array.from(el.querySelectorAll('.score span')).map(e => e.textContent!.trim())).toEqual(['', '']);
+    expect(el.querySelector('.tc')!.textContent!.trim()).toBe('');
+    expect(Array.from(el.querySelectorAll('.score')).map(e => e.textContent!.trim())).toEqual(['', '']);
   });
 
   it('ohne Training steht dort nichts', async () => {
@@ -349,8 +367,8 @@ describe('GamesListComponent', () => {
     expect((fixture.nativeElement as HTMLElement).querySelectorAll('.game').length).toBe(1);
   });
 
-  // v1-rk-games-mobile-fold-lead-filters-open: am Handy liegen die Filter hinter „Filter ▾"; gesetzte Filter als Chips mit ✕.
-  it('zeigt gesetzte Filter als Chips neben „Filter ▾" und nimmt sie per ✕ zurück', async () => {
+  // Die Filter liegen auf jeder Breite hinter „Filter“ (DESIGN 5.3); gesetzte stehen als Chips mit ✕ daneben.
+  it('zeigt gesetzte Filter als Chips neben „Filter“ und nimmt sie per ✕ zurück', async () => {
     const { fixture } = await setupMitPartien([
       { ...partie(1), classifier1: 'Liga A', classifier2: '2025' },
       { ...partie(2), classifier1: 'Liga B', classifier2: '2026' },
@@ -358,7 +376,7 @@ describe('GamesListComponent', () => {
     const c = fixture.componentInstance;
     const el = fixture.nativeElement as HTMLElement;
     expect(c.filtersOpen()).toBeFalse();
-    expect(el.querySelector('.classifier-filters.open')).toBeNull();
+    expect(el.querySelector('.classifier-filters')).toBeNull();
     expect(el.querySelectorAll('.filter-chip').length).toBe(0);
     c.filter1 = 'Liga A';
     fixture.detectChanges();
@@ -370,37 +388,39 @@ describe('GamesListComponent', () => {
     expect(el.querySelectorAll('.filter-chip').length).toBe(0);
     (el.querySelector('.filters-toggle') as HTMLButtonElement).click();
     fixture.detectChanges();
-    expect(el.querySelector('.classifier-filters.open')).not.toBeNull();
+    expect(el.querySelector('.classifier-filters')).not.toBeNull();
     expect(el.querySelector('.filters-toggle')!.getAttribute('aria-expanded')).toBe('true');
   });
 
-  // d13-rk-gespeicherte-partien-vorlauf (Karma-Fenster 1400 px): Suche, „Nur meine Partien“ und die Filterfelder in EINER Zeile.
-  it('d13: am Laptop stehen Suche, Häkchen und Filterfelder in einer Zeile; „nur offene Fehler“ wird am Handy zum Chip', async () => {
+  it('„Filter“ klappt Häkchen und Auswahlfelder unter der Suche auf; „nur meine“ und „nur offene Fehler“ werden zum Chip', async () => {
     const { fixture } = await setupMitPartien([
       { ...partie(1, { total: 3, solved: 1, open: 2 }), classifier1: 'Liga A', classifier2: '2025' },
       { ...partie(2), classifier1: 'Liga B', classifier2: '2026' },
     ]);
     const el = fixture.nativeElement as HTMLElement;
-    const mid = (sel: string) => { const r = el.querySelector(sel)!.getBoundingClientRect(); return r.top + r.height / 2; };
-    const line = mid('.controls .games-search');
+    const c = fixture.componentInstance;
+    c.filtersOpen.set(true);
+    fixture.detectChanges();
+    const search = el.querySelector('.games-search')!.getBoundingClientRect();
     for (const sel of ['.only-mine', '.only-open', 'mat-form-field:has(.filter1)', 'mat-form-field:has(.filter2)']) {
-      expect(Math.abs(mid('.controls ' + sel) - line)).withContext(sel).toBeLessThan(6);
+      expect(el.querySelector('#games-filters ' + sel)!.getBoundingClientRect().top).withContext(sel).toBeGreaterThanOrEqual(search.bottom);
     }
     expect(getComputedStyle(el.querySelector('p.hint')!).display).toBe('none');
-    const c = fixture.componentInstance;
     c.onlyOpen = true;
-    expect(c.activeFilters().map(f => f.which)).toEqual(['onlyOpen']);
+    c.mine.set(true);
+    expect(c.activeFilters().map(f => f.which)).toEqual(['mine', 'onlyOpen']);
     c.clearFilter('onlyOpen');
     expect(c.onlyOpen).toBeFalse();
+    const setMine = spyOn(c, 'setMine');
+    c.clearFilter('mine');
+    expect(setMine).toHaveBeenCalledOnceWith(false);
   });
 
-  it('d13: die Kopfknöpfe tragen ihren vollen Namen im aria-label/title (niedrige Fenster zeigen nur das Symbol)', async () => {
+  it('„PGN hochladen“ trägt seinen vollen Namen im aria-label/title (am Handy nur das Symbol)', async () => {
     const { fixture } = await setupMitPartien([partie(1)]);
-    const el = fixture.nativeElement as HTMLElement;
-    for (const [sel, key] of [['.pgn-upload', 'games.pgnUpload.button'], ['.mistakes-collection', 'games.mistakes.collection.button']]) {
-      expect(el.querySelector(sel)!.getAttribute('aria-label')).toBe(key);
-      expect(el.querySelector(sel)!.getAttribute('title')).toBe(key);
-    }
+    const upload = (fixture.nativeElement as HTMLElement).querySelector('.pgn-upload')!;
+    expect(upload.getAttribute('aria-label')).toBe('games.pgnUpload.button');
+    expect(upload.getAttribute('title')).toBe('games.pgnUpload.button');
   });
 
   // a1-rk-games-native-auswahl: dieselben Filter wie auf /games/mistakes als mat-select (DESIGN 5.8), kein natives <select>.
@@ -409,6 +429,8 @@ describe('GamesListComponent', () => {
       { ...partie(1), classifier1: 'Liga A', classifier2: '2025', tags: ['x'] },
       { ...partie(2), classifier1: 'Liga B', classifier2: '2026' },
     ]);
+    fixture.componentInstance.filtersOpen.set(true);
+    fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
@@ -763,43 +785,4 @@ describe('GamesListComponent Freitextsuche', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.search-truncated')).not.toBeNull();
   }));
-});
-
-describe('GamesListComponent Layout', () => {
-  const css = ((GamesListComponent as any).ɵcmp.styles as string[]).join('\n').replace(/\s+/g, ' ')
-    .replace(/\[_ngcontent-%COMP%\]/g, '');
-  const phone = css.slice(css.indexOf('@media (max-width: 600px)'));
-  const desk = css.slice(0, css.indexOf('@media (max-width: 600px)'));
-  it('klappt die Filter am Handy zu und zeigt dort Kurztexte in den Kopfknöpfen', () => {
-    expect(desk).toMatch(/\.filters-bar \{ ?display: none/);
-    expect(phone).toMatch(/\.filters-bar \{ ?display: contents/);
-    expect(phone).toMatch(/\.classifier-filters:not\(\.open\) \{ ?display: none/);
-    expect(phone).toMatch(/\.label-long \{ ?display: none/);
-    expect(phone).toMatch(/\.label-short \{ ?display: inline/);
-  });
-
-  // d3-rk-games-liste-mobile-namen-versetzt: feste Typspalte am Handy, Tempo unter dem Symbol.
-  it('setzt am Handy die Typspalte fest auf 56 px, das Tempo darunter', () => {
-    const mobile = css.slice(css.indexOf('@media (max-width: 768px)'));
-    expect(mobile).toMatch(/\.kind \{ ?flex: 0 0 56px; margin-left: -66px; flex-direction: column;/);
-    expect(mobile).toMatch(/\.tc \{ ?font-size: 0\.7rem;/);
-  });
-
-  // a1-rk-games-handy-filter-abstand: 12 px zwischen „Filter ▾“ bzw. offenen Filtern und der ersten Partie; Einleitung ohne Waisenwort.
-  it('lässt am Handy 12 px Luft unter der Filterzeile und bricht die Einleitung ausgewogen um', () => {
-    expect(phone).toMatch(/\.controls \{[^}]*margin: 4px 0 12px/);
-    expect(desk).toMatch(/\.hint \{[^}]*text-wrap: pretty/);
-  });
-
-  // d13-rk-gespeicherte-partien-vorlauf: EINE Leiste statt drei Zeilen, Erklärsatz auf jeder Breite im ⓘ, Engine-Zeile am
-  // Handy unter der Liste.
-  it('d13: Erklärsatz im ⓘ auf allen Breiten, Filter ab 900 px in der Suchzeile, Engine-Zeile am Handy unter der Liste', () => {
-    expect(desk).toMatch(/\.hint\.has-games \{ ?display: none/);
-    expect(desk).toMatch(/\.hint-i \{ ?display: inline-flex/);
-    expect(desk).toMatch(/@media \(min-width: 900px\) \{ ?\.classifier-filters \{ ?display: contents/);
-    expect(phone).toMatch(/\.games-search \{ ?flex: 1 1 calc\(100% - 140px\); max-width: none; order: -2/);
-    // „Filter ▾“ neben der Suche: die Chips passen neben das Häkchen, kein eigener Streifen (sonst 43 % Vorlauf).
-    expect(phone).toMatch(/\.filters-toggle \{ ?margin-left: auto; order: -1/);
-    expect(phone).toMatch(/\.list-panel > \.no-engine \{ ?order: 1/);
-  });
 });

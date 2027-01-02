@@ -1261,7 +1261,6 @@
       "fileCount": "{{count}} fichiers",
       "fileCountOne": "{{count}} fichier",
       "public": "Public",
-      "private": "Privé",
       "searchPlaceholder": "Rechercher des répertoires…",
       "noMatch": "Aucun répertoire ne correspond à « {{query}} ».",
       "open": "Ouvrir",
@@ -1281,20 +1280,13 @@
       "newShort": "Nouveau",
       "infoLabel": "À propos de RepCheck et de ces sections",
       "extHintLink": "En savoir plus dans l'aide",
-      "sectionExtension": "Pour RepCheck et la préparation",
-      "sectionExtensionHint": "Répertoires avec lesquels l'extension RepCheck compare sur chess.com / Lichess et que la préparation de joueur propose comme lignes d'entraînement contre un adversaire.",
-      "sectionOther": "Autres répertoires",
-      "sectionOtherHint": "Utilisés ni par RepCheck ni par la préparation de joueur. Activez « Utiliser pour l'extension et la préparation » dans la boîte de dialogue de modification pour remonter un répertoire.",
-      "extensionBadge": "Utilisé par l'extension RepCheck et par la préparation de joueur",
       "sectionSharedWithMe": "Partagés avec moi",
       "sectionSharedWithMeHint": "Répertoires que d'autres membres ont partagés avec vous.",
       "offlineSaveTooltip": "Enregistrer le répertoire hors ligne (s'entraîner sans Internet)",
       "offlineRemoveTooltip": "Supprimer la copie hors ligne",
       "offlineSaved": "« {{name}} » enregistré hors ligne",
       "offlineRemoved": "« {{name}} » retiré du hors ligne",
-      "offlineFailed": "Impossible d'enregistrer le répertoire hors ligne",
-      "sectionRecent": "Semaine dernière",
-      "sectionRecentHint": "Entraînés ou créés au cours des 7 derniers jours."
+      "offlineFailed": "Impossible d'enregistrer le répertoire hors ligne"
     },
     "detail": {
       "parsing": "Lecture du répertoire … {{done}} sur {{total}} lignes",
@@ -1310,8 +1302,6 @@
       "kind": "Catégorie",
       "create": "Créer",
       "editTitle": "Modifier le répertoire",
-      "useForExtension": "Utiliser pour l'extension et la préparation",
-      "useForExtensionHint": "Si activé, l'extension de navigateur utilise ce répertoire pour détecter les écarts, et la préparation de joueur propose ses lignes comme lignes d'entraînement contre un adversaire.",
       "chessableCourseId": "ID de cours Chessable",
       "chessableCourseIdHint": "ID numérique du cours dans l'URL Chessable (p. ex. 12345). Lie ce répertoire à un cours Chessable."
     },
@@ -1339,7 +1329,6 @@
       },
       "sr": {
         "reviewAll": "Réviser les lignes dues",
-        "reviewShort": "Réviser",
         "learnShort": "Apprendre",
         "flashcardsShort": "Cartes mémoire",
         "learnAll": "Apprendre de nouvelles lignes",
@@ -1350,12 +1339,8 @@
         "review": "Réviser",
         "addToPool": "Ajouter au pool d'entraînement",
         "makeDue": "Rendre due maintenant",
-        "makeAllDue": "Tout rendre dû maintenant",
-        "addAll": "Tout ajouter au pool",
         "pause": "Pause",
         "resume": "Reprendre",
-        "pauseAll": "Tout mettre en pause",
-        "resumeAll": "Tout reprendre",
         "resetChapter": "Réinitialiser la progression",
         "resetChapterConfirm": "Réinitialiser la progression du chapitre « {{chapter}} » ? Les données d’entraînement de {{count}} lignes seront supprimées et ces lignes seront de nouveau considérées comme nouvelles.",
         "resetChapterConfirmOne": "Réinitialiser la progression du chapitre « {{chapter}} » ? Les données d’entraînement de cette ligne seront supprimées et elle sera de nouveau considérée comme nouvelle.",
@@ -1491,7 +1476,7 @@
         "eloOpen": "indifférent",
         "eloHint": "Lichess regroupe les classements par paliers : 1800–2200 signifie 1800 à 2199 (moyenne des deux joueurs).",
         "mastersHint": "Les parties de maîtres sont des parties sur l’échiquier de joueurs classés 2200 et plus – ni le classement ni la cadence ne peuvent y être filtrés.",
-        "scope": "S’applique sur cet appareil au détecteur de trous, à « Les plus fréquentes d’abord » dans l’entraîneur, à la popularité dans l’arbre et à l’explorateur de l’échiquier d’analyse.",
+        "scope": "S’applique à votre compte, sur tous vos appareils, au détecteur de trous, à « Les plus fréquentes d’abord » dans l’entraîneur, à la popularité dans l’arbre et à l’explorateur de l’échiquier d’analyse.",
         "noSpeed": "Choisissez au moins une cadence."
       },
       "summary": {
@@ -3439,7 +3424,6 @@
     "title": "Parties enregistrées",
     "hint": "Les parties que vous enregistrez depuis chess.com ou Lichess avec l'extension de navigateur RepCheck apparaissent ici.",
     "empty": "Aucune partie enregistrée pour l'instant.",
-    "replay": "Rejouer",
     "openInAnalysis": "Ouvrir dans l'analyse",
     "share": "Copier le lien de partage",
     "revokeShare": "Révoquer le lien de partage",
@@ -3589,7 +3573,6 @@
       "master": "Rédigé avec le commentaire d'un maître sur cette position : {{game}}",
       "masterBy": "commentée par {{name}}",
       "explaining": "Rédaction des explications …",
-      "bookHint": "Dans votre répertoire (marqué pour l'extension et la préparation)",
       "masterBookHint": "Théorie des ouvertures (joué dans des parties de maîtres)",
       "lines": "Lignes de l'ordinateur",
       "arrow": "Flèche du meilleur coup",
@@ -3641,7 +3624,6 @@
       "dismissHint": "Ne plus jamais proposer cette erreur – p. ex. si vous n'en apprenez rien. Elle peut être réaffichée sur la page de la partie.",
       "restore": "{{count}} masquées – réafficher",
       "collection": {
-        "short": "Rejouer les erreurs",
         "button": "Rejouer les erreurs de plusieurs parties",
         "title": "Rejouer les erreurs de plusieurs parties",
         "hint": "Choisissez une plateforme/ligue et/ou un mode/une saison : toutes les erreurs restantes de vos parties analysées de cette sélection défilent l'une après l'autre sur un même échiquier.",
@@ -3679,7 +3661,6 @@
     },
     "col": {
       "players": "Joueurs",
-      "result": "Résultat",
       "accuracy": "Précision",
       "moves": "Coups",
       "date": "Date"
@@ -3744,7 +3725,6 @@
     "pgnCopied": "PGN copié",
     "pgnCopyFailed": "Impossible de copier le PGN",
     "pgnUpload": {
-      "short": "Téléverser",
       "button": "Téléverser un PGN",
       "title": "Téléverser un PGN",
       "hint": "Choisissez un fichier ou collez le PGN – plusieurs parties à la fois fonctionnent aussi.",
@@ -5889,7 +5869,6 @@
       "against": "Lignes d'entraînement contre {{who}}",
       "title": "Lignes d'entraînement",
       "sub": "– vos lignes, les plus probables d'abord",
-      "noRepertoire": "Aucun répertoire n'est activé pour la préparation. Dans RookHub, sous « Répertoires » → Modifier, cochez « Utiliser pour l'extension et la préparation ».",
       "repertoire": "Répertoire",
       "basisWhite": "Vous avec les Blancs – comptées : {{n}} parties de {{who}} avec les Noirs.",
       "basisWhiteOne": "Vous avec les Blancs – comptée : {{n}} partie de {{who}} avec les Noirs.",

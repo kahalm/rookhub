@@ -1261,7 +1261,6 @@
       "fileCount": "{{count}} plików",
       "fileCountOne": "{{count}} plik",
       "public": "Publiczny",
-      "private": "Prywatny",
       "searchPlaceholder": "Szukaj repertuarów…",
       "noMatch": "Żaden repertuar nie pasuje do „{{query}}”.",
       "open": "Otwórz",
@@ -1281,20 +1280,13 @@
       "newShort": "Nowy",
       "infoLabel": "O RepCheck i tych sekcjach",
       "extHintLink": "Dowiedz się więcej w pomocy",
-      "sectionExtension": "Dla RepCheck i przygotowania",
-      "sectionExtensionHint": "Repertuary, z którymi rozszerzenie RepCheck porównuje partie na chess.com / Lichess i które przygotowanie do przeciwnika oferuje jako warianty treningowe.",
-      "sectionOther": "Inne repertuary",
-      "sectionOtherHint": "Nieużywane ani przez RepCheck, ani przez przygotowanie do przeciwnika. Włącz „Używaj w rozszerzeniu i przygotowaniu” w oknie edycji, aby przenieść repertuar wyżej.",
-      "extensionBadge": "Używany przez rozszerzenie RepCheck i przygotowanie do przeciwnika",
       "sectionSharedWithMe": "Udostępnione mi",
       "sectionSharedWithMeHint": "Repertuary udostępnione ci przez innych członków.",
       "offlineSaveTooltip": "Zapisz repertuar offline (trening bez internetu)",
       "offlineRemoveTooltip": "Usuń kopię offline",
       "offlineSaved": "„{{name}}” zapisany offline",
       "offlineRemoved": "„{{name}}” usunięty z offline",
-      "offlineFailed": "Nie udało się zapisać repertuaru offline",
-      "sectionRecent": "Ostatni tydzień",
-      "sectionRecentHint": "Trenowane lub utworzone w ciągu ostatnich 7 dni."
+      "offlineFailed": "Nie udało się zapisać repertuaru offline"
     },
     "detail": {
       "parsing": "Wczytywanie repertuaru … {{done}} z {{total}} wariantów",
@@ -1310,8 +1302,6 @@
       "kind": "Kategoria",
       "create": "Utwórz",
       "editTitle": "Edytuj repertuar",
-      "useForExtension": "Używaj w rozszerzeniu i przygotowaniu",
-      "useForExtensionHint": "Po włączeniu rozszerzenie przeglądarki używa tego repertuaru do wykrywania odstępstw, a przygotowanie do przeciwnika oferuje jego warianty jako warianty treningowe.",
       "chessableCourseId": "ID kursu Chessable",
       "chessableCourseIdHint": "Liczbowe ID kursu z adresu URL Chessable (np. 12345). Łączy ten repertuar z kursem Chessable."
     },
@@ -1339,7 +1329,6 @@
       },
       "sr": {
         "reviewAll": "Powtórz zaległe warianty",
-        "reviewShort": "Powtórka",
         "learnShort": "Nauka",
         "flashcardsShort": "Fiszki",
         "learnAll": "Ucz się nowych wariantów",
@@ -1350,12 +1339,8 @@
         "review": "Powtórz",
         "addToPool": "Dodaj do puli ćwiczeń",
         "makeDue": "Ustaw do powtórki teraz",
-        "makeAllDue": "Ustaw wszystkie do powtórki teraz",
-        "addAll": "Dodaj wszystkie do puli",
         "pause": "Wstrzymaj",
         "resume": "Wznów",
-        "pauseAll": "Wstrzymaj wszystkie",
-        "resumeAll": "Wznów wszystkie",
         "resetChapter": "Zresetuj postęp",
         "resetChapterConfirm": "Zresetować postęp w rozdziale „{{chapter}}”? Dane treningowe zostaną usunięte (liczba linii: {{count}}), a linie będą znowu traktowane jako nowe.",
         "resetChapterConfirmOne": "Zresetować postęp w rozdziale „{{chapter}}”? Dane treningowe tej linii zostaną usunięte i będzie ona znowu traktowana jako nowa.",
@@ -1491,7 +1476,7 @@
         "eloOpen": "dowolny",
         "eloHint": "Lichess grupuje ranking w przedziały: 1800–2200 oznacza od 1800 do 2199 (średnia obu graczy).",
         "mastersHint": "Partie mistrzowskie to partie przy szachownicy graczy z rankingiem 2200 i wyższym – nie da się tam filtrować ani rankingu, ani tempa.",
-        "scope": "Dotyczy na tym urządzeniu wyszukiwarki dziur, „Najczęstsze najpierw” w trenerze, popularności w drzewie i eksploratora na planszy analizy.",
+        "scope": "Dotyczy na twoim koncie, na wszystkich urządzeniach, wyszukiwarki dziur, „Najczęstsze najpierw” w trenerze, popularności w drzewie i eksploratora na planszy analizy.",
         "noSpeed": "Wybierz co najmniej jedno tempo."
       },
       "summary": {
@@ -3439,7 +3424,6 @@
     "title": "Zapisane partie",
     "hint": "Pojawiają się tu partie zapisane z chess.com lub Lichess rozszerzeniem przeglądarki RepCheck.",
     "empty": "Brak zapisanych partii.",
-    "replay": "Odtwórz",
     "openInAnalysis": "Otwórz w analizie",
     "share": "Kopiuj link udostępniania",
     "revokeShare": "Unieważnij link udostępniania",
@@ -3589,7 +3573,6 @@
       "master": "Napisane z komentarzem mistrza do tej pozycji: {{game}}",
       "masterBy": "komentarz: {{name}}",
       "explaining": "Pisanie wyjaśnień …",
-      "bookHint": "W twoim repertuarze (oznaczonym do rozszerzenia i przygotowania)",
       "masterBookHint": "Teoria debiutów (grane w partiach mistrzowskich)",
       "lines": "Warianty komputera",
       "arrow": "Strzałka najlepszego ruchu",
@@ -3641,7 +3624,6 @@
       "dismissHint": "Nigdy więcej nie pytaj o ten błąd – np. jeśli nic z niego nie wynosisz. Na stronie partii można go znów pokazać.",
       "restore": "Ukryte: {{count}} – pokaż ponownie",
       "collection": {
-        "short": "Powtórz błędy",
         "button": "Powtórz błędy z kilku partii",
         "title": "Powtórz błędy z kilku partii",
         "hint": "Wybierz platformę/ligę i/lub tryb/sezon: wszystkie otwarte błędy twoich przeanalizowanych partii z tego wyboru pojawiają się jeden po drugim na jednej szachownicy.",
@@ -3679,7 +3661,6 @@
     },
     "col": {
       "players": "Zawodnicy",
-      "result": "Wynik",
       "accuracy": "Dokładność",
       "moves": "Ruchy",
       "date": "Data"
@@ -3744,7 +3725,6 @@
     "pgnCopied": "PGN skopiowany",
     "pgnCopyFailed": "Nie udało się skopiować PGN",
     "pgnUpload": {
-      "short": "Prześlij",
       "button": "Prześlij PGN",
       "title": "Prześlij PGN",
       "hint": "Wybierz plik lub wklej PGN – działa też kilka partii naraz.",
@@ -5889,7 +5869,6 @@
       "against": "Warianty treningowe przeciw {{who}}",
       "title": "Warianty treningowe",
       "sub": "– twoje warianty, najbardziej prawdopodobne najpierw",
-      "noRepertoire": "Żaden repertuar nie jest włączony do przygotowania. W RookHub w „Repertuary” → Edytuj zaznacz „Używaj w rozszerzeniu i przygotowaniu”.",
       "repertoire": "Repertuar",
       "basisWhite": "Ty białymi – policzone partie {{who}} czarnymi: {{n}}.",
       "basisWhiteOne": "Ty białymi – policzono {{n}} partię {{who}} czarnymi.",

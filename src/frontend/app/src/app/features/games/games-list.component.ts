@@ -61,11 +61,14 @@ export function summaryLabelKey(s: SavedGameSummaryState): string {
   return s.status === 'done' ? 'games.summary.open' : s.status === 'running' ? 'games.summary.running' : 'games.summary.requested';
 }
 
-/** Filter, die am Handy hinter „Filter ▾“ liegen und gesetzt als Chip erscheinen. */
-type GameFilterKey = 'filter1' | 'filter2' | 'filterTag' | 'onlyOpen';
+/** Filter hinter dem Knopf „Filter“; gesetzt erscheinen sie als Chip daneben. */
+type GameFilterKey = 'filter1' | 'filter2' | 'filterTag' | 'onlyOpen' | 'mine';
 
 /** Was die Liste zu einer Partie zeigt: Knopf (keine/gescheiterte Analyse), Prozent (läuft) oder nichts (fertig). */
 export type AnalysisState = 'none' | 'running' | 'done';
+
+/** Der nächste Schritt zu einer Partie, also der Knopf (oder die Marke) ihrer Zeile; `null` = nichts anzubieten. */
+export type NextStep = 'analyze' | 'running' | 'mistakes' | 'replayed' | null;
 
 @Component({
   changeDetection: ChangeDetectionStrategy.Default,
@@ -87,25 +90,28 @@ export type AnalysisState = 'none' | 'running' | 'done';
                bei gefüllter Liste; im Leerzustand bleibt er sichtbar (er nennt den RepCheck-Weg). -->
           <h1 class="overview-title">{{ 'games.title' | translate }}@if (hasGames()) {<span class="rh-nowrap">&nbsp;<app-help-hint class="hint-i" icon="info_outline" [text]="'games.hint' | translate" /></span>}</h1>
           <div class="header-actions">
-            <!-- Fehler mehrerer Partien am Stück (0.748.0) — übernimmt die gewählte Liga/Saison. -->
+            <!-- Fehler mehrerer Partien am Stück (0.748.0) — übernimmt die gewählte Liga/Saison. Am Handy im ⋮. -->
             @if (hasGames()) {
-              <a mat-stroked-button class="mistakes-collection" routerLink="/games/mistakes" [queryParams]="collectionParams()"
-                 [attr.aria-label]="'games.mistakes.collection.button' | translate" [attr.title]="'games.mistakes.collection.button' | translate">
-                <mat-icon>replay</mat-icon>
-                <span class="label-long">{{ 'games.mistakes.collection.button' | translate }}</span>
-                <span class="label-short" aria-hidden="true">{{ 'games.mistakes.collection.short' | translate }}</span>
+              <a mat-stroked-button class="mistakes-collection wide-only" routerLink="/games/mistakes" [queryParams]="collectionParams()">
+                <mat-icon>replay</mat-icon> {{ 'games.mistakes.collection.button' | translate }}
               </a>
             }
             <!-- d3-rk-games-leer-pgn-doppelt: im Leerzustand steht die eine Aktion in der Leerkarte (DESIGN 5.10). -->
             @if (loading || hasGames()) {
               <button mat-flat-button color="primary" class="pgn-upload" (click)="uploadPgn()"
                       [attr.aria-label]="'games.pgnUpload.button' | translate" [attr.title]="'games.pgnUpload.button' | translate">
-                <mat-icon>upload_file</mat-icon>
-                <!-- Am Handy Kurztext, damit beide Kopfknöpfe in eine Zeile passen (v1-rk-games-mobile-fold-lead-filters-open);
-                     in niedrigen Fenstern nur das Symbol. Der volle Name steht immer im aria-label/title. -->
-                <span class="label-long">{{ 'games.pgnUpload.button' | translate }}</span>
-                <span class="label-short" aria-hidden="true">{{ 'games.pgnUpload.short' | translate }}</span>
+                <mat-icon>upload_file</mat-icon><span class="wide-only">{{ 'games.pgnUpload.button' | translate }}</span>
               </button>
+            }
+            @if (hasGames()) {
+              <button mat-icon-button class="head-menu phone-only" [matMenuTriggerFor]="headMenu" [appIconLabel]="'common.moreActions' | translate">
+                <mat-icon>more_vert</mat-icon>
+              </button>
+              <mat-menu #headMenu="matMenu">
+                <a mat-menu-item routerLink="/games/mistakes" [queryParams]="collectionParams()">
+                  <mat-icon>replay</mat-icon><span>{{ 'games.mistakes.collection.button' | translate }}</span>
+                </a>
+              </mat-menu>
             }
           </div>
         </div>
@@ -113,19 +119,18 @@ export type AnalysisState = 'none' | 'running' | 'done';
         <!-- Laschen (Wunsch 10.11.2026): Alle / Online / Am Brett, serverseitig gefiltert (kind=), die Wahl steht in der
              Adresse (?kind=, „Alle“ ohne Parameter) — Zurück und Teilen-Link treffen dieselbe Lasche. Zahlen = ganzes Konto. -->
         @if (hasGames()) {
-          <nav mat-tab-nav-bar class="kind-tabs" [tabPanel]="kindPanel" [attr.aria-label]="'games.kind.label' | translate">
+          <nav mat-tab-nav-bar [mat-stretch-tabs]="false" class="kind-tabs row-tabs" [tabPanel]="kindPanel" [attr.aria-label]="'games.kind.label' | translate">
             @for (k of kinds; track k) {
               <a mat-tab-link class="kind-tab" [attr.data-kind]="k" routerLink="." [queryParams]="{ kind: k === 'all' ? null : k }"
-                 queryParamsHandling="merge" [active]="kind() === k">{{ kindLabel[k] | translate }}@if (counts(); as c) {&nbsp;({{ c[k] }})}</a>
+                 queryParamsHandling="merge" [active]="kind() === k">{{ kindLabel[k] | translate }}@if (counts(); as c) {&nbsp;<span class="tab-count">{{ c[k] }}</span>}</a>
             }
           </nav>
         }
-        <!-- EINE umbrechende Leiste aus Suche, „Nur meine Partien“ und Filtern (d13-rk-gespeicherte-partien-vorlauf): ab
-             900 px alles in einer Zeile, am Handy Suche und „Filter ▾“, darunter Häkchen und gesetzte Filter. -->
+        <!-- Suche und „Filter“ in einer Leiste, gesetzte Filter als Chips daneben; die Felder klappen darunter auf (DESIGN 5.3). -->
         @if (hasGames()) {
-        <div class="controls">
+        <div class="controls row-bar">
           <!-- Freitextsuche: der Server sucht über ALLE Partien des Kontos, nicht nur über die geladenen 200. -->
-          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="games-search">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="games-search list-search">
             <mat-label>{{ 'games.search.label' | translate }}</mat-label>
             <mat-icon matPrefix aria-hidden="true">search</mat-icon>
             <input matInput type="search" name="gamesSearch" maxlength="200" autocomplete="off"
@@ -138,33 +143,27 @@ export type AnalysisState = 'none' | 'running' | 'done';
               </button>
             }
           </mat-form-field>
-        <!-- „Nur meine Partien“ (0.954.0, Wunsch 10.11.2026): blendet hochgeladene Vereinspartien aus, in denen man nicht selbst
-             spielt. Serverseitig (mine=true, Regel in docs/api/gespeicherte-partien.md), Zustand in der Adresse (?mine=1),
-             gilt in allen Laschen, die Zahlen der Laschen folgen ihm. -->
-          <mat-checkbox class="only-mine" [checked]="mine()" (change)="setMine($event.checked)">
-            {{ 'games.onlyMine' | translate }}
-          </mat-checkbox>
-        <!-- Zwei Klassifizierer (0.661.0): Online-Partien Seite + Modus, Ligapartien Liga + Jahrgang. Ein Filter je
-             Klassifizierer, erst wenn es überhaupt Werte gibt — sonst stünde ein Schalter da, der nichts tut. -->
-        @if (firstOptions().length > 0 || secondOptions().length > 0 || tagOptions().length > 0 || withOpenMistakes() > 0) {
-          <!-- Am Handy (≤ 600 px) liegen die Filter hinter „Filter ▾" (zu als Vorgabe); gesetzte Filter stehen als Chips
-               mit ✕ daneben (v1-rk-games-mobile-fold-lead-filters-open, DESIGN 4.6 Regel 7). Am PC immer offen. -->
-          <div class="filters-bar">
-            <button type="button" mat-stroked-button class="filters-toggle" [attr.aria-expanded]="filtersOpen()" aria-controls="games-filters"
-                    (click)="filtersOpen.set(!filtersOpen())">
-              {{ 'games.filtersToggle' | translate }} {{ filtersOpen() ? '▴' : '▾' }}
+          <button type="button" mat-stroked-button class="filters-toggle" [attr.aria-expanded]="filtersOpen()" aria-controls="games-filters"
+                  (click)="filtersOpen.set(!filtersOpen())">
+            <mat-icon>filter_list</mat-icon>{{ 'games.filtersToggle' | translate }}
+          </button>
+          @for (c of activeFilters(); track c.which) {
+            <button type="button" class="filter-chip" (click)="clearFilter(c.which)"
+                    [attr.aria-label]="'games.filterRemove' | translate: { value: c.label }">
+              {{ c.label }} <span aria-hidden="true">✕</span>
             </button>
-            @if (!filtersOpen()) {
-              @for (c of activeFilters(); track c.which) {
-                <button type="button" class="filter-chip" (click)="clearFilter(c.which)"
-                        [attr.aria-label]="'games.filterRemove' | translate: { value: c.label }">
-                  {{ c.label }} <span aria-hidden="true">✕</span>
-                </button>
-              }
-            }
-          </div>
+          }
+          <span class="order-note wide-only">{{ 'games.newestFirst' | translate }}</span>
+        </div>
+        @if (filtersOpen()) {
           <!-- a1-rk-games-native-auswahl: Filter als Material-Felder wie auf /games/mistakes (DESIGN 5.8), nicht nativ. -->
-          <div class="classifier-filters" id="games-filters" [class.open]="filtersOpen()">
+          <div class="classifier-filters" id="games-filters">
+            <!-- „Nur meine Partien“ (0.954.0, Wunsch 10.11.2026): blendet hochgeladene Vereinspartien aus, in denen man nicht
+                 selbst spielt. Serverseitig (mine=true, Regel in docs/api/gespeicherte-partien.md), Zustand in der Adresse
+                 (?mine=1), gilt in allen Laschen, die Zahlen der Laschen folgen ihm. -->
+            <mat-checkbox class="only-mine" [checked]="mine()" (change)="setMine($event.checked)">
+              {{ 'games.onlyMine' | translate }}
+            </mat-checkbox>
             <!-- „Wo liegt noch Arbeit?" — der Filter zeigt nur Partien mit offenen Fehlern. Er erscheint erst, wenn es
                  überhaupt welche gibt, sonst stünde ein Schalter da, der nichts tut. -->
             @if (withOpenMistakes() > 0) {
@@ -203,7 +202,6 @@ export type AnalysisState = 'none' | 'running' | 'done';
             }
           </div>
         }
-        </div>
         }
       </div>
 
@@ -234,9 +232,6 @@ export type AnalysisState = 'none' | 'running' | 'done';
           </button>
         </mat-card>
       } @else {
-        <!-- Tabelle im Schnitt der chess.com-Uebersicht (gewuenscht 24.09.2026): Spieler, Ergebnis,
-             Genauigkeit, Zuege, Datum — genau die Spalten, die der Nutzer dort vor sich hat. Die
-             Kopfzeile ist am Handy weg, dort steht dieselbe Zeile umbrochen. -->
         <!-- d3-rk-games-analyse-symbol-blass: ohne Engine einmal sichtbar der Grund statt eines grauen, gesperrten Knopfs
              in jeder Zeile, dessen Grund nur im Tooltip stand (am Handy nie zu sehen; DESIGN 5.4). -->
         <!-- d4-rk-games-engine-hinweis-jargon/-engine-hinweis-jargon/-liste-engine-hinweis-verwaist/-engine-hint-unter-filter:
@@ -249,76 +244,53 @@ export type AnalysisState = 'none' | 'running' | 'done';
           <p class="search-truncated">{{ 'games.search.truncated' | translate: { count: searchTake } }}</p>
         }
         <div class="table">
-          <div class="row head-row">
-            <span></span>
+          <div class="row head-row row-item row-head">
             <span>{{ 'games.col.players' | translate }}</span>
-            <span class="mid">{{ 'games.col.result' | translate }}</span>
-            <span>{{ 'games.col.accuracy' | translate }}</span>
-            <span class="mid">{{ 'games.col.moves' | translate }}</span>
-            <span>{{ 'games.col.date' | translate }}</span>
-            <span></span>
+            <span>{{ 'games.col.source' | translate }}</span>
+            <span class="col-extra">{{ 'games.col.time' | translate }}</span>
+            <span class="row-num">{{ 'games.col.accuracy' | translate }}</span>
+            <span class="row-num col-extra">{{ 'games.col.moves' | translate }}</span>
+            <span class="row-num">{{ 'games.col.date' | translate }}</span>
+            <span></span><span></span><span></span>
           </div>
           @for (g of shownGames(); track g.id) {
-            <div class="row game">
-              <div class="kind">
+            @let moves = fullMoves(g.moveCount);
+            <div class="row game row-item rh-tile">
+              <div class="row-main">
+                <!-- Die Namen führen auf die Partie-SEITE (/games/:id); ihr Ziel deckt die ganze Zeile ab (_tile.scss). -->
+                <a class="players rh-tile-target" [routerLink]="['/games', g.id]">
+                  <span class="p" [class.me]="g.mySide === 'white'"><b class="score" [class.win]="score(g).white === '1'">{{ score(g).white }}</b><span class="name">@if (g.whiteTitle) {<span class="ptitle">{{ g.whiteTitle }}</span>&nbsp;}{{ g.white || '?' }}</span>@if (g.whiteElo) { <span class="elo">{{ g.whiteElo }}</span> }</span>
+                  <span class="p" [class.me]="g.mySide === 'black'"><b class="score" [class.win]="score(g).black === '1'">{{ score(g).black }}</b><span class="name">@if (g.blackTitle) {<span class="ptitle">{{ g.blackTitle }}</span>&nbsp;}{{ g.black || '?' }}</span>@if (g.blackElo) { <span class="elo">{{ g.blackElo }}</span> }</span>
+                </a>
+                <!-- Handy: die Spalten in EINER Zeile unter den Namen. -->
+                <span class="row-meta phone-line phone-only">
+                  @if (g.summary; as s) { <mat-icon class="meta-icon" aria-hidden="true">{{ s.status === 'done' ? 'article' : 'hourglass_top' }}</mat-icon> }
+                  {{ (g.playedAt || g.createdAt) | date:'shortDate' }} · {{ placeOf(g) }} ·
+                  @if (analysisState(g) === 'done') { {{ accuracy(g) }} } @else { {{ (moves === 1 ? 'games.movesCountOne' : 'games.movesCount') | translate:{ count: moves } }} }
+                </span>
+              </div>
+              <!-- Woher: Turnier (0.954.0), sonst Plattform und Modus; darunter Liga/Jahrgang und eigene Tags. -->
+              @let more = labelsOf(g);
+              <div class="place wide-only">
                 <mat-icon class="src" [matTooltip]="sourceLabel(g.source)">{{ sourceIcon(g.source) }}</mat-icon>
-                @if (timeControl(g); as tc) { <span class="tc">{{ 'games.tc.' + tc.key | translate: tc.params }}</span> }
+                <span class="place-text">
+                  <span class="event" [title]="placeOf(g)">{{ placeOf(g) }}</span>
+                  @if (more) { <span class="row-meta classifiers" [title]="more">{{ more }}</span> }
+                </span>
               </div>
-              <!-- Die Namen führen auf die Partie-SEITE (/games/:id) — kein Dialog mehr (gemeldet 2026-09-23). -->
-              <a class="players" [routerLink]="['/games', g.id]">
-                <span class="p"><i class="dot white"></i><span class="name">@if (g.whiteTitle) {<span class="ptitle">{{ g.whiteTitle }}</span> }{{ g.white || '?' }}</span>@if (g.whiteElo) { <span class="elo">({{ g.whiteElo }})</span> }</span>
-                <span class="p"><i class="dot black"></i><span class="name">@if (g.blackTitle) {<span class="ptitle">{{ g.blackTitle }}</span> }{{ g.black || '?' }}</span>@if (g.blackElo) { <span class="elo">({{ g.blackElo }})</span> }</span>
-                <!-- Turnier (0.954.0): Liga der Vereinspartie oder PGN-Kopf, vom Server; gekürzt, voller Name im Tooltip. -->
-                @if (g.event) {
-                  <span class="event" [matTooltip]="g.event">{{ g.event }}</span>
-                }
-                @if (g.classifier1 || g.classifier2 || g.tags?.length) {
-                  <span class="classifiers">
-                    @if (g.classifier1) { <span class="chip">{{ g.classifier1 }}</span> }
-                    @if (g.classifier2) { <span class="chip">{{ g.classifier2 }}</span> }
-                    @for (t of g.tags ?? []; track t) { <span class="chip tag">#{{ t }}</span> }
-                  </span>
-                }
-              </a>
-              <!-- Punkte wie auf chess.com untereinander, die Gewinnerseite hervorgehoben. -->
-              <div class="score">
-                <span [class.win]="score(g).white === '1'">{{ score(g).white }}</span>
-                <span [class.win]="score(g).black === '1'">{{ score(g).black }}</span>
-              </div>
-              <div class="acc-cell">
-                @switch (analysisState(g)) {
-                  @case ('done') {
-                    <span class="accuracy" [matTooltip]="'games.accuracyHint' | translate">
-                      <span><i class="dot white"></i><span class="cdk-visually-hidden">{{ 'games.review.white' | translate }}</span> {{ pct(g.analysis?.accuracyWhite) }}</span>
-                      <i class="sep" aria-hidden="true">·</i>
-                      <span><i class="dot black"></i><span class="cdk-visually-hidden">{{ 'games.review.black' | translate }}</span> {{ pct(g.analysis?.accuracyBlack) }}</span>
-                    </span>
-                  }
-                  @case ('running') {
-                    <!-- Statt des Knopfs der Fortschritt — er läuft mit dem 10-s-Nachfragen mit. -->
-                    <span class="progress" [matTooltip]="progressTip(g)">{{ progressPercent(g) | pct }}</span>
-                  }
-                  @case ('none') {
-                    <!-- Derselbe Weg wie auf der geteilten Partie: rechnen lassen, die Kurve steht danach auf der Partie-Seite. -->
-                    @if (uploadStatus?.engineAvailable === false) {
-                      <span class="no-analysis" [matTooltip]="'games.listNoEngine' | translate">–</span>
-                    } @else {
-                      <button mat-icon-button class="analyze" (click)="analyze(g)" [disabled]="analyzingId === g.id"
-                              [appIconLabel]="'games.analyze' | translate">
-                        <mat-icon>{{ analyzingId === g.id ? 'hourglass_top' : 'insights' }}</mat-icon>
-                      </button>
-                    }
-                  }
-                }
-              </div>
-              <!-- Am Handy fehlt die Spaltenüberschrift — dort steht die Zahl mit „Züge" dahinter. -->
-              @let moves = fullMoves(g.moveCount);
-              <div class="moves mid"><span class="moves-num">{{ moves }}</span><span class="moves-label">{{ (moves === 1 ? 'games.movesCountOne' : 'games.movesCount') | translate:{ count: moves } }}</span></div>
-              <div class="date">{{ (g.playedAt || g.createdAt) | date:'mediumDate' }}</div>
-              <div class="actions">
-                <!-- Zusammenfassung (0.954.0): fertig = Link dorthin, angefordert/beim Schreiben = Sanduhr (kein Knopf). Eigene
-                     vor der Vereinspartie; die der Vereinspartie nur, wenn man sie sehen darf (Server). Leerer Platz sonst,
-                     damit die Knöpfe nicht springen. -->
+              <span class="tc wide-only col-extra">@if (timeControl(g); as tc) { {{ 'games.tc.' + tc.key | translate: tc.params }} }</span>
+              <span class="acc-cell row-num wide-only">
+                @if (analysisState(g) === 'done') {
+                  <span class="accuracy" [matTooltip]="'games.accuracyHint' | translate">{{ accuracy(g) }}</span>
+                } @else if (uploadStatus?.engineAvailable === false) {
+                  <span class="no-analysis" [matTooltip]="'games.listNoEngine' | translate">–</span>
+                } @else { <span class="no-analysis">–</span> }
+              </span>
+              <span class="moves row-num wide-only col-extra">{{ moves }}</span>
+              <span class="date row-num wide-only">{{ (g.playedAt || g.createdAt) | date:'mediumDate' }}</span>
+              <!-- Zusammenfassung (0.954.0): fertig = Link dorthin, angefordert/beim Schreiben = Sanduhr (kein Knopf). Am Handy
+                   Symbol in der Metazeile und Eintrag im ⋮. -->
+              <span class="summary-cell wide-only">
                 @if (g.summary; as s) {
                   @if (s.status === 'done') {
                     <a mat-icon-button class="summary-done" [routerLink]="s.link" [appIconLabel]="summaryLabelKey(s) | translate">
@@ -330,18 +302,46 @@ export type AnalysisState = 'none' | 'running' | 'done';
                       <mat-icon aria-hidden="true">hourglass_top</mat-icon>
                     </span>
                   }
-                } @else {
-                  <span class="summary-none" aria-hidden="true"></span>
                 }
-                <a mat-icon-button [routerLink]="['/games', g.id]" [appIconLabel]="'games.replay' | translate">
-                  <mat-icon>play_arrow</mat-icon>
-                </a>
+              </span>
+              <!-- Der nächste Schritt zu dieser Partie: rechnen lassen → Fortschritt → Fehler nachspielen → erledigt. -->
+              <span class="action-cell">
+                @switch (nextStep(g)) {
+                  @case ('analyze') {
+                    <button matButton="outlined" class="row-action analyze" (click)="analyze(g)" [disabled]="analyzingId === g.id"
+                            [attr.aria-label]="'games.analyze' | translate">
+                      <mat-icon>{{ analyzingId === g.id ? 'hourglass_top' : 'insights' }}</mat-icon><span class="action-label">{{ 'games.action.analyze' | translate }}</span>
+                    </button>
+                  }
+                  @case ('running') {
+                    <!-- Der Fortschritt läuft mit dem 10-s-Nachfragen mit. -->
+                    <span class="progress" [matTooltip]="progressTip(g)">{{ progressPercent(g) | pct }}</span>
+                  }
+                  @case ('mistakes') {
+                    <a [matButton]="g.mistakes ? 'tonal' : 'outlined'" class="row-action train" [routerLink]="['/games', g.id]" [queryParams]="{ train: g.mySide }"
+                       [attr.aria-label]="'games.mistakes.title' | translate" [title]="mistakesTip(g)">
+                      <mat-icon>replay</mat-icon><span class="action-label">{{ 'games.action.mistakes' | translate }}</span>
+                    </a>
+                  }
+                  @case ('replayed') {
+                    <span class="mistakes" role="img" [attr.aria-label]="'games.mistakes.replayed' | translate" [matTooltip]="mistakesTip(g)">
+                      <mat-icon class="mistakes-icon" aria-hidden="true">task_alt</mat-icon><span class="action-label">{{ 'games.mistakes.replayed' | translate }}</span>
+                    </span>
+                  }
+                }
+              </span>
+              <div class="actions">
                 <!-- Alles Weitere ins ⋮: eine Zeile mit sechs Knöpfen liest sich nicht mehr. -->
                 <button mat-icon-button [matMenuTriggerFor]="menu"
                         [appIconLabel]="'common.moreActions' | translate">
                   <mat-icon>more_vert</mat-icon>
                 </button>
                 <mat-menu #menu="matMenu">
+                  @if (g.summary?.status === 'done') {
+                    <a mat-menu-item class="summary-item" [routerLink]="g.summary!.link">
+                      <mat-icon>article</mat-icon><span>{{ 'games.summary.open' | translate }}</span>
+                    </a>
+                  }
                   <!-- d3-rk-spielmenue-reihenfolge-uneinheitlich (DESIGN 5.5): Öffnen/Bearbeiten → Aktionen → Teilen/Export →
                        Löschen, wie das ⋮ der Partieseite. -->
                   <button mat-menu-item (click)="openInAnalysis(g)">
@@ -386,18 +386,6 @@ export type AnalysisState = 'none' | 'running' | 'done';
                   </button>
                 </mat-menu>
               </div>
-              <!-- Fußzeile der Zeile wie chess.coms Eröffnungszeile: hier der Stand des Fehler-Trainings
-                   (0.524.0) — die Zeile, wegen der man die Partie noch einmal aufmacht. -->
-              @if (g.mistakes; as m) {
-                <div class="foot">
-                  <!-- Nur DASS nachgespielt wurde (gewünscht 2026-09-24); die Zahlen „9 von 11 gefunden · 2 offen" stehen
-                       im Tooltip. -->
-                  <span class="mistakes" [class.open]="m.open > 0"
-                        [matTooltip]="'games.mistakes.progressShort' | translate: { solved: m.solved, total: m.total, open: m.open }">
-                    <mat-icon class="mistakes-icon">task_alt</mat-icon> {{ 'games.mistakes.replayed' | translate }}
-                  </span>
-                </div>
-              }
             </div>
           }
         </div>
@@ -410,186 +398,92 @@ export type AnalysisState = 'none' | 'running' | 'done';
     .games-page { max-width: min(var(--page-max-width), 96vw); margin: 0 auto; padding: 16px; }
     .header { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; margin-bottom: 4px; }
     .header h1 { margin: 0; }
-    /* Bei gefüllter Liste steht der Erklärsatz im ⓘ am Titel (d13-rk-gespeicherte-partien-vorlauf, vorher nur Boox 200 %). */
     .hint-i { display: inline-flex; }
-    .header-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
+    .header-actions { display: flex; align-items: center; gap: .5rem; }
+    /* Nur im Leerzustand sichtbar, sonst im ⓘ am Titel (d13-rk-gespeicherte-partien-vorlauf). */
     .hint { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); margin: 0 0 16px; font-size: 0.9rem; text-wrap: pretty; }
     .hint.has-games { display: none; }
     .center { display: flex; justify-content: center; padding: 40px; }
     .empty-state { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 32px; text-align: center; }
-    /* Turnier unter den Namen (0.954.0): eine Zeile, gekürzt; der volle Name im Tooltip. */
-    .event { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.78rem;
-      line-height: 1.35; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
-    /* Zusammenfassungs-Platz so breit wie ein Icon-Knopf — die Knöpfe stehen in jeder Zeile an derselben Stelle. */
-    .summary-wait, .summary-none { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; flex: none; }
-    .summary-wait { color: color-mix(in srgb, var(--rh-ink) 65%, transparent); cursor: default; }
-    .kind-tabs { margin: 0 0 4px; }
-    .kind-tab { min-width: 0; padding: 0 16px; }
     .kind-empty { padding: 24px 0; text-align: center; color: var(--mat-sys-on-surface-variant); }
-    @media (max-width: 599.98px) { .kind-tab { padding: 0 10px; } }
-    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 8px; }
-    .games-search { flex: 1 1 260px; min-width: 0; max-width: 420px; }
-    .only-mine, .only-open { flex: none; max-width: 100%; }
     .no-hits { padding: 24px 0; text-align: center; color: var(--mat-sys-on-surface-variant); }
     .no-hits p { margin: 0 0 12px; overflow-wrap: anywhere; }
     .search-truncated { margin: 8px 0; font-size: 0.875rem; color: var(--mat-sys-on-surface-variant); }
-    .classifier-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; flex: 1 1 100%; }
-    .filter-field { flex: 1 1 160px; min-width: 0; max-width: 200px; }
-    /* Ab 900 px stehen die Felder einzeln in der Leiste neben der Suche. */
-    @media (min-width: 900px) { .classifier-filters { display: contents; } }
-    .filters-bar { display: none; }
-    .label-short { display: none; }
-    @media (max-width: 600px) {
+
+    .order-note { margin-left: auto; font-size: .875rem; color: var(--mat-sys-on-surface-variant); }
+    .filter-chip { font: inherit; font-size: 0.8rem; color: inherit; cursor: pointer; min-height: 32px; max-width: 100%;
+      padding: 2px 10px; overflow-wrap: anywhere; border: 0; border-radius: 16px; background: color-mix(in srgb, currentColor 10%, transparent); }
+    .classifier-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 12px; }
+    .only-mine, .only-open { flex: none; max-width: 100%; }
+    .filter-field { flex: 1 1 160px; min-width: 0; max-width: 220px; }
+
+    .no-engine { display: flex; align-items: center; gap: 8px; margin: 8px 0 4px; font-size: 0.875rem; color: var(--mat-sys-on-surface-variant); }
+    .no-engine mat-icon { flex: none; font-size: 18px; width: 18px; height: 18px; }
+
+    /* Niedrige Fenster (Boox 200 %, 4.6): der Vorlauf knapper; die Leiste regelt _row-list.scss. */
+    @media (max-width: 768px) and (max-height: 720px) {
       .games-page { padding-top: 8px; }
-      /* a1-rk-games-handy-filter-abstand: 12 px Luft zur ersten Partie (DESIGN 3.2), nicht 8 px wie im Zeilenraster. */
-      .controls { gap: 8px; margin: 4px 0 12px; }
-      /* Suche und „Filter ▾“ in einer Zeile, darunter Häkchen und die Chips der gesetzten Filter — so bleibt die erste
-         Partie auch mit Filter über 40 % der Höhe. Die Hülle zählt fürs Umbrechen nicht. */
-      /* Basis = Zeile minus „Filter ▾“: das Häkchen passt nie mit hinein (bei 480 px drückte es das Feld auf 176 px). */
-      .games-search { flex: 1 1 calc(100% - 140px); max-width: none; order: -2; }
-      .filters-bar { display: contents; }
-      .filters-toggle { margin-left: auto; order: -1; }
-      .classifier-filters:not(.open) { display: none; }
+      .hint { margin-bottom: 8px; }
+      .no-engine { margin: 4px 0; font-size: .8125rem; }
+    }
+
+    /* Spalten: Partie | Woher | Zeit | Genauigkeit | Züge | Datum | Zusammenfassung | nächster Schritt | ⋮ (Rest: _row-list.scss). */
+    .row { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 80px 88px 44px 104px 40px 140px 48px; }
+    .players { display: block; color: inherit; text-decoration: none; }
+    .p { display: flex; align-items: baseline; gap: 6px; min-width: 0; line-height: 1.45; }
+    .p.me .name { font-weight: 600; }
+    .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .elo { flex: none; font-size: 0.8125rem; color: var(--mat-sys-on-surface-variant); }
+    /* FIDE-Titel vor dem Namen (1.009.0, DESIGN 5.13): klein, fett, Akzentfarbe. */
+    .ptitle { font-weight: 700; font-size: 0.85em; letter-spacing: 0.03em; color: var(--rh-accent); }
+    .score { flex: 0 0 18px; text-align: center; font-weight: 400; font-variant-numeric: tabular-nums; color: var(--mat-sys-on-surface-variant); }
+    .score.win { color: inherit; font-weight: 700; }
+    .meta-icon { width: 14px; height: 14px; font-size: 14px; vertical-align: -2px; }
+
+    .place { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: .875rem; }
+    .src { flex: none; width: 20px; height: 20px; font-size: 20px; color: var(--mat-sys-on-surface-variant); }
+    .place-text { min-width: 0; }
+    .event { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tc { font-size: .875rem; white-space: nowrap; }
+    .no-analysis { color: var(--mat-sys-on-surface-variant); }
+    .summary-wait { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px;
+      color: var(--mat-sys-on-surface-variant); cursor: default; }
+    .action-cell { display: flex; justify-content: flex-end; min-width: 0; }
+    .progress { display: inline-flex; align-items: center; min-height: 40px; padding: 0 12px;
+      font-size: .875rem; font-variant-numeric: tabular-nums; color: var(--rh-accent); cursor: default; }
+    .mistakes { display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; font-size: .8125rem; white-space: nowrap;
+      color: var(--mat-sys-on-surface-variant); cursor: default; }
+    /* Grün wie die Zug-Klasse „best“ (MOVE_CLASS_COLORS) — das Häkchen sagt „erledigt“, der graue Text daneben bleibt ruhig. */
+    .mistakes-icon { font-size: 18px; width: 18px; height: 18px; color: #96bc4b; }
+
+    /* Unter 1100 px: Zeit und Züge fallen weg, der nächste Schritt zeigt nur sein Symbol. */
+    @media (max-width: 1099.98px) {
+      .col-extra, .action-label { display: none; }
+      .row { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 88px 104px 40px 52px 48px; }
+      .row .row-action { min-width: 48px; padding: 0 14px; }
+      .row .row-action .mat-icon { margin: 0; }
+    }
+    @media (max-width: 767.98px) {
+      .games-page { padding-top: 8px; }
+      .header { flex-wrap: nowrap; }
+      .pgn-upload { min-width: 48px; padding: 0 12px; }
+      .pgn-upload .mat-icon { margin: 0; }
+      .row { grid-template-columns: minmax(0, 1fr) 48px 48px; min-height: 84px; }
+      .phone-line { padding-left: 1px; }
+      .progress, .mistakes { padding: 0; }
+      .action-cell { justify-content: center; }
       .filter-field { flex: 1 1 100%; max-width: none; }
-      .filter-chip { font: inherit; font-size: 0.8rem; color: inherit; cursor: pointer; min-height: 32px; max-width: 100%;
-        padding: 2px 10px; overflow-wrap: anywhere; border: 0; border-radius: 16px; background: color-mix(in srgb, currentColor 10%, transparent); }
       /* DESIGN 4.6 Nr. 6: der Hinweis „keine Engine frei“ steht am Handy unter der Liste. */
       .list-panel { display: flex; flex-direction: column; }
       .list-panel > .no-engine { order: 1; }
     }
-    /* d13: auch am Tablet Kurztexte — mit dem ⓘ am Titel passten die langen Kopfknöpfe bei 820 px nicht mehr in dessen Zeile. */
-    @media (max-width: 899.98px) {
-      .label-long { display: none; }
-      .label-short { display: inline; }
-    }
-    /* Niedrige Fenster (Boox 200 % = 480 × 640, DESIGN 4.6 „Niedrige Fenster“): Abstände vor der Liste 4–8 px statt
-       12–16 px — die erste Partie begann bei 45 % der Höhe. */
-    @media (max-width: 768px) and (max-height: 720px) {
-      .games-page { padding-top: 8px; }
-      .hint { margin-bottom: 8px; }
-      .controls { gap: 4px 8px; margin-bottom: 8px; }
-      /* d13: die beiden Kopfknöpfe als Symbolknöpfe neben dem Titel (Name im aria-label/title). */
-      .pgn-upload, .mistakes-collection { min-width: 44px; padding: 0 10px; }
-      .pgn-upload mat-icon, .mistakes-collection mat-icon { margin: 0; }
-      .label-long, .label-short { display: none; }
-    }
-    .classifiers { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
-    .chip.tag { background: color-mix(in srgb, var(--rh-info, #1976d2) 14%, transparent); }
-    .chip { font-size: 0.72rem; line-height: 1; padding: 3px 7px; border-radius: 10px;
-      background: color-mix(in srgb, currentColor 10%, transparent); color: color-mix(in srgb, var(--rh-ink) 75%, transparent); }
-
-    /* Eine Zeile = ein Raster; die Kopfzeile benutzt dasselbe, damit die Spalten stehen. */
-    .table { display: flex; flex-direction: column; }
-    .row {
-      display: grid;
-      /* Die Ergebnis-Spalte traegt zwei Zeichen, ihre Beschriftung aber acht („Ergebnis", „Rezultat",
-         „Eredmény"): unter 72px lief die Kopfzeile in die naechste hinein bzw. wurde abgeschnitten
-         (im Bild nachgemessen). */
-      grid-template-columns: 78px minmax(0, 1fr) 72px 84px 48px 104px 128px;
-      align-items: center;
-      gap: 8px;
-      padding: 6px 8px;
-      border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent);
-    }
-    .head-row {
-      font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.03em;
-      color: color-mix(in srgb, var(--rh-ink) 55%, transparent);
-      border-bottom-width: 2px; padding-bottom: 4px;
-    }
-    /* Notnagel fuer laengere Sprachen: lieber abschneiden als in die Nachbarspalte laufen. */
-    .head-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .game:hover { background: color-mix(in srgb, currentColor 5%, transparent); }
-    .mid { text-align: center; }
-
-    .kind { display: flex; align-items: center; gap: 4px; min-width: 0; }
-    .src { flex-shrink: 0; opacity: 0.7; }
-    .tc { font-size: 0.8rem; white-space: nowrap; color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
-
-    .players { display: flex; flex-direction: column; min-width: 0; color: inherit; text-decoration: none; }
-    .players:hover .name { text-decoration: underline; }
-    .p { display: flex; align-items: center; gap: 6px; min-width: 0; line-height: 1.45; }
-    .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .elo { font-size: 0.8rem; color: color-mix(in srgb, var(--rh-ink) 55%, transparent); }
-    /* FIDE-Titel vor dem Namen (1.009.0, DESIGN 5.13): klein, fett, Akzentfarbe. */
-    .ptitle { font-weight: 700; font-size: 0.85em; letter-spacing: 0.03em; color: var(--rh-accent); }
-    /* Farbmarke wie in chess.coms Zeile — ein Rahmen, damit Weiss auf hellem Grund sichtbar bleibt. */
-    .dot { width: 9px; height: 9px; flex-shrink: 0; border: 1px solid color-mix(in srgb, currentColor 45%, transparent); }
-    .dot.white { background: #fff; }
-    .dot.black { background: #333; }
-
-    .score { display: flex; flex-direction: column; text-align: center; font-variant-numeric: tabular-nums; }
-    .score span { line-height: 1.45; color: color-mix(in srgb, var(--rh-ink) 55%, transparent); }
-    .score .win { color: inherit; font-weight: 700; }
-
-    .acc-cell { display: flex; align-items: center; justify-content: center; }
-    .no-engine { display: flex; align-items: center; gap: 8px; margin: 8px 0 4px; font-size: 0.875rem;
-      color: var(--mat-sys-on-surface-variant); }
-    .no-engine mat-icon { flex: none; font-size: 18px; width: 18px; height: 18px; }
-    @media (max-width: 768px) and (max-height: 720px) {
-      .no-engine { margin: 4px 0; font-size: .8125rem; }
-    }
-    .muted { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
-    .small { font-size: 0.82rem; }
-    .no-analysis { color: color-mix(in srgb, var(--rh-ink) 45%, transparent); }
-    .accuracy {
-      display: flex; flex-direction: column; text-align: right; white-space: nowrap;
-      font-size: 0.85rem; font-variant-numeric: tabular-nums;
-      color: color-mix(in srgb, var(--rh-ink) 80%, transparent);
-    }
-    .accuracy > span { display: flex; align-items: center; justify-content: space-between; gap: 5px; position: relative; line-height: 1.45; }
-    .accuracy .sep, .moves-label { display: none; }
-    /* So breit wie ein Icon-Knopf, damit die Zeile beim Wechsel Knopf → Prozent nicht springt. */
-    .progress {
-      display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px;
-      font-size: 0.8rem; font-variant-numeric: tabular-nums; color: var(--rh-accent); cursor: default;
-    }
-    .moves { font-variant-numeric: tabular-nums; color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
-    .date { font-size: 0.85rem; white-space: nowrap; color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
-    .actions { display: flex; align-items: center; justify-content: flex-end; }
-
-    /* Fusszeile der Zeile, an den Spielernamen ausgerichtet (chess.com setzt dort die Eroeffnung hin). */
-    .foot { grid-column: 2 / -1; font-size: 0.8rem; }
-    .mistakes { white-space: nowrap; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
-    .mistakes { display: inline-flex; align-items: center; gap: 3px; }
-    /* Grün wie die Zug-Klasse „best“ (MOVE_CLASS_COLORS) — das Häkchen sagt „erledigt“, der graue Text daneben bleibt ruhig. */
-    .mistakes-icon { font-size: 15px; width: 15px; height: 15px; color: #96bc4b; }
-
-    /* Am Handy gibt es keine Spalten mehr: dieselben Teile umbrechen, Zahl und Datum rutschen
-       in die zweite Reihe. Die Kopfzeile faellt weg — sie beschriftete Spalten, die es nicht gibt. */
-    @media (max-width: 768px) {
-      /* Der Einzug (Typspalte 56 + 10 px) hängt an der Zeile: Jede umbrechende Angabe beginnt an der Namenskante, nur das Symbol steht davor. */
-      .row { display: flex; flex-wrap: wrap; gap: 6px 10px; padding: 10px 8px 10px 74px; }
-      /* MIT .row davor: beide Regeln haetten sonst dieselbe Spezifitaet, und die spaetere gewinnt —
-         die Kopfzeile stand dann als Wortreihe ueber der Liste (im Bild nachgemessen). */
-      .row.head-row { display: none; }
-      /* d3-rk-games-liste-mobile-namen-versetzt: feste Typspalte, Tempo unter dem Symbol — die Namen beginnen in jeder
-         Zeile an derselben Stelle (vorher x≈58 bei PGN, x≈90 mit „3 + 2“). */
-      .kind { flex: 0 0 56px; margin-left: -66px; flex-direction: column; align-items: center; gap: 0; }
-      .tc { font-size: 0.7rem; white-space: normal; text-align: center; line-height: 1.15; }
-      /* Zeile 1 = Symbol, Namen, Ergebnis (Namen + Ergebnis zusammen genau 100 %); der Rest beginnt darunter. */
-      .players { flex: 1 1 calc(100% - 34px); }
-      .score { flex: 0 0 24px; }
-      /* Ohne Spaltenkopf las sich der „–“ als Teil des Ergebnisses; den Grund nennt die Zeile „keine Engine frei“. */
-      .acc-cell:has(> .no-analysis), .summary-none { display: none; }
-      /* Ohne Spaltenüberschrift als Etikett „□ 85 % · ■ 79 %" — eine nackte Zahl las sich nicht als Genauigkeit. */
-      .accuracy { flex-direction: row; gap: 5px; text-align: left; font-size: 0.75rem; padding: 2px 8px; border-radius: 10px;
-        background: color-mix(in srgb, var(--rh-accent) 16%, transparent); }
-      .accuracy > span { line-height: 1.3; }
-      .accuracy .sep { display: inline; font-style: normal; opacity: 0.6; }
-      .moves-num { display: none; }
-      .moves-label { display: inline; white-space: nowrap; }
-      .actions { order: 9; margin-left: auto; }
-      /* Die Fussnote ganz nach hinten, sonst draengt sie die Knoepfe in eine eigene leere Zeile. */
-      .foot { order: 10; flex-basis: 100%; }
-      .moves, .date, .foot { font-size: 0.8rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
-    }
     @media (min-width: 2400px) {
       .games-page { max-width: min(var(--page-max-width-wide, 1880px), 96vw); }
-      /* b1-rk-breitstufe-zeilen-auseinander: in 1 880 px nahm die Spielerspalte den ganzen Rest (~1 000 px Lücke bis zum
-         Ergebnis) — die Zahlenspalten wachsen jetzt mit (Mindestbreiten wie darunter), die Zeile bleibt verfolgbar. */
-      .row { grid-template-columns: 78px minmax(0, 1.4fr) minmax(72px, 0.5fr) minmax(84px, 0.5fr) minmax(48px, 0.5fr) minmax(104px, 0.5fr) 128px; }
-      .row > .date, .head-row > span:nth-child(6) { text-align: center; }
+      /* b1-rk-breitstufe-zeilen-auseinander: die Zahlenspalten wachsen mit, die Zeile bleibt verfolgbar. */
+      .row { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.2fr) minmax(80px, .5fr) minmax(88px, .5fr) minmax(44px, .4fr) minmax(104px, .5fr) 40px 148px 48px; }
     }
+    /* Handy mit UI-Größe ab 150 % (DESIGN 3.7): die Partie über die ganze Breite, Knopf und ⋮ darunter. */
+    @media (max-width: 299.98px) { .header { flex-wrap: wrap; } .row { grid-template-columns: minmax(0, 1fr) 48px; } .row .row-main { grid-column: 1 / -1; } }
   `]
 })
 export class GamesListComponent implements OnInit {
@@ -704,13 +598,14 @@ export class GamesListComponent implements OnInit {
   filterTag = '';
   tagOptions(): string[] { return distinctTags(this.filterBase()); }
   readonly none = NO_CLASSIFIER;
-  /** Filter am Handy aufgeklappt? Vorgabe zu (v1-rk-games-mobile-fold-lead-filters-open); am PC immer offen. */
+  /** Filterfelder aufgeklappt? Vorgabe zu (v1-rk-games-mobile-fold-lead-filters-open). */
   readonly filtersOpen = signal(false);
 
-  /** Gesetzte Filter als Chips neben „Filter ▾" (Handy, zugeklappt). */
+  /** Gesetzte Filter als Chips neben „Filter“. */
   activeFilters(): { which: GameFilterKey; label: string }[] {
     const label = (v: string) => v === NO_CLASSIFIER ? this.translate.instant('games.classifier.none') : v;
     const out: { which: GameFilterKey; label: string }[] = [];
+    if (this.mine()) out.push({ which: 'mine', label: this.translate.instant('games.onlyMine') });
     if (this.onlyOpen) out.push({ which: 'onlyOpen', label: this.translate.instant('games.mistakes.onlyOpen', { count: this.withOpenMistakes() }) });
     if (this.filter1) out.push({ which: 'filter1', label: label(this.filter1) });
     if (this.filter2) out.push({ which: 'filter2', label: label(this.filter2) });
@@ -719,7 +614,9 @@ export class GamesListComponent implements OnInit {
   }
 
   clearFilter(which: GameFilterKey): void {
-    if (which === 'onlyOpen') this.onlyOpen = false; else this[which] = '';
+    if (which === 'mine') this.setMine(false);
+    else if (which === 'onlyOpen') this.onlyOpen = false;
+    else this[which] = '';
   }
 
   /** Die gewählten Klassifizierer als Adresse für „Fehler nachspielen (Liga/Saison)". */
@@ -811,6 +708,38 @@ export class GamesListComponent implements OnInit {
     return 'none';
   }
 
+  /** Rechnen lassen → läuft → Fehler nachspielen → nachgespielt. Ohne freie Engine und ohne bekannte eigene Seite kein Knopf. */
+  nextStep(g: SavedGame): NextStep {
+    const state = this.analysisState(g);
+    if (state === 'running') return 'running';
+    if (state === 'none') return this.uploadStatus?.engineAvailable === false ? null : 'analyze';
+    if (g.mistakes) return g.mistakes.open > 0 ? 'mistakes' : 'replayed';
+    return g.mySide ? 'mistakes' : null;
+  }
+
+  /** „9 von 11 gefunden · 2 offen“; vor dem ersten Mal nur, was der Knopf tut. */
+  mistakesTip(g: SavedGame): string {
+    const m = g.mistakes;
+    return m ? this.translate.instant('games.mistakes.progressShort', { solved: m.solved, total: m.total, open: m.open })
+      : this.translate.instant('games.mistakes.title');
+  }
+
+  /** Woher die Partie kommt: Turnier, sonst Plattform/Liga und Modus. */
+  placeOf(g: SavedGame): string {
+    return g.event || [g.classifier1 || this.sourceLabel(g.source), g.classifier2].filter(Boolean).join(' · ');
+  }
+
+  /** Zweite Zeile unter der Herkunft: Liga und Jahrgang, soweit das Turnier sie nicht schon nennt, und die eigenen Tags. */
+  labelsOf(g: SavedGame): string {
+    return [...(g.event ? [g.classifier1, g.classifier2].filter(c => c && !g.event!.includes(c) && !g.event!.includes(c.replace('/', '/20'))) : []), ...(g.tags ?? []).map(t => '#' + t)].filter(Boolean).join(' · ');
+  }
+
+  /** Genauigkeit beider Seiten: „81 · 76 %“. */
+  accuracy(g: SavedGame): string {
+    const w = g.analysis?.accuracyWhite, b = g.analysis?.accuracyBlack;
+    return b == null ? `${this.pct(w)} · –` : `${w == null ? '–' : Math.round(w)} · ${this.pct(b)}`;
+  }
+
   progressPercent(g: SavedGame): number {
     const a = g.analysis;
     return a && a.total > 0 ? Math.round(100 * a.analyzed / a.total) : 0;
@@ -824,7 +753,7 @@ export class GamesListComponent implements OnInit {
 
   /** „87%“ (en) / „87 %“ (de) oder „—“, wenn die Seite keinen bewertbaren Zug hatte. */
   pct(value: number | null | undefined): string {
-    return value == null ? '—' : formatPct(Math.round(value), this.translate.currentLang() || null);
+    return value == null ? '–' : formatPct(Math.round(value), this.translate.currentLang() || null);
   }
 
   /** Die Partie rechnen lassen — siehe {@link AnalyzeGameService}. Das PGN braucht es dafür nicht mehr,

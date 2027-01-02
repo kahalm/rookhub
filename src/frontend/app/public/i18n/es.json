@@ -1261,7 +1261,6 @@
       "fileCount": "{{count}} archivos",
       "fileCountOne": "{{count}} archivo",
       "public": "Público",
-      "private": "Privado",
       "searchPlaceholder": "Buscar repertorios…",
       "noMatch": "Ningún repertorio coincide con “{{query}}”.",
       "open": "Abrir",
@@ -1281,20 +1280,13 @@
       "newShort": "Nuevo",
       "infoLabel": "Sobre RepCheck y estas secciones",
       "extHintLink": "Más información en la ayuda",
-      "sectionExtension": "Para RepCheck y la preparación",
-      "sectionExtensionHint": "Repertorios con los que la extensión RepCheck compara en chess.com / Lichess y que la preparación de rivales ofrece como líneas de entrenamiento contra un rival.",
-      "sectionOther": "Otros repertorios",
-      "sectionOtherHint": "No los usa ni RepCheck ni la preparación de rivales. Activa “Usar para ampliación y preparación” en el diálogo de edición para subir un repertorio.",
-      "extensionBadge": "Lo usan la extensión RepCheck y la preparación de rivales",
       "sectionSharedWithMe": "Compartidos conmigo",
       "sectionSharedWithMeHint": "Repertorios que otros miembros han compartido contigo.",
       "offlineSaveTooltip": "Guardar repertorio sin conexión (entrenar sin internet)",
       "offlineRemoveTooltip": "Eliminar copia sin conexión",
       "offlineSaved": "“{{name}}” guardado sin conexión",
       "offlineRemoved": "“{{name}}” eliminado del modo sin conexión",
-      "offlineFailed": "No se pudo guardar el repertorio sin conexión",
-      "sectionRecent": "Última semana",
-      "sectionRecentHint": "Entrenados o creados en los últimos 7 días."
+      "offlineFailed": "No se pudo guardar el repertorio sin conexión"
     },
     "detail": {
       "parsing": "Leyendo el repertorio … {{done}} de {{total}} líneas",
@@ -1310,8 +1302,6 @@
       "kind": "Categoría",
       "create": "Crear",
       "editTitle": "Editar repertorio",
-      "useForExtension": "Usar para ampliación y preparación",
-      "useForExtensionHint": "Si está activado, la extensión del navegador usa este repertorio para detectar desviaciones y la preparación de rivales ofrece sus líneas como líneas de entrenamiento contra un rival.",
       "chessableCourseId": "ID del curso de Chessable",
       "chessableCourseIdHint": "ID numérico del curso en la URL de Chessable (p. ej. 12345). Vincula este repertorio con un curso de Chessable."
     },
@@ -1339,7 +1329,6 @@
       },
       "sr": {
         "reviewAll": "Repasar líneas pendientes",
-        "reviewShort": "Repasar",
         "learnShort": "Aprender",
         "flashcardsShort": "Tarjetas",
         "learnAll": "Aprender líneas nuevas",
@@ -1350,12 +1339,8 @@
         "review": "Repasar",
         "addToPool": "Añadir al conjunto de práctica",
         "makeDue": "Marcar como pendiente ahora",
-        "makeAllDue": "Marcar todas como pendientes ahora",
-        "addAll": "Añadir todas al conjunto",
         "pause": "Pausar",
         "resume": "Reanudar",
-        "pauseAll": "Pausar todas",
-        "resumeAll": "Reanudar todas",
         "resetChapter": "Restablecer el progreso",
         "resetChapterConfirm": "¿Restablecer el progreso del capítulo «{{chapter}}»? Se eliminarán los datos de entrenamiento de {{count}} líneas y volverán a considerarse nuevas.",
         "resetChapterConfirmOne": "¿Restablecer el progreso del capítulo «{{chapter}}»? Se eliminarán los datos de entrenamiento de esta línea y volverá a considerarse nueva.",
@@ -1491,7 +1476,7 @@
         "eloOpen": "cualquiera",
         "eloHint": "Lichess agrupa el Elo por tramos: 1800–2200 significa de 1800 a 2199 (media de ambos jugadores).",
         "mastersHint": "Las partidas de maestros son partidas sobre el tablero de jugadores de 2200 o más – allí no se puede filtrar ni por Elo ni por ritmo.",
-        "scope": "Se aplica en este dispositivo al buscador de huecos, a «Más frecuentes primero» en el entrenador, a la popularidad en el árbol y al explorador del tablero de análisis.",
+        "scope": "Se aplica a tu cuenta, en todos tus dispositivos, al buscador de huecos, a «Más frecuentes primero» en el entrenador, a la popularidad en el árbol y al explorador del tablero de análisis.",
         "noSpeed": "Elige al menos un ritmo."
       },
       "summary": {
@@ -3439,7 +3424,6 @@
     "title": "Partidas guardadas",
     "hint": "Aquí aparecen las partidas que guardas desde chess.com o Lichess con la extensión de navegador RepCheck.",
     "empty": "Aún no hay partidas guardadas.",
-    "replay": "Reproducir",
     "openInAnalysis": "Abrir en análisis",
     "share": "Copiar enlace para compartir",
     "revokeShare": "Revocar enlace para compartir",
@@ -3589,7 +3573,6 @@
       "master": "Escrito con el comentario de un maestro sobre esta posición: {{game}}",
       "masterBy": "comentado por {{name}}",
       "explaining": "Escribiendo explicaciones …",
-      "bookHint": "En tu repertorio (marcado para ampliación y preparación)",
       "masterBookHint": "Teoría de aperturas (se juega en partidas de maestros)",
       "lines": "Líneas del ordenador",
       "arrow": "Flecha de la mejor jugada",
@@ -3641,7 +3624,6 @@
       "dismissHint": "No volver a preguntar este error nunca, p. ej. si no aprendes nada de él. Se puede volver a mostrar en la página de la partida.",
       "restore": "{{count}} ocultos: mostrar de nuevo",
       "collection": {
-        "short": "Repetir errores",
         "button": "Repetir errores de varias partidas",
         "title": "Repetir errores de varias partidas",
         "hint": "Elige una plataforma/liga y/o modalidad/temporada: todos los errores pendientes de tus partidas analizadas de esa selección aparecen uno tras otro en un mismo tablero.",
@@ -3679,7 +3661,6 @@
     },
     "col": {
       "players": "Jugadores",
-      "result": "Resultado",
       "accuracy": "Precisión",
       "moves": "Jugadas",
       "date": "Fecha"
@@ -3744,7 +3725,6 @@
     "pgnCopied": "PGN copiado",
     "pgnCopyFailed": "No se pudo copiar el PGN",
     "pgnUpload": {
-      "short": "Subir",
       "button": "Subir PGN",
       "title": "Subir PGN",
       "hint": "Elige un archivo o pega el PGN; también funcionan varias partidas a la vez.",
@@ -5889,7 +5869,6 @@
       "against": "Líneas de entrenamiento contra {{who}}",
       "title": "Líneas de entrenamiento",
       "sub": "– tus líneas, las más probables primero",
-      "noRepertoire": "No hay ningún repertorio habilitado para la preparación. En RookHub, en “Repertorios” → Editar, marca “Usar para ampliación y preparación”.",
       "repertoire": "Repertorio",
       "basisWhite": "Tú con blancas; contadas: {{n}} partidas de {{who}} con negras.",
       "basisWhiteOne": "Tú con blancas; contada: {{n}} partida de {{who}} con negras.",

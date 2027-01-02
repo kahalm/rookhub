@@ -79,7 +79,7 @@ Spalte `Repertoires.Color` (`w`/`b`, leer = automatisch). Es gilt überall diese
 ## Neues Repertoire aus Auswahl (0.809.0)
 
 Wunsch 2026-10-19: „mehrere kapitel oder/und lines markieren und ein neues repertoir daraus machen". Linienliste →
-⋮ der Leiste → „Neues Repertoire aus Auswahl…" öffnet `CreateSubsetDialogComponent`: Kapitel ankreuzen (= alle seine
+⋮ im Kopf der Seite → „Neues Repertoire aus Auswahl…" öffnet `CreateSubsetDialogComponent`: Kapitel ankreuzen (= alle seine
 Linien, dreistufig) und/oder einzelne Linien; vorgewählt sind die als Flashcard **markierten** Linien (die Markierung
 selbst bleibt unberührt). Reine Client-Sache, kein neuer Endpunkt: `POST /api/repertoires` (Name, Beschreibung
 „Auswahl von n Linien aus …", **privat**, `kind` und `useForExtension` wie die Quelle) + `POST /api/repertoires/{id}/files`
@@ -143,7 +143,8 @@ chessable line".
   aktuelle Stelle. Lokal sofort gespiegelt (Offline-Kopie, `applyPause`), offline/bei Fehler über die Offline-Queue; eine
   Bewertungsantwort dreht die lokale Pause nicht zurück. Pausierte Linien fehlen in Abfragen, Lernen UND der
   Gegner-Reihenfolge; nur eine ausdrücklich gewählte (`?line=` bzw. Gegner-Einstieg) erscheint, mit Hinweis „pausiert"
-  (dann kein Pausieren-Knopf). „Überspringen" lässt Pool/Pause unverändert — die Linie kommt in der nächsten Runde wieder.
+  (dann kein Pausieren-Knopf). Ebenso zeigt das Abfragen mit `?line=` eine gelernte Linie, die noch
+  nicht fällig ist („Üben“ in der Linienliste); zählt der Stand nach Stellungen, ändert eine richtige Antwort dort nichts am Plan, eine falsche zählt. „Überspringen" lässt Pool/Pause unverändert — die Linie kommt in der nächsten Runde wieder.
 - Nachbetrachtung (0.890.0): im „Linie fertig"-Kasten (`LINE_DONE`, alle Modi) durch die gespielte Linie klicken —
   `TrainerSessionState.reviewPly` (0 … `currentPly`), Brett/letzter Zug/Formen/Kommentar über `viewFen`/`viewLastMove`/
   `annotationShapes`/`reviewComment`; ◀ ▶-Knöpfe, ←/→/Pos1/Ende (nur dort, lösen kein „Weiter" aus), Klick auf einen Zug.
@@ -245,7 +246,7 @@ und nur für Repertoires mit gespeichertem Gegner — siehe „Trainer gegen den
   nicht (kein Knopf) — die Wahl liegt am Server.
 - **Oberfläche**: EIN Dialog `TrainOrderDialogComponent` (`openTrainOrderDialog`) — (a) Knopf mit der geltenden Reihenfolge in
   der Kopfleiste des Trainers (wo der Umschalter saß; die Wahl baut die Sitzung neu auf, ein laufender Häufigkeits-Abruf wird
-  abgebrochen), (b) „Reihenfolge im Training“ im ⋮ der Linienleiste der Detailseite, (c) erster Eintrag im ⋮ der
+  abgebrochen), (b) „Reihenfolge im Training“ im ⋮ im Kopf der Detailseite, (c) erster Eintrag im ⋮ der
   Repertoire-Karte (auch geteilte Repertoires). Speichern scheitert → Snackbar, Dialog bleibt offen. Gestaltung: `docs/DESIGN.md` 5.6/8.1.
 - **Kein zweiter Ort** reiht fällige Repertoire-Linien: kein Backend-Endpunkt gibt eine Reihenfolge vor
   (`GET …/training/lines` liefert Zustände ungeordnet), es gibt keine Abfrage über mehrere Repertoires und keinen
@@ -298,25 +299,61 @@ Modus — und die Reihenfolge-Einstellung wirkte dort nicht. Seit 0.999.3 sind e
 
 ## Lernstand je Stellung und Zug
 
-Vorbereitung zu Issue #7, noch ohne sichtbare Wirkung: der Trainer bewertet und plant weiter ganze Linien (`RepertoireCardStates`).
-Deren Stand geht verloren, wenn sich die Linie ändert, und zählt je Linie und Repertoire getrennt. Deshalb hält
-`RepertoirePositionStates` ihn zusätzlich je Nutzer, Stellung und eigenem Zug fest.
+Der Trainer bewertet und plant je Nutzer, Stellung und eigenem Zug (Issue #7, `RepertoirePositionStates`), über alle Repertoires. Ein Fehler
+wirft nur seine Stellung zurück, und eine verlängerte Linie behält ihren Lernstand bis zum neuen Zug. Gespielt wird weiter die ganze Linie.
 
-- **Übernahme** (`RepertoirePositionTakeover`, `RepertoirePositionTakeoverWorker`): alle 15 min die Repertoires, die seit dem letzten
+- **Stand einer Linie** = Stufe ihrer schwächsten, Fälligkeit ihrer frühesten Stellung. Kennt der Nutzer jeden eigenen Zug, gilt sie als
+  gelernt, auch aus einem anderen Repertoire. Pause bleibt bei der Linie. Der Trainer rechnet das selbst (`PositionBook`), der Server
+  in `RepertoirePositionTraining`; beide halten dieselbe Regel.
+- **Bewerten**: `POST …/training/review` mit `positions` (alle eigenen Züge, höchstens 300): `wrong` → Stufe 1, `correct` rückt nur vor, was
+  neu oder fällig ist, `hinted` hält die Stufe, `keep` legt nur einen fehlenden Stand an (`level`/`dueAt` = bisheriger). Ohne `positions`
+  (ältere Oberfläche) zählt allein die Linie. Deren eigener Stand (`RepertoireCardStates`) läuft immer nach der alten Regel mit.
+- **`ByPosition`** an der Linie = jede ihrer Stellungen hat einen Stand; dann zählen Übersicht und Linienliste danach (`positionLevel`,
+  `positionDueAt`). `POST …/training/by-position` meldet Linien, die der Trainer beim Laden so vorfindet.
+- `GET …/training/positions` liefert die Stände der Stellungen dieses Repertoires; ohne sie (Ausfall, alte Offline-Kopie) zählt die Linie.
+- **In einer Sitzung** entfällt eine Linie, wenn alles, was in ihr fällig war, schon in einer anderen vorkam.
+- **Zug aus einem anderen eigenen Repertoire** derselben Farbe ist kein Fehler (`GET …/training/move-elsewhere?fen=&after=`): Hinweis mit dem
+  Namen, gefragt wird weiter. Ohne Netz bleibt er einer. Ein Zug aus einer anderen Linie desselben Repertoires bleibt ein Fehler.
+- **„Abgefragt wird“** im Dialog „Reihenfolge im Training“ (`rookhub_rep_train_ask`, Vorgabe „Ganze Linie“): bei „Nur die Stellung“ spielt das
+  Brett den Weg bis zur fälligen Stellung vor und hört danach auf.
+
+- **Übernahme** aus dem Stand der Linien (`RepertoirePositionTakeover`, `RepertoirePositionTakeoverWorker`): alle 15 min die Repertoires, die seit dem letzten
   Lauf trainiert wurden und seit einer Stunde ruhen. Was scheitert, ruht 30 min, nach jedem weiteren Fehler doppelt so lang, höchstens einen
   Tag; die übrigen laufen weiter. Farbe und Linien wie im Trainer: Hauptlinie, ohne Info-Linien.
+- **Im Trainer Bewertetes** (`FromCardKey` leer) fasst die Übernahme nicht mehr an.
 - **Bester Stand gewinnt.** Stufe, Fälligkeit und letztes Training kommen zusammen von der Linie mit der höchsten Stufe.
 - **Nach unten** geht ein Stand nur mit der Linie, von der er kommt (`FromRepertoireId`, `FromCardKey`). Gibt es sie nicht mehr
   (verlängert, neu importiert, Repertoire gelöscht), bleibt er, bis ein besserer kommt.
-- **Zurücksetzen** löscht die Stände dieser Linien; was andere Linien des Nutzers zu denselben Stellungen wissen, holt der nächste
+- **Zurücksetzen** löscht die Stände aller Stellungen dieser Linien, auch wenn andere Repertoires sie enthalten; was andere Linien des Nutzers zu denselben Stellungen wissen, holt der nächste
   Lauf zurück. Pause bleibt allein bei der Linie.
 
-## Bereich „Letzte Woche" (0.888.0)
+## Drei Schalter je Repertoire (Issue #1)
+
+Unabhängig voneinander, im Bearbeiten-Dialog unter „Verwenden für“, neu angelegt alle an:
+
+| Feld | Oberfläche | Wirkung |
+|---|---|---|
+| `useForReview` | Wiederholen | Die Übersicht zeigt die Zahl fälliger Linien. Aus = keine Zahl; Lernstand und Training bleiben. |
+| `useForExtension` | RepCheck | Abgleich in der Browser-Erweiterung und das Zeichen „in deinem Repertoire“ in der Partie-Analyse |
+| `useForPreparation` | Gegnervorbereitung | Trainingslinien und Abweichungen gegen einen Gegner (`TrainingLinesService`) |
+
+`POST /api/repertoires` ohne `useForPreparation` übernimmt `useForExtension`; `PUT` ohne ein Feld lässt es, wie es ist. Bestand: die Vorbereitung hat
+bei der Migration den Wert von `UseForExtension` bekommen, Wiederholen war überall an.
+
+`GET /api/repertoires` liefert dazu `dueCount` (`null` = Wiederholen aus) und `lineColor` (`w`/`b`/`both`/`null`, festgelegte Farbe vor den
+Kapitelfarben). `dueCount` zählt Linien im Pool, nicht pausiert, fällig, und nur, wenn es die Linie noch gibt: `RepertoireIndexLines.LineKey` ist der
+Schlüssel des Lernstands. Bestehende Indizes bekommen ihn mit der Fassung 2 der Zeichen im Hintergrund, bis dahin zählt jeder Stand. Eine
+Linie mit `ByPosition` ist fällig, sobald eine ihrer Stellungen es ist. Nicht berücksichtigt sind Linien, die eine Entscheidung zwischen mehreren
+eigenen Zügen ruhen lässt; der Trainer fragt dann weniger ab.
+
+Die Übersicht gliedert danach: „Wiederholen“, „Alternativen“ (nicht wiederholen, aber RepCheck oder Vorbereitung), „Mit mir geteilt“,
+„Ablage“ (alles aus, zugeklappt; Suche und Farbfilter klappen sie auf).
+
+## „Zuletzt geübt"
 
 `GET /api/repertoires` liefert je Eintrag `lastTrainedAt` = jüngstes `RepertoireCardState.LastReviewedAt` DES AUFRUFERS (eine
-gruppierte Abfrage, `RepertoireService.FillLastTrainedAsync`), `null` = nie trainiert. Die Liste zeigt ganz oben
-„Letzte Woche": Repertoires mit Aktivität (max(lastTrainedAt, createdAt)) in den letzten 7 Tagen, jüngste zuerst, höchstens 8
-(`recentRepertoires` in `repertoire-list.component.ts`); die Karten stehen zusätzlich in ihrem eigentlichen Bereich.
+gruppierte Abfrage, `RepertoireService.FillLastTrainedAsync`), `null` = nie trainiert. Die Liste zeigt es als Spalte und ordnet
+in jedem Bereich nach der jüngsten Aktivität (max(lastTrainedAt, createdAt), `byLastActivity` in `repertoire-list.component.ts`).
 
 **Mehrere Stellungen auf einmal** (`RepertoireBoardContinuations`, 0.987.0, kein eigener Endpunkt): das Trainer-Notizbuch
 fragt für alle Eröffnungsstellungen in EINEM Lauf über die eigenen Linien (geteilte zählen nicht), ob das Figurenfeld

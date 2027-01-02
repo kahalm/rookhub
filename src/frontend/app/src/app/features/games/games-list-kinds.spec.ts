@@ -58,7 +58,7 @@ describe('GamesListComponent — Laschen', () => {
     harness.detectChanges();
     await harness.fixture.whenStable();
 
-    expect(tabs(el).map(a => a.textContent!.trim().replace(/\s+/g, ' '))).toEqual(['All (2)', 'Online (1)', 'Over the board (1)']);
+    expect(tabs(el).map(a => a.textContent!.trim().replace(/\s+/g, ' '))).toEqual(['All 2', 'Online 1', 'Over the board 1']);
     expect(tabs(el).map(a => a.classList.contains('mdc-tab--active'))).toEqual([true, false, false]);
   });
 

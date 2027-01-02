@@ -41,6 +41,8 @@ api:
   - 'tools/DiagramWorker/**'
   # Gemeinsame Testfälle Server/Leser (EbookEngineLineEndTests.SharedCases_MatchTheBrowserRule)
   - 'src/frontend/app/src/app/features/ebooks/ebook-engine-line-end.cases.json'
+  # Liste der am Konto mitwandernden Vorlieben (UiPrefKeysTests liest sie)
+  - 'src/frontend/app/src/app/core/ui-prefs-sync.ts'
 
 # Der geteilte Teil der Angular-Projekte. `src-turnier/` importiert per Alias @rh/* aus
 # `src/app/` — eine Aenderung DORT trifft BEIDE Bundles, deshalb steht dieser Block auch im

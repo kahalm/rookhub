@@ -50,7 +50,7 @@ public class TrainingLinesApiTests(TrainingLinesFixture fixture) : IAsyncLifetim
     private async Task<int> RepertoireAsync(int userId, string pgn, bool forExtension = true)
     {
         await using var db = fixture.Schema.NewContext();
-        var rep = new Repertoire { UserId = userId, Name = "Rep " + userId, UseForExtension = forExtension, CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow };
+        var rep = new Repertoire { UserId = userId, Name = "Rep " + userId, UseForPreparation = forExtension, CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow };
         db.Repertoires.Add(rep);
         await db.SaveChangesAsync();
         db.RepertoireFiles.Add(new RepertoireFile { RepertoireId = rep.Id, FileName = "r.pgn", PgnContent = pgn, FileSize = pgn.Length });
@@ -214,13 +214,13 @@ public class TrainingLinesApiTests(TrainingLinesFixture fixture) : IAsyncLifetim
         await using var check = fixture.Schema.NewContext();
         var rep = check.Repertoires.Single(r => r.Id == newId);
         Assert.Equal(userId, rep.UserId);
-        Assert.False(rep.UseForExtension);
+        Assert.False(rep.UseForPreparation);
         Assert.Equal(1, check.RepertoireFiles.Count(f => f.RepertoireId == newId));
         Assert.Equal(1, check.Repertoires.Count(r => r.UserId == userId && r.Name.StartsWith("Prep:")));
 
         // Schutz: das NEUE Repertoire als Quelle (angehakt) würde sich selbst überschreiben → 400 sameRepertoire
         var prepRep = check.Repertoires.Single(r => r.Id == newId);
-        prepRep.UseForExtension = true;
+        prepRep.UseForPreparation = true;
         await check.SaveChangesAsync();
         var same = await me.PostAsJsonAsync(prepUrl, new { repertoire = newId });
         Assert.Equal(HttpStatusCode.BadRequest, same.StatusCode);

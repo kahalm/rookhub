@@ -33,7 +33,7 @@ export function openExplorerSettingsDialog(dialog: MatDialog, data: ExplorerSett
 
 /**
  * Einstellungen des Lochfinders (1.061.0): Quelle, Datenbank, Elo-Bereich von–bis, Tempo, Grenzwert. Es ist DIESELBE
- * Auswahl (`rookhub_explorer_settings`, je Gerät), mit der „Häufigste zuerst“ im Trainer, die Beliebtheit im Baum und
+ * Auswahl (`rookhub_explorer_settings`, je Konto), mit der „Häufigste zuerst“ im Trainer, die Beliebtheit im Baum und
  * der Explorer am Analysebrett rechnen — das sagt der Satz unter den Feldern.
  *
  * Elo: der Explorer kennt nur Stufen; „von“ = Untergrenze einer Stufe, „bis“ = Untergrenze der nächsten

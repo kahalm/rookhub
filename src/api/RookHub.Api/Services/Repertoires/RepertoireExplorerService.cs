@@ -102,10 +102,7 @@ public class RepertoireExplorerService
     public async Task<ExplorerAnalysisResultDto> AnalyzeAsync(
         int userId, int repertoireId, ExplorerAnalysisRequestDto req, CancellationToken ct)
     {
-        var query = ExplorerQuery.Create(req.Database, req.Ratings, req.Speeds);
-        var useLocal = UseLocal(req.Source);
-        if (double.IsNaN(req.ThresholdPercent) || req.ThresholdPercent < 0.1 || req.ThresholdPercent > 50)
-            throw new DomainValidationException("Die Schwelle muss zwischen 0,1 und 50 % liegen.");
+        var plan = Validate(req);
         char? onlyColor = req.Color switch
         {
             null or "" => null,
@@ -113,9 +110,34 @@ public class RepertoireExplorerService
             "b" => 'b',
             _ => throw new DomainValidationException("Farbe muss \"w\" oder \"b\" sein."),
         };
+        return await EvaluateAsync(userId, await BuildGraphsAsync(userId, repertoireId, req, onlyColor, ct), plan, req, ct);
+    }
 
-        var graphs = await BuildGraphsAsync(userId, repertoireId, req, onlyColor, ct);
+    /// <summary>Lochfinder über mehrere Repertoires: ein gemeinsamer Graph, also ist nur ein Loch, was KEINES der gewählten beantwortet.</summary>
+    /// <exception cref="DomainValidationException">Farbe fehlt oder ungültige Auswahl.</exception>
+    public async Task<ExplorerAnalysisResultDto> AnalyzeSelectionAsync(int userId, SelectionAnalysisRequestDto req, CancellationToken ct)
+    {
+        var plan = Validate(req);
+        var color = RepertoireColorFilter.Parse(req.Color);
+        var (graph, count) = await BuildSelectionAsync(userId, req, color, ct);
+        var dto = await EvaluateAsync(userId, graph is null ? [] : [graph], plan, req, ct);
+        dto.Repertoires = count;
+        return dto;
+    }
 
+    private (ExplorerQuery Query, bool UseLocal) Validate(ExplorerAnalysisRequestDto req)
+    {
+        var query = ExplorerQuery.Create(req.Database, req.Ratings, req.Speeds);
+        var useLocal = UseLocal(req.Source);
+        if (double.IsNaN(req.ThresholdPercent) || req.ThresholdPercent < 0.1 || req.ThresholdPercent > 50)
+            throw new DomainValidationException("Die Schwelle muss zwischen 0,1 und 50 % liegen.");
+        return (query, useLocal);
+    }
+
+    private async Task<ExplorerAnalysisResultDto> EvaluateAsync(int userId, List<RepertoireReach.Graph> graphs,
+        (ExplorerQuery Query, bool UseLocal) plan, ExplorerAnalysisRequestDto req, CancellationToken ct)
+    {
+        var (query, useLocal) = plan;
         var dto = new ExplorerAnalysisResultDto();
         var clock = Stopwatch.StartNew();
         var threshold = req.ThresholdPercent / 100.0;
@@ -184,6 +206,40 @@ public class RepertoireExplorerService
         // Ohne die fehlenden Stellungen gälten vorhandene Antworten als Löcher — dann lieber gar keine Auswertung.
         if (replay.Exhausted) throw new DomainValidationException("Das Repertoire ist für diese Auswertung zu groß.");
         return graphs;
+    }
+
+    /// <summary>Ein Graph über alle gewählten Repertoires einer Farbe, dazu, wie viele davon Linien beitragen. Kapitelfarben wie im Trainer
+    /// (<see cref="RepertoireChapterColors.Of"/>, Info-Linien zählen nicht mit); ein Kapitel nur aus Info-Linien folgt den übrigen.</summary>
+    private async Task<(RepertoireReach.Graph? Graph, int Count)> BuildSelectionAsync(int userId, SelectionAnalysisRequestDto req, char color, CancellationToken ct)
+    {
+        using var slot = await GraphGate.EnterAsync(userId, ct);
+        var selection = new RepertoireSelection(req.Include, req.Exclude, color, req.Only);
+        var chosen = (await RepertoireAccess.ReadableBy(_db, userId).AsNoTracking().OrderBy(r => r.Id)
+                .Select(r => new { r.Id, r.Name, r.OpponentJson, r.Color, Owned = r.UserId == userId, r.WriteTarget }).ToListAsync(ct))
+            .Where(r => selection.Contains(r.Id, r.Owned, r.Name, r.OpponentJson, r.WriteTarget)).ToList();
+        var own = await RepertoireChapterColors.OwnAsync(_db, userId, ct);
+        var lines = new List<ParsedSection>();
+        var count = 0;
+        foreach (var rep in chosen)
+        {
+            ct.ThrowIfCancellationRequested();
+            var sections = PgnMoveTree.EventHeaderSplit.Split(await _repertoires.GetCombinedPgnAsync(rep.Id, userId))
+                .SelectMany(raw => PgnMoveTree.ParseSections(raw).Select(s => (Section: s, Info: RepertoireChapterColors.IsInfo(raw))))
+                .Where(x => x.Section.Moves.Count > 0).ToList();
+            var colors = RepertoireChapterColors.Of(sections.Where(x => !x.Info).Select(x => x.Section),
+                own.GetValueOrDefault(rep.Id) ?? [], RepertoireChapterColors.Parse(rep.Color));
+            char? common = colors.Values.Distinct().ToList() is [var only] ? only : null;
+            var mine = sections.Where(x => (colors.TryGetValue(RepertoireChapterColors.Chapter(x.Section), out var c) ? c : common) == color)
+                .Select(x => x.Section).ToList();
+            if (mine.Count == 0) continue;
+            count++;
+            lines.AddRange(mine);
+        }
+        if (count == 0) return (null, 0);
+        var replay = new ReplayBudget(ct: ct);
+        var graph = RepertoireReach.Build(lines, color, replay);
+        if (replay.Exhausted) throw new DomainValidationException("Die Auswahl ist für diese Auswertung zu groß.") { Code = "selection_too_large" };
+        return (graph, count);
     }
 
     /// <summary><c>online</c> (Vorgabe) oder <c>local</c> — letzteres nur, wenn eingerichtet.</summary>

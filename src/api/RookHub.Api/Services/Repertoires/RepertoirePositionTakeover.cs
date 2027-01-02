@@ -13,7 +13,8 @@ namespace RookHub.Api.Services.Repertoires;
 /// Überträgt den Lernstand der Linien (<see cref="RepertoireCardState"/>) auf ihre Stellungen und eigenen Züge
 /// (<see cref="RepertoirePositionState"/>, Issue #7). Je Stellung und Zug zählt der beste Stand der Linien, die sie enthalten.
 ///
-/// <para>Solange der Trainer nur Linien bewertet, läuft das je (Nutzer, Repertoire) nach jedem Training erneut. Ein Stand, dessen
+/// <para>Läuft je (Nutzer, Repertoire) nach jedem Training erneut. Was der Trainer selbst je Stellung bewertet hat
+/// (<see cref="RepertoirePositionState.FromCardKey"/> leer), bleibt unberührt. Ein Stand, dessen
 /// Linie es noch gibt, folgt ihr dabei auch nach unten (Fehler → Stufe 1). Ein Stand von einer anderen Linie, die geändert oder
 /// gelöscht wurde oder in einem anderen Repertoire steht, bleibt, bis ein besserer kommt: genau der ginge sonst verloren.</para>
 /// </summary>
@@ -57,11 +58,14 @@ public sealed class RepertoirePositionTakeover(AppDbContext db)
             var hashes = chunk.Select(b => b.Key.KeyHash).Distinct().ToList();
             var known = await db.RepertoirePositionStates.Where(s => s.UserId == userId && hashes.Contains(s.KeyHash))
                 .ToDictionaryAsync(s => (s.KeyHash, s.Move), ct);
-            foreach (var (key, card) in chunk)
+            foreach (var (key, (card, move)) in chunk)
             {
-                if (!known.TryGetValue(key, out var state))
+                var isNew = !known.TryGetValue(key, out var state);
+                if (state == null)
                     db.RepertoirePositionStates.Add(state = new RepertoirePositionState { UserId = userId, KeyHash = key.KeyHash, Move = key.Move });
-                else if (!(state.FromRepertoireId == repertoireId && lines.Contains(state.FromCardKey)) && !IsBetter(card, state.Level, state.LastReviewedAt))
+                (state.Fen, state.AfterHash) = (move.Fen, move.AfterHash);
+                if (!isNew && state.FromCardKey.Length == 0) continue;
+                if (!isNew && !(state.FromRepertoireId == repertoireId && lines.Contains(state.FromCardKey)) && !IsBetter(card, state.Level, state.LastReviewedAt))
                     continue;
                 state.Level = card.Level;
                 state.Reps = card.Reps;
@@ -110,39 +114,93 @@ public sealed class RepertoirePositionTakeover(AppDbContext db)
     {
         var states = db.RepertoirePositionStates.Where(s => s.UserId == userId && s.FromRepertoireId == repertoireId);
         if (lineKeys != null) states = states.Where(s => lineKeys.Contains(s.FromCardKey));
-        var prefs = db.RepertoireTrainingPrefs.Where(p => p.UserId == userId && p.PositionsTakenOverAt != null);
         if (db.Database.IsRelational())
         {
-            if (await states.ExecuteDeleteAsync(ct) > 0) await prefs.ExecuteUpdateAsync(p => p.SetProperty(x => x.PositionsTakenOverAt, (DateTime?)null), ct);
+            if (await states.ExecuteDeleteAsync(ct) > 0) await TakeOverAgainAsync(db, userId, ct);
             return;
         }
         var rows = await states.ToListAsync(ct);
         if (rows.Count == 0) return;
         db.RepertoirePositionStates.RemoveRange(rows);
-        foreach (var p in await prefs.ToListAsync(ct)) p.PositionsTakenOverAt = null;
+        await db.SaveChangesAsync(ct);
+        await TakeOverAgainAsync(db, userId, ct);
+    }
+
+    private static async Task TakeOverAgainAsync(AppDbContext db, int userId, CancellationToken ct)
+    {
+        foreach (var p in await db.RepertoireTrainingPrefs.Where(p => p.UserId == userId && p.PositionsTakenOverAt != null).ToListAsync(ct))
+            p.PositionsTakenOverAt = null;
         await db.SaveChangesAsync(ct);
     }
+
+    /// <summary>Zurücksetzen im Trainer: vergisst jede Stellung samt Zug dieser Linien (<c>null</c> = aller), auch was andere Repertoires dazu
+    /// beigetragen haben; sonst gälte die Linie gleich wieder als gelernt.</summary>
+    public static async Task ResetAsync(AppDbContext db, int userId, int repertoireId, List<string>? lineKeys, CancellationToken ct)
+    {
+        var any = false;
+        await ForEachStateAsync(db, userId, repertoireId, lineKeys, s => { db.RepertoirePositionStates.Remove(s); any = true; }, ct);
+        await ForgetAsync(db, userId, repertoireId, lineKeys, ct);
+        if (any) await TakeOverAgainAsync(db, userId, ct);
+    }
+
+    /// <summary>Ändert die vorhandenen Stände aller Stellungen und eigenen Züge dieser Linien und speichert.</summary>
+    public static async Task ForEachStateAsync(AppDbContext db, int userId, int repertoireId, List<string>? lineKeys,
+        Action<RepertoirePositionState> change, CancellationToken ct)
+    {
+        if (!await db.RepertoirePositionStates.AnyAsync(s => s.UserId == userId, ct)) return;
+        var rep = await db.Repertoires.AsNoTracking().Where(r => r.Id == repertoireId)
+            .Select(r => new { r.Color, Pgns = r.Files.OrderBy(f => f.Id).Select(f => f.PgnContent).ToList() }).FirstOrDefaultAsync(ct);
+        if (rep == null) return;
+        var own = (await RepertoireChapterColors.OwnAsync(db, userId, ct)).GetValueOrDefault(repertoireId) ?? [];
+        var asked = Asked(ParseRepertoire(repertoireId, string.Empty, string.Empty, shared: false, rep.Pgns));
+        var colors = Colors(asked, own, RepertoireChapterColors.Parse(rep.Color));
+        var keys = lineKeys?.ToHashSet();
+        var moves = new HashSet<(long, string)>();
+        foreach (var game in asked)
+        {
+            ct.ThrowIfCancellationRequested();
+            if (keys != null && (KeyOf(game) is not { } key || !keys.Contains(key))) continue;
+            foreach (var m in OwnMoves(game.StartFen, game.Moves.Select(m => m.San).Where(s => !s.Contains('.')).ToList(), colors[game.Chapter.Trim()]))
+                moves.Add((m.KeyHash, m.Move));
+        }
+        foreach (var chunk in moves.Select(m => m.Item1).Distinct().Chunk(Batch))
+        {
+            var hashes = chunk.ToList();
+            foreach (var state in await db.RepertoirePositionStates.Where(s => s.UserId == userId && hashes.Contains(s.KeyHash)).ToListAsync(ct))
+                if (moves.Contains((state.KeyHash, state.Move))) change(state);
+            await db.SaveChangesAsync(ct);
+        }
+    }
+
+    private static List<RepGame> Asked(IReadOnlyList<RepGame> games) => games.Where(g => !g.IsInfo && g.Moves.Count > 0).ToList();
+
+    private static Dictionary<string, char> Colors(List<RepGame> asked, IReadOnlyDictionary<string, char> own, char? repertoire) =>
+        RepertoireChapterColors.Of(
+            asked.Select(g => new ParsedSection(g.LineName, g.Chapter, g.StartFen, g.Moves, ChessableColor: g.ChessableColor)), own, repertoire);
+
+    /// <summary>Ein eigener Zug: Stellung davor (Schlüssel und Text), Zug in UCI, Stellung danach.</summary>
+    internal readonly record struct OwnMove(long KeyHash, string Move, string Fen, long AfterHash);
 
     private static bool IsBetter(RepertoireCardState card, int level, DateTime reviewed) =>
         card.Level > level || card.Level == level && card.LastReviewedAt > reviewed;
 
     /// <summary>Je Stellung und eigenem Zug die Karte der besten Linie, dazu die Schlüssel der gefundenen Linien. Farbe und Auswahl
     /// der Linien wie im Trainer: Info-Linien fehlen, abgefragt wird die Hauptlinie.</summary>
-    internal static (Dictionary<(long KeyHash, string Move), RepertoireCardState> Best, HashSet<string> Lines) Best(IReadOnlyList<RepGame> games,
+    internal static (Dictionary<(long KeyHash, string Move), (RepertoireCardState Card, OwnMove Move)> Best, HashSet<string> Lines) Best(IReadOnlyList<RepGame> games,
         IReadOnlyDictionary<string, RepertoireCardState> cards, IReadOnlyDictionary<string, char> own, char? repertoire, CancellationToken ct = default)
     {
-        var asked = games.Where(g => !g.IsInfo && g.Moves.Count > 0).ToList();
-        var colors = RepertoireChapterColors.Of(
-            asked.Select(g => new ParsedSection(g.LineName, g.Chapter, g.StartFen, g.Moves, ChessableColor: g.ChessableColor)), own, repertoire);
-        var best = new Dictionary<(long, string), RepertoireCardState>();
+        var asked = Asked(games);
+        var colors = Colors(asked, own, repertoire);
+        var best = new Dictionary<(long, string), (RepertoireCardState Card, OwnMove Move)>();
         var lines = new HashSet<string>();
         foreach (var game in asked)
         {
             ct.ThrowIfCancellationRequested();
             if (Find(game, cards) is not var (card, sans)) continue;
             lines.Add(card.CardKey);
-            foreach (var key in OwnMoves(game.StartFen, sans, colors[game.Chapter.Trim()]))
-                if (!best.TryGetValue(key, out var other) || IsBetter(card, other.Level, other.LastReviewedAt!.Value)) best[key] = card;
+            foreach (var move in OwnMoves(game.StartFen, sans, colors[game.Chapter.Trim()]))
+                if (!best.TryGetValue((move.KeyHash, move.Move), out var other) || IsBetter(card, other.Card.Level, other.Card.LastReviewedAt!.Value))
+                    best[(move.KeyHash, move.Move)] = (card, move);
         }
         return (best, lines);
     }
@@ -161,8 +219,17 @@ public sealed class RepertoirePositionTakeover(AppDbContext db)
             && cards.TryGetValue(ChessableTrainedLineService.LineKeyFromSans(canonical), out card) ? (card, canonical) : null;
     }
 
+    /// <summary>Schlüssel, unter dem der Trainer den Stand dieser Linie führt; <c>null</c> = Info-Linie oder ohne Züge, also nie abgefragt.</summary>
+    internal static string? KeyOf(RepGame game)
+    {
+        var sans = game.Moves.Select(m => m.San).Where(s => !s.Contains('.')).ToList();
+        if (game.IsInfo || sans.Count == 0) return null;
+        return ChessableTrainedLineService.LineKeyFromSans(
+            sans.Any(s => Disambiguated.IsMatch(s)) ? ChessableTrainedLineService.BoardCanonicalSans(sans, game.StartFen) ?? sans : sans);
+    }
+
     /// <summary>Stellung und Zug jedes eigenen Zugs; ein unlesbarer Zug beendet die Linie.</summary>
-    private static IEnumerable<(long, string)> OwnMoves(string? startFen, List<string> sans, char color)
+    private static IEnumerable<OwnMove> OwnMoves(string? startFen, List<string> sans, char color)
     {
         if (BoardFor(startFen) is not { } board) yield break;
         foreach (var san in sans)
@@ -172,7 +239,9 @@ public sealed class RepertoirePositionTakeover(AppDbContext db)
             try { played = board.Move(ChessableTrainedLineService.CanonicalSan(san)); }
             catch { played = false; }
             if (!played) yield break;
-            if (before != null) yield return (RepertoirePositionIndexer.HashFen(before), PgnParser.ToUci(board.ExecutedMoves[^1]));
+            if (before != null)
+                yield return new OwnMove(RepertoirePositionIndexer.HashFen(before), PgnParser.ToUci(board.ExecutedMoves[^1]), RepertoireReach.Key(before),
+                    RepertoirePositionIndexer.HashFen(board.ToFen()));
         }
     }
 }

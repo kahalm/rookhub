@@ -1261,7 +1261,6 @@
       "fileCount": "{{count}} tệp",
       "fileCountOne": "{{count}} tệp",
       "public": "Công khai",
-      "private": "Riêng tư",
       "searchPlaceholder": "Tìm repertoire…",
       "noMatch": "Không có repertoire nào khớp “{{query}}”.",
       "open": "Mở",
@@ -1281,20 +1280,13 @@
       "newShort": "Mới",
       "infoLabel": "Về RepCheck và các mục này",
       "extHintLink": "Tìm hiểu thêm trong trợ giúp",
-      "sectionExtension": "Cho RepCheck và chuẩn bị",
-      "sectionExtensionHint": "Các repertoire mà tiện ích RepCheck dùng để kiểm tra trên chess.com / Lichess và phần chuẩn bị kỳ thủ đưa ra làm biến luyện tập khi gặp đối thủ.",
-      "sectionOther": "Repertoire khác",
-      "sectionOtherHint": "Không được RepCheck hay phần chuẩn bị kỳ thủ dùng. Bật “Dùng cho tiện ích và chuẩn bị” trong hộp chỉnh sửa để đưa repertoire lên trên.",
-      "extensionBadge": "Được tiện ích RepCheck và phần chuẩn bị kỳ thủ sử dụng",
       "sectionSharedWithMe": "Được chia sẻ với tôi",
       "sectionSharedWithMeHint": "Repertoire mà các thành viên khác đã chia sẻ với bạn.",
       "offlineSaveTooltip": "Lưu repertoire ngoại tuyến (luyện không cần internet)",
       "offlineRemoveTooltip": "Xóa bản ngoại tuyến",
       "offlineSaved": "Đã lưu “{{name}}” ngoại tuyến",
       "offlineRemoved": "Đã xóa “{{name}}” khỏi ngoại tuyến",
-      "offlineFailed": "Không thể lưu repertoire ngoại tuyến",
-      "sectionRecent": "Tuần trước",
-      "sectionRecentHint": "Đã luyện hoặc tạo trong 7 ngày qua."
+      "offlineFailed": "Không thể lưu repertoire ngoại tuyến"
     },
     "detail": {
       "parsing": "Đang đọc repertoire … {{done}}/{{total}} biến",
@@ -1310,8 +1302,6 @@
       "kind": "Danh mục",
       "create": "Tạo",
       "editTitle": "Chỉnh sửa hệ thống nước đi",
-      "useForExtension": "Dùng cho tiện ích và chuẩn bị",
-      "useForExtensionHint": "Khi bật, tiện ích trình duyệt dùng repertoire này để phát hiện chỗ lệch, và phần chuẩn bị kỳ thủ đưa các biến của nó làm biến luyện tập khi gặp đối thủ.",
       "chessableCourseId": "Mã khóa học Chessable",
       "chessableCourseIdHint": "Mã số khóa học từ URL Chessable (vd. 12345). Liên kết repertoire này với một khóa học Chessable."
     },
@@ -1339,7 +1329,6 @@
       },
       "sr": {
         "reviewAll": "Ôn các biến đến hạn",
-        "reviewShort": "Ôn tập",
         "learnShort": "Học",
         "flashcardsShort": "Thẻ ghi nhớ",
         "learnAll": "Học biến mới",
@@ -1350,12 +1339,8 @@
         "review": "Ôn tập",
         "addToPool": "Thêm vào kho luyện tập",
         "makeDue": "Đặt đến hạn ngay",
-        "makeAllDue": "Đặt tất cả đến hạn ngay",
-        "addAll": "Thêm tất cả vào kho",
         "pause": "Tạm dừng",
         "resume": "Tiếp tục",
-        "pauseAll": "Tạm dừng tất cả",
-        "resumeAll": "Tiếp tục tất cả",
         "resetChapter": "Đặt lại tiến độ",
         "resetChapterConfirm": "Đặt lại tiến độ trong chương “{{chapter}}”? Dữ liệu luyện tập của {{count}} đường nước sẽ bị xóa và chúng lại được coi là mới.",
         "resetChapterConfirmOne": "Đặt lại tiến độ trong chương “{{chapter}}”? Dữ liệu luyện tập của đường nước này sẽ bị xóa và nó lại được coi là mới.",
@@ -1491,7 +1476,7 @@
         "eloOpen": "bất kỳ",
         "eloHint": "Lichess chia Elo theo bậc: 1800–2200 nghĩa là từ 1800 đến 2199 (trung bình của hai kỳ thủ).",
         "mastersHint": "Ván đấu của kiện tướng là các ván trên bàn cờ của kỳ thủ từ 2200 trở lên – ở đó không lọc được Elo hay tốc độ.",
-        "scope": "Áp dụng trên thiết bị này cho công cụ tìm lỗ hổng, „Thường gặp nhất trước” trong trình luyện tập, độ phổ biến trong cây và explorer trên bàn phân tích.",
+        "scope": "Áp dụng cho tài khoản của bạn, trên mọi thiết bị, cho công cụ tìm lỗ hổng, „Thường gặp nhất trước” trong trình luyện tập, độ phổ biến trong cây và explorer trên bàn phân tích.",
         "noSpeed": "Chọn ít nhất một tốc độ."
       },
       "summary": {
@@ -3439,7 +3424,6 @@
     "title": "Ván đã lưu",
     "hint": "Các ván bạn lưu từ chess.com hoặc Lichess bằng tiện ích trình duyệt RepCheck sẽ hiện ở đây.",
     "empty": "Chưa có ván nào được lưu.",
-    "replay": "Xem lại",
     "openInAnalysis": "Mở trong phân tích",
     "share": "Sao chép liên kết chia sẻ",
     "revokeShare": "Thu hồi liên kết chia sẻ",
@@ -3589,7 +3573,6 @@
       "master": "Viết kèm bình luận của danh thủ về thế cờ này: {{game}}",
       "masterBy": "chú giải bởi {{name}}",
       "explaining": "Đang viết giải thích …",
-      "bookHint": "Trong repertoire của bạn (được đánh dấu cho tiện ích và chuẩn bị)",
       "masterBookHint": "Lý thuyết khai cuộc (đã được chơi trong các ván của kiện tướng)",
       "lines": "Biến của máy",
       "arrow": "Mũi tên nước tốt nhất",
@@ -3641,7 +3624,6 @@
       "dismissHint": "Không bao giờ hỏi lại lỗi này – ví dụ nếu bạn không học được gì từ nó. Có thể hiện lại trên trang ván cờ.",
       "restore": "{{count}} bị ẩn – hiện lại",
       "collection": {
-        "short": "Chơi lại lỗi",
         "button": "Chơi lại lỗi từ nhiều ván",
         "title": "Chơi lại lỗi từ nhiều ván",
         "hint": "Chọn nền tảng/giải và/hoặc chế độ/mùa: mọi lỗi chưa luyện trong các ván đã phân tích thuộc lựa chọn đó sẽ lần lượt hiện trên một bàn cờ.",
@@ -3679,7 +3661,6 @@
     },
     "col": {
       "players": "Kỳ thủ",
-      "result": "Kết quả",
       "accuracy": "Độ chính xác",
       "moves": "Nước",
       "date": "Ngày"
@@ -3744,7 +3725,6 @@
     "pgnCopied": "Đã sao chép PGN",
     "pgnCopyFailed": "Không thể sao chép PGN",
     "pgnUpload": {
-      "short": "Tải lên",
       "button": "Tải PGN lên",
       "title": "Tải PGN lên",
       "hint": "Chọn tệp hoặc dán PGN – nhiều ván cùng lúc cũng được.",
@@ -5889,7 +5869,6 @@
       "against": "Biến luyện tập khi gặp {{who}}",
       "title": "Biến luyện tập",
       "sub": "– các biến của bạn, khả năng cao nhất trước",
-      "noRepertoire": "Chưa bật repertoire nào cho phần chuẩn bị. Trong RookHub ở “Repertoire” → Sửa, hãy chọn “Dùng cho tiện ích và chuẩn bị”.",
       "repertoire": "Repertoire",
       "basisWhite": "Bạn cầm Trắng – đã tính: {{n}} ván của {{who}} cầm Đen.",
       "basisWhiteOne": "Bạn cầm Trắng – đã tính: {{n}} ván của {{who}} cầm Đen.",
