@@ -49,6 +49,25 @@ describe('GameActionsService', () => {
     expect(snack.copy).toHaveBeenCalledTimes(3);
   });
 
+  it('PGN mit Analyse: Kopfzeilen der Partie, Züge aus dem eigenen Baum, ohne die Engine anzustoßen', async () => {
+    let blob: Blob | null = null;
+    spyOn(HTMLAnchorElement.prototype, 'click');
+    spyOn(URL, 'createObjectURL').and.callFake((b: Blob | MediaSource) => { blob = b as Blob; return 'blob:x'; });
+    actions.downloadAnalysisPgnOf(7);
+    http.expectOne('/api/games/7').flush({ id: 7, white: 'Anna', black: 'Berta', pgn: '[White "Anna"]\n[Result "1-0"]\n\n1. e4 e5 1-0' });
+    const req = http.expectOne(r => r.url === '/api/line-studies');
+    expect(req.request.params.get('analyze')).toBe('false');
+    expect(req.request.params.get('key')).toMatch(/:2$/);
+    req.flush({ id: 1, startFen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', current: -1,
+      tree: { n: [{ p: -1, u: 'e2e4' }, { p: 0, u: 'e7e5' }, { p: 0, u: 'c7c5', c: 'scharf' }] } });
+    expect(await blob!.text()).toBe('[White "Anna"]\n[Result "1-0"]\n\n1. e4 e5 (1... c5 {scharf}) 1-0\n');
+
+    actions.downloadAnalysisPgnOf(8);
+    http.expectOne('/api/games/8').flush({ id: 8, pgn: '1. e4 e5 *' });
+    http.expectOne(r => r.url === '/api/line-studies').flush(null, { status: 404, statusText: 'Not Found' });
+    expect(snack.warn).toHaveBeenCalledTimes(1);
+  });
+
   it('nennt die PGN-Datei nach Spielern und Datum und haengt ein Zeilenende an', () => {
     const names: string[] = [];
     let blob: Blob | null = null;
@@ -82,15 +101,15 @@ describe('GameActionsService', () => {
   it('loescht erst nach der Rueckfrage und meldet den Erfolg', () => {
     const done: boolean[] = [];
     confirmAnswer = false;
-    actions.deleteGame(7).subscribe(v => done.push(v));
+    actions.deleteGame({ id: 7 }).subscribe(v => done.push(v));
     http.expectNone('/api/games/7');
 
     confirmAnswer = true;
-    actions.deleteGame(7).subscribe(v => done.push(v));
+    actions.deleteGame({ id: 7 }).subscribe(v => done.push(v));
     http.expectOne({ url: '/api/games/7', method: 'DELETE' }).flush(null);
     expect(done).toEqual([true]);
 
-    actions.deleteGame(8).subscribe(v => done.push(v));
+    actions.deleteGame({ id: 8 }).subscribe(v => done.push(v));
     http.expectOne({ url: '/api/games/8', method: 'DELETE' }).flush('x', { status: 500, statusText: 'err' });
     expect(done).toEqual([true]);
     expect(snack.warn).toHaveBeenCalledWith('games.deleteError');
@@ -112,6 +131,12 @@ describe('GameActionsService', () => {
     http.expectOne({ url: '/api/games/8/share', method: 'DELETE' }).flush('x', { status: 404, statusText: 'nf' });
     expect(got).toEqual(['neu']);
     expect(snack.warn).toHaveBeenCalledWith('games.revokeShareError');
+  });
+
+  it('oeffnet das Analysebrett am Zug auf dem Brett', () => {
+    const nav = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    actions.openInAnalysis('1. e4', '/games/4', 1);
+    expect(nav).toHaveBeenCalledOnceWith(['/analysis'], { state: { pgn: '1. e4', ply: 1 }, queryParams: { from: '/games/4' } });
   });
 
   it('oeffnet das Analysebrett mit dem ganzen PGN', () => {

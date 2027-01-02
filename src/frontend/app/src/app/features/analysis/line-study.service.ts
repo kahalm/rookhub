@@ -52,13 +52,20 @@ export function lineStudyKey(startFen: string, ucis: readonly string[]): string 
 export class LineStudyService {
   private readonly http = inject(HttpClient);
 
-  get(gameKey: string): Observable<LineStudy> {
-    return this.http.get<LineStudy>('/api/line-studies', { params: new HttpParams().set('key', gameKey) });
+  /** `analyze: false` = nur lesen, die Engine nicht damit beschäftigen (Export). */
+  get(gameKey: string, opts: { analyze?: boolean } = {}): Observable<LineStudy> {
+    const params = new HttpParams().set('key', gameKey);
+    return this.http.get<LineStudy>('/api/line-studies', { params: opts.analyze === false ? params.set('analyze', false) : params });
   }
 
   /** `createOnly` (F2-002): nur anlegen — gibt es den Baum schon, antwortet der Server 409 statt ihn zu ersetzen. */
   save(req: { gameKey: string; startFen: string; title: string | null; tree: AnalysisTreeDto; current: number; createOnly?: boolean }): Observable<LineStudy> {
     return this.http.put<LineStudy>('/api/line-studies', req);
+  }
+
+  /** Baum an seiner Partie (= seiner Hauptlinie) ablegen; eine vorhandene Analyse bleibt und bekommt das Neue dazu. `null` = nichts Eigenes. */
+  merge(req: { startFen: string; title: string | null; tree: AnalysisTreeDto; current: number }): Observable<LineStudy | null> {
+    return this.http.post<LineStudy | null>('/api/line-studies/merge', req);
   }
 
   reveal(id: number): Observable<LineStudy> {

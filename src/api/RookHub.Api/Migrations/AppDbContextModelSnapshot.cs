@@ -6990,6 +6990,9 @@ namespace RookHub.Api.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("varchar(64)");
 
+                    b.Property<bool?>("HasOwnWork")
+                        .HasColumnType("tinyint(1)");
+
                     b.Property<DateTime?>("RevealedAt")
                         .HasColumnType("datetime(6)");
 
@@ -7016,6 +7019,8 @@ namespace RookHub.Api.Migrations
 
                     b.HasIndex("UserId", "GameKey")
                         .IsUnique();
+
+                    b.HasIndex("UserId", "HasOwnWork", "UpdatedAt");
 
                     b.ToTable("LineStudies");
                 });

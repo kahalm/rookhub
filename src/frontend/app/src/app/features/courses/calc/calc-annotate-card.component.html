@@ -27,9 +27,9 @@
       </div>
     }
     <div class="calc-comment-row">
-      <input type="text" [ngModel]="comment()" (ngModelChange)="comment.set($event)" maxlength="500"
-             [placeholder]="'calc.commentPlaceholder' | translate"
-             (blur)="commentSaved.emit()" (keydown.enter)="commentSaved.emit()" />
+      <textarea rows="1" [ngModel]="comment()" (ngModelChange)="comment.set($event)" [attr.maxlength]="commentMaxLength()"
+                [placeholder]="'calc.commentPlaceholder' | translate" [attr.aria-label]="'calc.comment' | translate"
+                (blur)="commentSaved.emit()" (keydown.enter)="$event.preventDefault(); commentSaved.emit()"></textarea>
       <button mat-button (click)="commentSaved.emit()">{{ 'common.save' | translate }}</button>
     </div>
   </mat-card-content>

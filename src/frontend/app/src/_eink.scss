@@ -186,7 +186,7 @@ html.eink :is(.sm-choice, .cg-option, .cs-chip, app-tree-scope-dialog .option, a
 // Wahl-Pillen und eigene Knöpfe am Analysebrett (d15-rk-eink-zug-pillen-haarlinie, d15-rk-eink-markierdialog-gesperrt-blass);
 // gesperrt wie jeder Rahmenknopf.
 html.eink :is(app-move-compare-dialog .mv, app-position-games .pg-chip, .mn-add, .mn-chip, .mn-input, .mn-text,
-  app-opening-explorer .chip, .calc-sym, .calc-comment-row input, app-room-notes-card .glyph, app-room-notes-card .write input,
+  app-opening-explorer .chip, .calc-sym, .calc-comment-row textarea, app-room-notes-card .glyph, app-room-notes-card .write input,
   .eb-chip, .wd-chip--add, app-endless-config .theme-preset-chip, app-tablebase-panel .move) {
   border: var(--eink-line) solid var(--mat-sys-outline) !important;   // durchgezogen auch statt gestrichelt (.mn-chip.other, .eb-tags-more): gestrichelt heißt „gesperrt“
 }

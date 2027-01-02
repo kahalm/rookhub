@@ -36,3 +36,10 @@ Engine per Fabrik — in Tests ein Fake), Leiste in `live-engine-panel.component
 - **Anhalten und Linienzahl** (1.036.0, Live-Bretter im Vollbild): `LiveEngineSession.setPaused(on)` hält die Engine an, die Nebenvariante bleibt bedienbar (eigene Züge ohne Engine); `setLineCount(1–5)` stellt MultiPV um und rechnet dieselbe Stellung neu, `lineSlots` ist die Zeilenzahl, die `app-live-engine-panel` zeigt; `topEval` liefert die beste Linie (Weiß-Sicht) für einen Balken. `app-live-engine-panel [showVariation]="false"`, wenn der Aufrufer die Nebenvariante selbst zeigt.
 
 - **Platz der Leiste** (1.077.0, Wunsch 2026-12-01): `app-live-engine-panel` steht oben in `.side-section` (nicht mehr in `.board-section`) — am PC (ab 1 280 px) rechts neben dem Brett über der Auswertung, am Handy direkt unter dem Brett (Seitenspalte `order: 1`), 769–1 279 px unter Brett + Zugliste. Ab 2 400 px über beide Seitenspalten (`grid-column: 1 / -1`, Auswertung `grid-row: 2 / span 3`). `toggleLive()` scrollt die Seitenspalte an ihren Anfang. Die „Analysieren“-Leiste im Fehler-Training bleibt in `.train-section`.
+
+- **Eigene Analyse in der Zugliste**: hat die eigene Partie eine (`hasAnalysisTree`), holt die Partieseite den Baum nur lesend (`LineStudyService.get(…, { analyze: false })`)
+  und zeigt Varianten, Kommentare, Zug-Symbole und Bewertungen in `app-move-list`. Umgerechnet wird in `features/games/game-own-analysis.ts`
+  gegen die GESPIELTEN Züge: auch eine zur Hauptvariante gemachte Variante steht als Variante da. Kommentare aus der Analyse gehen denen des
+  PGN vor (das hochgeladene PGN trägt eine Variante hinter einem Kommentar als Text). Klick auf einen Variantenzug: die Partie springt an den Abzweig,
+  die Variante steht wie eine Engine-Linie auf dem Brett (`source: 'saved'`, Zeile „Eigene Analyse“), ohne eine Engine zu starten.
+- **„In Analyse öffnen“** steht als Fußzeile der Zugliste und weiter im ⋮; das Analysebrett beginnt am Partiezug auf dem Brett (`ply`).

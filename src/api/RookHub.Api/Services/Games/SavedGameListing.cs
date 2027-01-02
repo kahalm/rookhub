@@ -14,11 +14,13 @@ internal sealed class SavedGameListing
 {
     private readonly AppDbContext _db;
     private readonly PlayerTitles _titles;
+    private readonly SavedGameAnalysisMarks? _marks;
 
-    internal SavedGameListing(AppDbContext db, PlayerTitles? titles = null)
+    internal SavedGameListing(AppDbContext db, PlayerTitles? titles = null, SavedGameAnalysisMarks? marks = null)
     {
         _db = db;
         _titles = titles ?? new PlayerTitles(db);
+        _marks = marks;
     }
 
     /// <summary>
@@ -136,6 +138,8 @@ internal sealed class SavedGameListing
             catch (DbUpdateException) { /* Anzeige stimmt auch ohne den Nachtrag */ }
         }
 
+        var annotated = _marks is null ? [] : await _marks.OwnAsync(userId, rows.Select(r => (r.Id, r.MoveCount ?? healed.GetValueOrDefault(r.Id))).ToList());
+
         return rows.Select(r => new SavedGameDto
         {
             Id = r.Id,
@@ -155,6 +159,7 @@ internal sealed class SavedGameListing
             BlackTitle = titles.TryGetValue(r.Id, out var t2) ? t2.Black : null,
             Analysis = r.GameAnalysisId is int aid && analyses.TryGetValue(aid, out var state) ? state : null,
             ScanId = r.ScanId,
+            HasAnalysisTree = annotated.Contains(r.Id),
             ClubGameId = r.LeagueClubGameId,
             Event = events.GetValueOrDefault(r.Id),
             Classifier1 = GameClassifier.Effective(r.Source, r.TimeControl, r.Classifier1, r.Classifier2).First,

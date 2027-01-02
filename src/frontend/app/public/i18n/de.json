@@ -180,6 +180,8 @@
     }
   },
   "apiErrors": {
+    "line_study_limit": "Du hast schon 5.000 Partien mit eigener Analyse. Diese Analyse wurde nicht gespeichert, gelöscht wurde nichts.",
+    "line_study_too_large": "Die Analyse hätte mehr als 1.500 Züge und wurde nicht gespeichert. Eine schon gespeicherte bleibt, wie sie ist.",
     "write_target_prep": "Vorbereitungen auf Gegner können kein Schreibziel sein.",
     "repertoire_color": "Dieses Repertoire ist auf die andere Farbe festgelegt und kann hier nicht Schreibziel sein.",
     "not_write_target": "Dieses Repertoire ist nicht (mehr) das Schreibziel für diese Farbe. Bitte das Ziel neu wählen.",
@@ -4615,7 +4617,7 @@
     "notFound": "Diese Partie gibt es nicht oder nicht mehr.",
     "clubNoAccess": "Diese Vereinspartie sehen nur Mitglieder des Vereins.",
     "toMyGames": "Zu meinen Partien",
-    "deleteConfirm": "Diese gespeicherte Partie löschen?",
+    "deleteConfirm": "Partie „{{name}}“ löschen? Eine dazu gespeicherte Analyse wird mitgelöscht.",
     "deleteError": "Partie konnte nicht gelöscht werden.",
     "shared": {
       "notFound": "Diese geteilte Partie existiert nicht oder wurde entfernt."
@@ -4909,6 +4911,9 @@
       "clubLinked": "Diese Partie ist eine Kopie aus der Vereins-Datenbank. Korrigierst du Züge und hast sie hochgeladen (oder bist Verwalter), gilt das auch dort und in allen Kopien – sonst wird deine Kopie zu einer eigenen Fassung.",
       "sheetStateFailed": "Der gespeicherte Stand des Formulars konnte nicht geladen werden. Speichern ändert nur die Züge und Angaben, die Formular-Lesung bleibt unverändert."
     },
+    "pgnWithAnalysis": "PGN mit Analyse herunterladen",
+    "ownAnalysis": "Eigene Analyse",
+    "ownAnalysisHint": "Zu dieser Partie sind eigene Varianten, Symbole oder Kommentare gespeichert",
     "pgnCopy": "PGN kopieren",
     "pgnCopied": "PGN kopiert",
     "pgnCopyFailed": "PGN konnte nicht kopiert werden",
@@ -4916,12 +4921,13 @@
       "short": "Hochladen",
       "button": "PGN hochladen",
       "title": "PGN hochladen",
-      "hint": "Eine Datei wählen oder das PGN einfügen – auch mehrere Partien auf einmal.",
+      "hint": "Eine Datei wählen oder das PGN einfügen – auch mehrere Partien auf einmal. Varianten, Symbole und Kommentare werden deine Analyse zur Partie.",
       "file": "Datei wählen",
       "paste": "PGN einfügen",
       "import": "Hochladen",
       "summary": "{{imported}} neu, {{duplicates}} schon vorhanden, {{failed}} nicht übernommen",
       "truncated": "Nur die ersten 200 Partien wurden übernommen.",
+      "analysesNotSaved": "Ohne Varianten und Kommentare gespeichert: {{count}} (zu viele Züge oder kein Platz mehr für Analysen).",
       "failedTitle": "Nicht übernommen",
       "reason": {
         "illegal": "ein Zug der Hauptvariante ist nicht legal",
@@ -5084,6 +5090,9 @@
       "needMoves": "Erst mindestens einen Zug spielen.",
       "needClub": "Erst einen Verein wählen.",
       "needNames": "Erst Weiß und Schwarz eintragen.",
+      "analysisHint": "Varianten, Symbole und Kommentare werden als deine Analyse zu dieser Partie gespeichert.",
+      "analysisLost": "Die Partie ist gespeichert, deine Analyse dazu nicht.",
+      "analysisFailed": "Bitte versuche es noch einmal.",
       "mainlineHint": "Übernommen wird nur die Hauptlinie, Varianten fallen weg.",
       "white": "Weiß",
       "black": "Schwarz",

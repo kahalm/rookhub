@@ -1,5 +1,7 @@
 {
   "apiErrors": {
+    "line_study_limit": "Már 5000 saját elemzéssel rendelkező játszmád van. Ez az elemzés nem lett elmentve, de semmi sem törlődött.",
+    "line_study_too_large": "Az elemzés több mint 1500 lépésből állna, ezért nem lett elmentve. A korábban mentett elemzés változatlan marad.",
     "write_target_prep": "Ellenfélre való felkészülés nem lehet írási cél.",
     "repertoire_color": "Ez a repertoár a másik színre van beállítva, ezért itt nem lehet cél.",
     "not_write_target": "Ez a repertoár (már) nem írási cél ennél a színnél. Válaszd ki újra a célt.",
@@ -3812,6 +3814,9 @@
       "needMoves": "Előbb lépj legalább egyet.",
       "needClub": "Előbb válassz klubot.",
       "needNames": "Előbb add meg a világost és a sötétet.",
+      "analysisHint": "A változatok, jelek és megjegyzések a játszmához tartozó elemzésedként mentődnek.",
+      "analysisLost": "A játszma mentve, de az elemzésed nem.",
+      "analysisFailed": "Próbáld újra.",
       "mainlineHint": "Csak a főváltozat kerül át, a mellékváltozatok kimaradnak.",
       "white": "Világos",
       "black": "Sötét",
@@ -5131,7 +5136,7 @@
     "notFound": "Ez a játszma nem létezik, vagy törölték.",
     "clubNoAccess": "Ezt a klubjátszmát csak a klub tagjai láthatják.",
     "toMyGames": "A játszmáimhoz",
-    "deleteConfirm": "Törlöd ezt a mentett játszmát?",
+    "deleteConfirm": "Törlöd a(z) „{{name}}” játszmát? A mentett elemzése is törlődik.",
     "deleteError": "A játszmát nem sikerült törölni.",
     "shared": {
       "notFound": "Ez a megosztott játszma nem létezik, vagy eltávolították."
@@ -5425,6 +5430,9 @@
       "clubLinked": "Ez a játszma másolat a klub adatbázisából. Ha lépéseket javítasz és te töltötted fel (vagy kezelő vagy), a javítás ott és minden másolatban is érvényes – különben a másolatod önálló változat lesz.",
       "sheetStateFailed": "A jegyzőkönyv mentett állapotát nem sikerült betölteni. A mentés csak a lépéseket és az adatokat módosítja, a jegyzőkönyv-olvasat változatlan marad."
     },
+    "pgnWithAnalysis": "PGN letöltése elemzéssel",
+    "ownAnalysis": "Saját elemzés",
+    "ownAnalysisHint": "Ehhez a játszmához saját változatok, jelek vagy megjegyzések vannak mentve",
     "pgnCopy": "PGN másolása",
     "pgnCopied": "PGN másolva",
     "pgnCopyFailed": "A PGN-t nem sikerült másolni",
@@ -5432,12 +5440,13 @@
       "short": "Feltöltés",
       "button": "PGN feltöltése",
       "title": "PGN feltöltése",
-      "hint": "Válassz fájlt, vagy illeszd be a PGN-t – egyszerre több játszma is mehet.",
+      "hint": "Válassz fájlt, vagy illeszd be a PGN-t – egyszerre több játszma is mehet. A változatok, jelek és megjegyzések a játszma saját elemzésébe kerülnek.",
       "file": "Fájl kiválasztása",
       "paste": "PGN beillesztése",
       "import": "Feltöltés",
       "summary": "{{imported}} új, {{duplicates}} már megvolt, {{failed}} nem került át",
       "truncated": "Csak az első 200 játszma került át.",
+      "analysesNotSaved": "Változatok és megjegyzések nélkül mentve: {{count}} (túl sok lépés, vagy nincs több hely az elemzéseknek).",
       "failedTitle": "Nem került át",
       "reason": {
         "illegal": "a főváltozat egyik lépése szabálytalan",

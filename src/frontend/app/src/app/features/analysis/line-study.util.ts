@@ -35,9 +35,10 @@ export function gameNodes(root: AnalysisNode, gameUcis: readonly string[]): Set<
   return set;
 }
 
-/** Eigenes am Knoten: Stern, Zug-Symbol, Stellungsbewertung oder Kommentar (die Engine-Bewertung zählt nicht dazu). */
-function hasOwnMark(n: AnalysisNode): boolean {
-  return !!(n.starred || n.glyph || n.evaluation || n.comment);
+/** Eigenes am Knoten: Stern, Zug-Symbol, Stellungsbewertung oder Kommentar, sofern nicht schon aus dem PGN (`game`). Die
+ *  Engine-Bewertung zählt nicht dazu. */
+function hasOwnMark(n: AnalysisNode, game: AnalysisNode): boolean {
+  return !!n.starred || (['glyph', 'evaluation', 'comment'] as const).some(k => !!n[k] && n[k] !== game[k]);
 }
 
 /** Ist der Baum noch die unberührte Partie — dieselben Züge in derselben Form wie `game` (der Baum aus dem PGN, samt dessen
@@ -46,7 +47,7 @@ export function isUntouchedGame(root: AnalysisNode, game: AnalysisNode): boolean
   const open: [AnalysisNode, AnalysisNode][] = [[root, game]];
   while (open.length > 0) {
     const [a, b] = open.pop()!;
-    if (hasOwnMark(a) || a.children.length !== b.children.length) return false;
+    if (hasOwnMark(a, b) || a.children.length !== b.children.length) return false;
     for (let i = 0; i < a.children.length; i++) {
       if (a.children[i].uci !== b.children[i].uci) return false;
       open.push([a.children[i], b.children[i]]);

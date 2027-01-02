@@ -41,7 +41,7 @@ import { AnalysisHistorySaver } from './analysis-history-saver';
 import { AnalysisCompare } from './analysis-compare';
 import {
   AnalysisNode, addMove, createRoot, fromDto, isWithin, mainline, mainlineAt, makeMainline, numberedSan, parsePgnTree, playSan, playUci, promote,
-  removeNode,
+  removeNode, MAX_COMMENT_LENGTH,
 } from './analysis-tree';
 import { AnalysisLineModel, boardMove, playLine } from './analysis-line-model';
 import {
@@ -523,6 +523,7 @@ export class AnalysisComponent implements OnInit, OnDestroy {
 
   // Eigene Anmerkungen am Zug (0.855.2, Wunsch 2026-10-27: „Bewertungsbuttons analog zum Kalk-Modus fehlen, auch Kommentare zu
   // Stellungen wären gut") — dieselbe Karte wie im Kalkulations-Modus, gespeichert im Linien-Baum.
+  readonly maxCommentLength = MAX_COMMENT_LENGTH;
   private commentDraft: { node: AnalysisNode; text: string } | null = null;
   /** Kommentar-Entwurf des aktuellen Zugs (ungespeichert bis Enter/Verlassen des Felds). */
   get commentText(): string {

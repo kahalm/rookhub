@@ -73,7 +73,7 @@ export interface GameDialogResult { details: GameDetails; clubId: number | null;
         </mat-form-field>
       </div>
       @if (data.kind !== 'download') {
-        <p class="hint">{{ 'analysis.gameActions.mainlineHint' | translate }}</p>
+        <p class="hint">{{ (data.kind === 'save' ? 'analysis.gameActions.analysisHint' : 'analysis.gameActions.mainlineHint') | translate }}</p>
       }
     </mat-dialog-content>
     <mat-dialog-actions align="end">

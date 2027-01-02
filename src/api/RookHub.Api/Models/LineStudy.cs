@@ -30,6 +30,10 @@ public class LineStudy
     /// <summary>Index des Knotens, an dem man stand (-1 = Ausgangsstellung).</summary>
     public int Current { get; set; } = -1;
 
+    /// <summary>Enthält der Baum mehr als die gespielte Partie (<c>LineStudyKey.HasOwnWork</c>)? Solche Bäume löscht der Server nie
+    /// von selbst. <c>null</c> = Bestand von vor der Spalte, noch nicht bestimmt (<c>LineStudyService.ResolveOwnWorkAsync</c>).</summary>
+    public bool? HasOwnWork { get; set; }
+
     /// <summary>Wann die Engine eingeschaltet wurde; <c>null</c> = noch „ohne Engine".</summary>
     public DateTime? RevealedAt { get; set; }
 

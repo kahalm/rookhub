@@ -21,6 +21,7 @@ import { By } from '@angular/platform-browser';
 import { GameReviewComponent } from './game-review.component';
 import { SharedGameComponent } from './shared-game.component';
 import { SnackbarService } from '../../core/snackbar.service';
+import { parsePgnTree, toDto } from '../analysis/analysis-tree';
 
 /** Die Auswertung fragt zweimal: schnell ohne Buchzüge (`?book=0`), danach einmal voll (0.664.0) — beide bekommen dieselbe Antwort. */
 function flushEvals(http: HttpTestingController, url: string, body: object): void {
@@ -930,6 +931,57 @@ describe('SharedGameComponent', () => {
     http.match(() => true).forEach(r => r.request.method === 'POST' ? r.flush({ analysis: { id: 1 }, reused: true }) : null);
     expect(nav).toHaveBeenCalledWith(['/analysis'], { state: { pgn, blind: true },
       queryParams: { blind: 1, game: '/games/4' }, replaceUrl: true });
+  });
+
+  // Partie mit Varianten hochgeladen: die Zugliste zeigte nur die gespielten Züge und einen Weg in die Analyse gab es nur im ⋮
+  it('own analysis: variations in the move list, a click shows them on the board, button opens the analysis at this move', async () => {
+    const { fixture, http } = await setup(true, true);
+    const page = fixture.componentInstance;
+    spyOn(page as never, 'createLiveSession' as never).and.callFake(fakeLive as never);
+    const nav = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    fixture.detectChanges();
+    const pgn = '1. e4 {Gut. 1. d4 d5} e5 2. Nf3 Nc6 *';
+    http.expectOne('/api/games/4').flush({ id: 4, source: 'pgn', white: 'a', black: 'b', result: '*', moveCount: 4, pgn,
+      createdAt: '2026-07-16T00:00:00Z', hasAnalysisTree: true });
+    const tree = parsePgnTree('1. e4 $1 {Gut.} (1. d4 d5 2. c4) 1... e5 2. Nf3 (2. f4 $5 exf4) 2... Nc6 *')!;
+    const req = http.expectOne(r => r.url.startsWith('/api/line-studies'));
+    expect(req.request.method).toBe('GET');
+    expect(req.request.params.get('analyze')).withContext('nur lesen').toBe('false');
+    req.flush({ id: 1, gameKey: 'k', startFen: tree.root.fen, title: null, tree: toDto(tree.root).tree, current: -1, revealed: false, analyzed: 0, total: 0 });
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    const vars = () => Array.from(el.querySelectorAll<HTMLButtonElement>('.moves-section .var-move'));
+    expect(vars().map(v => v.textContent!.trim())).toEqual(['1.d4', 'd5', '2.c4', '2.f4!?', 'exf4']);
+    expect(el.querySelector('.moves-section .comment-row')!.textContent!.trim()).withContext('ohne eingefaltete Variante').toBe('Gut.');
+    expect(el.querySelector('.moves-section .move .note')!.textContent).toBe('!');
+
+    page.service.goToEnd();
+    fixture.detectChanges();
+    vars()[3].click(); fixture.detectChanges(); fixture.detectChanges();
+    expect(page.positionFen()).toContain('PPPP2PP');           // f2-f4 steht auf dem Brett
+    expect(page.service.currentMoveIndex).toBe(1);              // die Partie steht am Abzweig
+    expect(el.querySelector('.engine-line-bar')!.textContent).toContain('games.ownAnalysis');
+    expect(vars()[3].classList).toContain('active');
+    key('ArrowRight'); fixture.detectChanges();
+    expect(vars().filter(v => v.classList.contains('active')).map(v => v.textContent!.trim())).toEqual(['exf4']);
+    key('Escape'); fixture.detectChanges();
+    expect(el.querySelector('.engine-line-bar')).toBeNull();
+
+    el.querySelector<HTMLButtonElement>('.to-analysis-btn')!.click();
+    expect(nav).toHaveBeenCalledWith(['/analysis'], jasmine.objectContaining({ state: { pgn, ply: 2 } }));
+  });
+
+  it('own analysis: a loading error keeps the plain game', async () => {
+    const { fixture, http } = await setup(true, true);
+    fixture.detectChanges();
+    http.expectOne('/api/games/4').flush({ id: 4, source: 'pgn', white: 'a', black: 'b', result: '*', moveCount: 2, pgn: '1. e4 e5 *',
+      createdAt: '2026-07-16T00:00:00Z', hasAnalysisTree: true });
+    http.expectOne(r => r.url.startsWith('/api/line-studies')).flush('x', { status: 500, statusText: 'x' });
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelectorAll('.moves-section .move').length).toBe(2);
+    expect(el.querySelector('.var-move')).toBeNull();
   });
 
   it('own mode: a missing game says so (not the „shared link" text) and leads back to my games', async () => {

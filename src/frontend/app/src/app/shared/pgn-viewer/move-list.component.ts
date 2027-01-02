@@ -49,7 +49,7 @@ export interface MoveListMark {
         <div class="var-line" [class.var-nested]="depth > 0" [class.var-deep]="depth > 4">
           @for (it of line; track $index) {
             @if (it.kind === 'move') {
-              <button type="button" class="var-move" [class.active]="it === activeVariationMove && variationPreviewActive()"
+              <button type="button" class="var-move" [class.active]="it === variationAt() || (it === activeVariationMove && variationPreviewActive())"
                       [attr.aria-label]="figurine() ? (it.label | san:'spokenText') : null"
                       (click)="onVariationMove(it)">{{ it.label | san:'text' }}</button>
             } @else if (it.kind === 'comment') {
@@ -94,7 +94,7 @@ export interface MoveListMark {
                     [attr.aria-selected]="pair.whiteIndex === currentMoveIndex"
                     [attr.aria-current]="pair.whiteIndex === currentMoveIndex ? 'true' : null"
                     [attr.aria-label]="figurine() ? spokenMove(pair.white!, pair.whiteIndex) : null"
-                    (click)="onMoveClick(pair.whiteIndex, $event)">{{ pair.white | san }}<ng-container *ngTemplateOutlet="markTpl; context: { $implicit: pair.whiteIndex }"></ng-container><ng-container *ngTemplateOutlet="clkTpl; context: { $implicit: pair.whiteIndex }"></ng-container></button>
+                    (click)="onMoveClick(pair.whiteIndex, $event)">{{ pair.white | san }}@if (notes()?.[pair.whiteIndex]; as n) {<span class="note">{{ n }}</span>}<ng-container *ngTemplateOutlet="markTpl; context: { $implicit: pair.whiteIndex }"></ng-container><ng-container *ngTemplateOutlet="clkTpl; context: { $implicit: pair.whiteIndex }"></ng-container></button>
           } @else {
             <span class="move-empty" role="none"></span>
           }
@@ -104,7 +104,7 @@ export interface MoveListMark {
                     [attr.aria-selected]="pair.blackIndex === currentMoveIndex"
                     [attr.aria-current]="pair.blackIndex === currentMoveIndex ? 'true' : null"
                     [attr.aria-label]="figurine() ? spokenMove(pair.black!, pair.blackIndex!) : null"
-                    (click)="onMoveClick(pair.blackIndex!, $event)">{{ pair.black | san }}<ng-container *ngTemplateOutlet="markTpl; context: { $implicit: pair.blackIndex }"></ng-container><ng-container *ngTemplateOutlet="clkTpl; context: { $implicit: pair.blackIndex }"></ng-container></button>
+                    (click)="onMoveClick(pair.blackIndex!, $event)">{{ pair.black | san }}@if (notes()?.[pair.blackIndex!]; as n) {<span class="note">{{ n }}</span>}<ng-container *ngTemplateOutlet="markTpl; context: { $implicit: pair.blackIndex }"></ng-container><ng-container *ngTemplateOutlet="clkTpl; context: { $implicit: pair.blackIndex }"></ng-container></button>
           } @else {
             <span class="move-empty" role="none"></span>
           }
@@ -169,6 +169,7 @@ export interface MoveListMark {
     .move-empty { display: block; }
     /* Zug-Klasse aus der Engine-Auswertung (0.836.0): kleines farbiges Schild hinter dem Zug, die Schrift schwarz oder
        weiß je nach Schildfarbe (markText) — lesbar auf hellem, dunklem und dem farbigen aktiven Grund. */
+    .note { margin-left: 1px; font-weight: 700; }
     .mark {
       display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 8px;
       font-size: 11px; font-weight: 700; line-height: 16px; vertical-align: 1px;
@@ -247,9 +248,15 @@ export class MoveListComponent implements OnChanges {
    *  ({@link variationPreviewActive}); ein Zugwechsel in der Hauptlinie vergisst ihn. */
   activeVariationMove: PgnVariationItem | null = null;
   readonly variationPreviewActive = input(true);
+  /** Optional: Variantenzug, den das Brett gerade zeigt — markiert auch beim Weiterblättern (statt des zuletzt angeklickten). */
+  readonly variationAt = input<PgnVariationItem | null>(null);
+  /** Optional: eigenes Zug-Symbol und Bewertung am Zug („!", „?! ±"), Schlüssel = Zugindex. */
+  readonly notes = input<Readonly<Record<number, string>> | null>(null);
   /** Weiterscroll-Schatten, wenn die Liste selbst der Rollkasten neben dem Brett ist (DESIGN 5.3). */
   readonly scrollHint = input(false);
   @Output() moveClicked = new EventEmitter<number>();
+  /** Ein Zug aus {@link variations} wurde gewählt. */
+  @Output() variationClicked = new EventEmitter<PgnVariationMove>();
   /** Ein anklickbarer Zug in einem Kommentar wurde gewählt (Vorschau seiner Stellung). */
   @Output() commentMoveClicked = new EventEmitter<MoveListCommentSegment>();
 
@@ -300,7 +307,7 @@ export class MoveListComponent implements OnChanges {
   readonly figurine = figurineNotation;
   /** `aria-label` eines Zugknopfs bei Figurensymbolen: Zug in Buchstaben, dazu alles, was der Knopf sonst zeigt. */
   spokenMove(san: string, index: number): string {
-    const move = localizeSan(san, this.translate?.currentLang(), spokenNotation()) + (this.marks()?.[index]?.symbol ?? '');
+    const move = localizeSan(san, this.translate?.currentLang(), spokenNotation()) + (this.notes()?.[index] ?? '') + (this.marks()?.[index]?.symbol ?? '');
     const time = this.times[index];
     return time ? `${move} ${this.clockLabel(time) ?? ''}` : move;
   }
@@ -357,6 +364,7 @@ export class MoveListComponent implements OnChanges {
   /** Klick auf einen Zug einer Variante: Stellung + Pfeile wie bei einem Kommentar-Zug melden. */
   onVariationMove(m: PgnVariationMove): void {
     this.activeVariationMove = m;
+    this.variationClicked.emit(m);
     this.commentMoveClicked.emit({
       move: m.san, fen: m.fen, from: m.from, to: m.to,
       arrows: (m.shapes ?? []).filter(s => s.dest).map(s => ({ from: s.orig, to: s.dest!, brush: s.brush })),
@@ -441,7 +449,8 @@ export function scrollIntoContainer(el: HTMLElement, behavior: ScrollBehavior = 
   if (!container) return;
   const c = container.getBoundingClientRect();
   const a = el.getBoundingClientRect();
-  const delta = a.top < c.top ? a.top - c.top : a.bottom > c.bottom ? a.bottom - c.bottom : 0;
+  const bottom = c.bottom - (parseFloat(getComputedStyle(container).scrollPaddingBottom) || 0);   // klebende Fußzeile
+  const delta = a.top < c.top ? a.top - c.top : a.bottom > bottom ? a.bottom - bottom : 0;
   if (delta !== 0) container.scrollTo({ top: container.scrollTop + delta, behavior });
 }
 

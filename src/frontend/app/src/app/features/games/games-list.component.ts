@@ -272,8 +272,9 @@ export type AnalysisState = 'none' | 'running' | 'done';
                 @if (g.event) {
                   <span class="event" [matTooltip]="g.event">{{ g.event }}</span>
                 }
-                @if (g.classifier1 || g.classifier2 || g.tags?.length) {
+                @if (g.classifier1 || g.classifier2 || g.tags?.length || g.hasAnalysisTree) {
                   <span class="classifiers">
+                    @if (g.hasAnalysisTree) { <span class="chip own-analysis" [matTooltip]="'games.ownAnalysisHint' | translate">{{ 'games.ownAnalysis' | translate }}</span> }
                     @if (g.classifier1) { <span class="chip">{{ g.classifier1 }}</span> }
                     @if (g.classifier2) { <span class="chip">{{ g.classifier2 }}</span> }
                     @for (t of g.tags ?? []; track t) { <span class="chip tag">#{{ t }}</span> }
@@ -371,6 +372,11 @@ export type AnalysisState = 'none' | 'running' | 'done';
                   <button mat-menu-item class="pgn-download" (click)="downloadPgn(g)">
                     <mat-icon>file_download</mat-icon><span>{{ 'common.downloadPgn' | translate }}</span>
                   </button>
+                  @if (g.hasAnalysisTree) {
+                    <button mat-menu-item class="pgn-analysis" (click)="downloadAnalysisPgn(g)">
+                      <mat-icon>account_tree</mat-icon><span>{{ 'games.pgnWithAnalysis' | translate }}</span>
+                    </button>
+                  }
                   <!-- Partieformular (0.529.0): das Foto bleibt an der Partie; korrigieren geht bei jeder Partie. -->
                   @if (g.scanId) {
                     <button mat-menu-item (click)="photo(g, false)">
@@ -917,6 +923,8 @@ export class GamesListComponent implements OnInit {
     this.actions.copyPgnOf(g.id);
   }
 
+  downloadAnalysisPgn(g: SavedGame): void { this.actions.downloadAnalysisPgnOf(g.id); }
+
   /** PGN nachladen und als Datei „Weiß Schwarz_Datum.pgn“ speichern (wie auf der Partieseite). */
   downloadPgn(g: SavedGame): void {
     this.actions.downloadPgnOf(g.id);
@@ -924,7 +932,7 @@ export class GamesListComponent implements OnInit {
 
   /** Löschen mit Rückfrage; danach fällt die Zeile aus der Liste. */
   remove(g: SavedGame): void {
-    this.actions.deleteGame(g.id).subscribe(() => {
+    this.actions.deleteGame(g).subscribe(() => {
       this.games = this.games.filter(x => x.id !== g.id);
       this.unsearched = this.unsearched.filter(x => x.id !== g.id);
       this.refreshCounts();

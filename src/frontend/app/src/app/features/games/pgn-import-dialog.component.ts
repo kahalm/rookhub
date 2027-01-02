@@ -54,6 +54,7 @@ export function mergeImports(before: PgnImportResult | undefined, now: PgnImport
       @if (result(); as r) {
         <p class="summary">{{ 'games.pgnUpload.summary' | translate: { imported: r.imported, duplicates: r.duplicates, failed: r.failed.length } }}</p>
         @if (r.truncated) { <p class="error">{{ 'games.pgnUpload.truncated' | translate }}</p> }
+        @if (r.analysesNotSaved; as count) { <p class="error">{{ 'games.pgnUpload.analysesNotSaved' | translate: { count } }}</p> }
         @if (r.failed.length) {
           <strong>{{ 'games.pgnUpload.failedTitle' | translate }}</strong>
           <ul class="failed">
@@ -131,7 +132,7 @@ export class PgnImportDialogComponent {
         this.busy.set(false);
         const all = mergeImports(this.outcome(), r);
         this.outcome.set(all);
-        if (r.failed.length || r.truncated) this.result.set(r);   // offen lassen: der Nutzer soll sehen, was fehlt
+        if (r.failed.length || r.truncated || r.analysesNotSaved) this.result.set(r);   // offen lassen: der Nutzer soll sehen, was fehlt
         else this.ref.close(all);
       },
       error: (err: HttpErrorResponse) => {

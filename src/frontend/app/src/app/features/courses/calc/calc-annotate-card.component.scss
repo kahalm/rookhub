@@ -56,8 +56,13 @@
   align-items: center;
   margin-top: 0.35rem;
 
-  input {
+  /* Eine Zeile, wächst mit dem Text (DESIGN 8, Analyse). */
+  textarea {
     flex: 1;
+    field-sizing: content;
+    max-height: 9em;
+    resize: vertical;
+    box-sizing: border-box;
     min-width: 6rem;
     padding: 5px 7px;
     border-radius: 4px;
@@ -73,5 +78,5 @@
 @media (pointer: coarse) {
   .calc-symbols { gap: 6px; }
   .calc-sym { min-width: 44px; min-height: 44px; }
-  .calc-comment-row input { min-height: 44px; box-sizing: border-box; }
+  .calc-comment-row textarea { min-height: 44px; }
 }

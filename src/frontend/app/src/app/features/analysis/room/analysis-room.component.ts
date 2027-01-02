@@ -32,7 +32,7 @@ import { AnalysisEngineService, AnalysisLine } from '../analysis-engine.service'
 import { AnalysisGameActionsComponent } from '../analysis-game-actions.component';
 import { AnalysisHistoryService } from '../analysis-history.service';
 import { AnalysisMoveTreeComponent, MoveTreeAction, MoveTreeMarker } from '../analysis-move-tree.component';
-import { NodeShapes, PgnShape, shapeTags } from '../analysis-game-pgn';
+import { NodeShapes, PgnShape, treeWithShapes } from '../analysis-game-pgn';
 import { engineArrows, evalBar, legalDests, TerminalState, terminalStateOf } from '../analysis-readout';
 import { AnalysisSettings, DEPTH_OPTIONS } from '../analysis-settings';
 import { AnalysisNode, numberedSan, playUci, toDto } from '../analysis-tree';
@@ -79,14 +79,6 @@ export function participantLabels(people: readonly { id: string; name: string }[
   const counts = new Map<string, number>();
   for (const p of people) counts.set(first(p.name, 1), (counts.get(first(p.name, 1)) ?? 0) + 1);
   return new Map(people.map(p => [p.id, (counts.get(first(p.name, 1)) ?? 0) > 1 ? first(p.name, 2) : first(p.name, 1)]));
-}
-
-/** Die Knoten in der Reihenfolge der flachen Form (`toDto`: Tiefe zuerst, Fortsetzung vor Varianten). */
-function flatNodes(root: AnalysisNode): AnalysisNode[] {
-  const out: AnalysisNode[] = [];
-  const walk = (n: AnalysisNode) => { for (const c of n.children) { out.push(c); walk(c); } };
-  walk(root);
-  return out;
 }
 
 /**
@@ -844,17 +836,9 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy {
   saveAsAnalysis(): void {
     if (this.saving) return;
     this.saving = true;
-    const { tree, current } = toDto(this.root, this.current);
-    // Formen als [%cal]/[%csl] vor den Kommentar (der Verlauf kennt nur EINEN Text je Zug, höchstens 500 Zeichen).
-    const nodes = flatNodes(this.root);
-    (tree.n ?? []).forEach((d, i) => {
-      const tags = shapeTags(this.pgnShapes.get(nodes[i]));
-      if (!tags) return;
-      d.c = [tags, d.c ?? ''].join(' ').trim().slice(0, 500);
-    });
-    // Ausgangsstellung (1.085.0): Kommentar + Formen stehen im eigenen Feld `c` des Baums, statt verloren zu gehen.
-    const rootText = [shapeTags(this.pgnShapes.get(this.root)), tree.c ?? ''].join(' ').trim().slice(0, 500);
-    if (rootText) tree.c = rootText; else delete tree.c;
+    // Formen als [%cal]/[%csl] vor den Kommentar (der Verlauf kennt nur EINEN Text je Zug), auch an der Ausgangsstellung.
+    const tree = treeWithShapes(this.root, this.pgnShapes);
+    const { current } = toDto(this.root, this.current);
     this.history.save({ id: null, startFen: this.root.fen, title: this.state.title || this.translate.instant('analysisRoom.savedTitle'), tree, current })
       .subscribe({
         next: entry => {

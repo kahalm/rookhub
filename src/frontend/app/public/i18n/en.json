@@ -180,6 +180,8 @@
     }
   },
   "apiErrors": {
+    "line_study_limit": "You already have 5,000 games with your own analysis. This analysis was not saved; nothing was deleted.",
+    "line_study_too_large": "The analysis would have more than 1,500 moves and was not saved. One you saved earlier stays as it is.",
     "write_target_prep": "Opponent preparations cannot be a write target.",
     "repertoire_color": "This repertoire is set to the other colour and cannot be the target here.",
     "not_write_target": "This repertoire is not (or no longer) the write target for this colour. Please choose the target again.",
@@ -4615,7 +4617,7 @@
     "notFound": "This game doesn't exist or was removed.",
     "clubNoAccess": "Only members of the club can see this club game.",
     "toMyGames": "To my games",
-    "deleteConfirm": "Delete this saved game?",
+    "deleteConfirm": "Delete the game “{{name}}”? Its saved analysis is deleted with it.",
     "deleteError": "Could not delete the game.",
     "shared": {
       "notFound": "This shared game does not exist or was removed."
@@ -4909,6 +4911,9 @@
       "clubLinked": "This game is a copy from the club database. If you correct moves and uploaded it (or are a manager), the correction also applies there and to all copies – otherwise your copy becomes a version of its own.",
       "sheetStateFailed": "The saved scoresheet state could not be loaded. Saving only changes the moves and details; the scoresheet reading stays unchanged."
     },
+    "pgnWithAnalysis": "Download PGN with analysis",
+    "ownAnalysis": "My analysis",
+    "ownAnalysisHint": "Your own variations, symbols or comments are saved with this game",
     "pgnCopy": "Copy PGN",
     "pgnCopied": "PGN copied",
     "pgnCopyFailed": "Could not copy the PGN",
@@ -4916,12 +4921,13 @@
       "short": "Upload",
       "button": "Upload PGN",
       "title": "Upload PGN",
-      "hint": "Pick a file or paste the PGN – several games at once work too.",
+      "hint": "Pick a file or paste the PGN – several games at once work too. Variations, symbols and comments become your analysis of the game.",
       "file": "Choose file",
       "paste": "Paste PGN",
       "import": "Upload",
       "summary": "{{imported}} new, {{duplicates}} already there, {{failed}} not imported",
       "truncated": "Only the first 200 games were imported.",
+      "analysesNotSaved": "Saved without variations and comments: {{count}} (too many moves, or no room left for analyses).",
       "failedTitle": "Not imported",
       "reason": {
         "illegal": "a move of the main line is not legal",
@@ -5084,6 +5090,9 @@
       "needMoves": "Play at least one move first.",
       "needClub": "Choose a club first.",
       "needNames": "Enter White and Black first.",
+      "analysisHint": "Variations, symbols and comments are saved as your analysis of this game.",
+      "analysisLost": "The game was saved, but your analysis was not.",
+      "analysisFailed": "Please try again.",
       "mainlineHint": "Only the main line is kept here, variations are left out.",
       "white": "White",
       "black": "Black",

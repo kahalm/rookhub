@@ -1,5 +1,6 @@
 import { Chess } from 'chess.js';
 import { whiteToMove } from '../../shared/chess/fen-side';
+import { GLYPH_NAG, NAG_EVAL, NAG_GLYPH } from './pgn-nags';
 
 /**
  * Zugbaum des Analysebretts (0.604.0, Wunsch 2026-09-29 mit Screenshot des Lichess-Analysebretts: „so hätt ichs bei uns
@@ -317,6 +318,9 @@ function moveLabel(n: AnalysisNode, needNumber: boolean): string {
 
 export interface ParsedPgnTree { root: AnalysisNode; headers: Record<string, string>; }
 
+/** Kommentarlänge je Zug — wie der Server (`AnalysisHistoryService.MaxCommentLength`). */
+export const MAX_COMMENT_LENGTH = 4000;
+
 /**
  * PGN in EINER Zeile (aus Chat oder E-Mail kopiert): Kopfeinträge auf eigene Zeilen — sonst gingen Namen, Ergebnis und eine
  * Ausgangsstellung (`FEN`) verloren. Gegenstück am Server: `PgnParser.BreakInlineHeaders`.
@@ -327,9 +331,10 @@ export function breakInlineHeaders(pgn: string): string {
 }
 
 /**
- * Ein PGN samt Varianten (RAV) als Baum lesen — nur die ERSTE Partie. Kommentartext, NAGs, Bewertungszeichen, Zugnummern
- * und Wörter, die kein Zug sein können („e.p."), fallen weg — nur Pfeile/Kreise `[%cal]`/`[%csl]` eines Kommentars bleiben
- * (1.085.0) als Kommentar des Knotens davor (vor dem ersten Zug: der Ausgangsstellung), damit `/analysis` sie zeichnet; ein Zug, der in seiner Stellung nicht geht, beendet seine
+ * Ein PGN samt Varianten (RAV) als Baum lesen — nur die ERSTE Partie. Kommentare hängen am Zug davor (vor dem ersten Zug: an der
+ * Ausgangsstellung; am Anfang einer Variante: an deren erstem Zug), Pfeile/Kreise `[%cal]`/`[%csl]` bleiben darin, Uhren und
+ * andere `[%…]`-Angaben fallen weg. Bewertungszeichen und NAGs werden zu `glyph`/`evaluation`, soweit das Brett sie kennt.
+ * Wörter, die kein Zug sein können („e.p."), fallen weg; ein Zug, der in seiner Stellung nicht geht, beendet seine
  * Variante (der Rest der Variante wird übersprungen, die Linie davor bleibt). `null`, wenn die Hauptlinie gar keinen Zug
  * hat oder die Ausgangsstellung unlesbar ist.
  */
@@ -345,71 +350,93 @@ export function parsePgnTree(source: string): ParsedPgnTree | null {
   }
   const fen = headers['FEN'] || new Chess().fen();
   try { new Chess(fen); } catch { return null; }
-  const moveText = pgn.replace(/^\s*\[[^\]]*\]\s*$/gm, ' ');
+  // Eine Zeile, die nur aus `[%cal …]` besteht, ist keine Kopfzeile, sondern ein umbrochener Kommentar.
+  const moveText = pgn.replace(/^\s*\[(?!%)[^\]]*\]\s*$/gm, ' ');
   const root = createRoot(fen);
   let cursor: AnalysisNode = root;
   let last: AnalysisNode | null = null;   // der zuletzt gespielte Knoten — eine Variante ersetzt SEINEN Zug
   let dead = 0;                             // > 0: nach einem ungültigen Zug bis zur passenden Klammer überspringen
+  let intro = '';                           // Kommentar am Anfang einer Variante, bis ihr erster Zug kommt
   const stack: { cursor: AnalysisNode; last: AnalysisNode | null; dead: number }[] = [];
   for (const t of tokenize(moveText)) {
-    if (t === END) { if (stack.length === 0) break; continue; }
-    if (t === '(') {
+    if (t.kind === 'end') { if (stack.length === 0) break; continue; }
+    if (t.kind === 'open') {
       stack.push({ cursor, last, dead });
       if (dead) { dead++; continue; }
       cursor = last?.parent ?? cursor;      // die Variante setzt dort an, wo der zuletzt gespielte Zug herkam
       last = null;
+      intro = '';
       continue;
     }
-    if (t === ')') {
+    if (t.kind === 'close') {
       const s = stack.pop();
       if (s) { cursor = s.cursor; last = s.last; dead = s.dead; }
+      if (intro) addComment(last ?? cursor, intro);   // „( {nur Text} )“
+      intro = '';
       continue;
     }
     if (dead) continue;
-    if (t.startsWith(SHAPES)) {
-      const target = last ?? cursor;
-      target.comment = [target.comment, t.slice(SHAPES.length)].filter(Boolean).join(' ');
+    if (t.kind === 'comment') {
+      if (last || stack.length === 0) addComment(last ?? cursor, t.text);
+      else intro = `${intro} ${t.text}`.trim();
       continue;
     }
-    const node = playSan(cursor, t);
-    if (!node) { dead = 1; continue; }
+    if (t.kind === 'nag') {
+      if (last) addNag(last, t.nag);
+      continue;
+    }
+    const node = playSan(cursor, t.san);
+    if (!node) { dead = 1; intro = ''; continue; }
     last = node;
     cursor = node;
+    addComment(node, intro);
+    intro = '';
   }
   if (root.children.length === 0) return null;
   return { root, headers };
 }
 
-/** Ende einer Partie (Ergebnis) im Zugtext. */
-const END = '\u0000end';
-/** Pfeile/Kreise eines Kommentars (`[%cal …]`/`[%csl …]`) — der Rest des Kommentars fällt weg. */
-const SHAPES = '\u0000shapes:';
+function addComment(node: AnalysisNode, text: string): void {
+  if (text) node.comment = (node.comment ? `${node.comment} ${text}` : text).slice(0, MAX_COMMENT_LENGTH);
+}
+
+function addNag(node: AnalysisNode, nag: number): void {
+  node.glyph ??= NAG_GLYPH.get(nag);
+  node.evaluation ??= NAG_EVAL.get(nag);
+}
+
+type PgnToken = { kind: 'open' } | { kind: 'close' } | { kind: 'end' } | { kind: 'comment'; text: string } | { kind: 'nag'; nag: number } | { kind: 'move'; san: string };
+
 /** Was als Zug in Frage kommt: SAN (auch ohne „=" bei der Umwandlung), lange Notation, Rochade mit O oder 0. */
 const MOVE_RE = /^(?:[PKQRBN]?[a-h]?[1-8]?x?-?[a-h][1-8](?:=?[QRBNqrbn])?|O-O(?:-O)?|0-0(?:-0)?)[+#]?$/;
 
-function tokenize(text: string): string[] {
-  const out: string[] = [];
+function tokenize(text: string): PgnToken[] {
+  const out: PgnToken[] = [];
+  const comment = (raw: string) => {
+    const clean = raw.replace(/\[%(?!c[as]l\s)[^\]]*\]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (clean) out.push({ kind: 'comment', text: clean });
+  };
   let i = 0;
   while (i < text.length) {
     const ch = text[i];
-    if (ch === '{') {
-      const j = text.indexOf('}', i);
-      const tags = text.slice(i + 1, j < 0 ? text.length : j).match(/\[%c(?:al|sl)\s+[^\]]+\]/g);
-      if (tags) out.push(SHAPES + tags.join(''));
+    if (ch === '{' || ch === ';') {
+      const j = text.indexOf(ch === '{' ? '}' : '\n', i);
+      comment(text.slice(i + 1, j < 0 ? text.length : j));
       i = j < 0 ? text.length : j + 1;
       continue;
     }
-    if (ch === ';') { const j = text.indexOf('\n', i); i = j < 0 ? text.length : j + 1; continue; }
-    if (ch === '(' || ch === ')') { out.push(ch); i++; continue; }
+    if (ch === '(' || ch === ')') { out.push({ kind: ch === '(' ? 'open' : 'close' }); i++; continue; }
     if (/\s/.test(ch)) { i++; continue; }
-    let j = i;
-    while (j < text.length && !/[\s(){};]/.test(text[j])) j++;
+    let j = i + 1;
+    while (j < text.length && !/[\s(){};$]/.test(text[j])) j++;
     const word = text.slice(i, j);
     i = j;
-    if (/^(1-0|0-1|1\/2-1\/2|\*)$/.test(word)) { out.push(END); continue; }   // Ergebnis
-    const san = word.replace(/^\d+\.(\.\.)?/, '').replace(/^\.+/, '').replace(/[!?]+$/, '');
-    if (!MOVE_RE.test(san)) continue;                                          // Zugnummer, NAG, „e.p." …
-    out.push(san.replace(/^0-0-0/, 'O-O-O').replace(/^0-0/, 'O-O'));
+    if (/^\$\d+$/.test(word)) { out.push({ kind: 'nag', nag: +word.slice(1) }); continue; }
+    if (/^(1-0|0-1|1\/2-1\/2|\*)$/.test(word)) { out.push({ kind: 'end' }); continue; }   // Ergebnis
+    const [, san, marks] = /^(.*?)([!?]*)$/.exec(word.replace(/^\d+\.(\.\.)?/, '').replace(/^\.+/, ''))!;
+    if (MOVE_RE.test(san)) out.push({ kind: 'move', san: san.replace(/^0-0-0/, 'O-O-O').replace(/^0-0/, 'O-O') });
+    else if (san) continue;                                                    // Zugnummer, „e.p." …
+    if (GLYPH_NAG[marks]) out.push({ kind: 'nag', nag: GLYPH_NAG[marks] });
   }
   return out;
 }

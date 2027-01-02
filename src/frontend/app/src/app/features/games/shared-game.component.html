@@ -242,6 +242,11 @@
               <button mat-menu-item (click)="downloadPgn()">
                 <mat-icon>file_download</mat-icon><span>{{ 'common.downloadPgn' | translate }}</span>
               </button>
+              @if (own && gameId && hasAnalysisTree) {
+                <button mat-menu-item class="pgn-analysis" (click)="downloadAnalysisPgn()">
+                  <mat-icon>account_tree</mat-icon><span>{{ 'games.pgnWithAnalysis' | translate }}</span>
+                </button>
+              }
               @if (own && gameId) {
                 @if (scanId) {
                   <button mat-menu-item (click)="photo(false)">
@@ -319,8 +324,8 @@
               <!-- Angeklickte Engine-Linie (1.107.0, Wunsch 2026-12-05): direkt unter dem Brett, damit klar ist, dass das Brett
                    eine Variante zeigt — alle Züge der Linie, der auf dem Brett hervorgehoben; Esc und „Zurück zur Partie“ führen
                    an den Partiezug zurück. Muster wie die Variantenzeile der Zusammenfassung. -->
-              <div class="engine-line-bar" role="group" [attr.aria-label]="'games.engineLine.label' | translate">
-                <span class="el-label"><mat-icon aria-hidden="true">alt_route</mat-icon>{{ 'games.engineLine.label' | translate }}</span>
+              <div class="engine-line-bar" role="group" [attr.aria-label]="(el.source() === 'saved' ? 'games.ownAnalysis' : 'games.engineLine.label') | translate">
+                <span class="el-label"><mat-icon aria-hidden="true">alt_route</mat-icon>{{ (el.source() === 'saved' ? 'games.ownAnalysis' : 'games.engineLine.label') | translate }}</span>
                 @for (m of engineLineMoves(el); track $index) {
                   <button type="button" class="el-move" appSpokenMoves [class.on]="$index + 1 === el.at()" [attr.aria-current]="$index + 1 === el.at() ? 'step' : null"
                           (click)="el.goTo($index + 1, service.currentFen)">{{ m.number }}{{ m.san | san }}</button>
@@ -371,7 +376,12 @@
         } @else {
           <div class="moves-section">
             @if (service.currentGame; as g) {
-              <app-move-list [moves]="g.moves" [currentMoveIndex]="service.currentMoveIndex" [comments]="g.comments" [marks]="moveMarks()" [clocks]="g.clocks ?? null" [timeControl]="g.headers['TimeControl']" (moveClicked)="service.goToMove($event)" />
+              <app-move-list [moves]="g.moves" [currentMoveIndex]="service.currentMoveIndex" [comments]="ownAnalysis()?.comments ?? g.comments" [variations]="ownAnalysis()?.variations ?? null" [notes]="ownAnalysis()?.notes ?? null"
+                             [variationAt]="shownVariation()" [variationPreviewActive]="false" (variationClicked)="showOwnVariation($event)" [marks]="moveMarks()" [clocks]="g.clocks ?? null" [timeControl]="g.headers['TimeControl']" (moveClicked)="service.goToMove($event)" />
+              <!-- Direkt an der Zugliste und auf jeder Breite; im ⋮ bleibt der Eintrag. -->
+              <div class="moves-foot">
+                <button mat-button class="to-analysis-btn" (click)="openInAnalysis()"><mat-icon>biotech</mat-icon> {{ 'games.openInAnalysis' | translate }}</button>
+              </div>
             }
           </div>
         }
@@ -390,7 +400,7 @@
             @if (liveOn() && live(); as l) {
               <!-- Eine angeklickte Engine-Linie zeigt die Zeile unter dem Brett — die Leiste zeigt sie nicht noch einmal. -->
               <app-live-engine-panel class="live-slot" [session]="l" [gameFen]="service.currentFen" [steps]="false"
-                                     [showVariation]="l.source() !== 'engine'" (closed)="stopLive()" />
+                                     [showVariation]="!engineLine()" (closed)="stopLive()" />
             }
           }
           @if (service.currentGame; as g) {
