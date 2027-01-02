@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -184,6 +185,17 @@ public class RepertoireController : BaseApiController
         return Ok(await explorer.AnalyzeAsync(GetUserId(), id, dto, ct));
     }
 
+    /// <summary>Lochfinder über die Auswahl des Gesamtbaums: welche häufigen Gegnerzüge beantwortet KEINES der gewählten Repertoires?
+    /// Ablauf in Runden wie bei einem einzelnen.</summary>
+    [HttpPost("explorer-analysis")]
+    public async Task<ActionResult<ExplorerAnalysisResultDto>> SelectionAnalysis(
+        [FromBody] SelectionAnalysisRequestDto dto, [FromServices] RepertoireExplorerService explorer, CancellationToken ct,
+        [FromServices] ExplorerOnlineQuota? quota = null)
+    {
+        if (quota is not null && await quota.RejectAsync(HttpContext, GetUserId(), dto.Source, ct)) return new EmptyResult();
+        return Ok(await explorer.AnalyzeSelectionAsync(GetUserId(), dto, ct));
+    }
+
     // ===== Repertoire-Trainer (Spaced Repetition, 9-Stufen-Leiter) =====
     // Brett-/Baumlogik + Linien-Schlüssel liegen im Frontend; hier nur der Linien-SR-Zustand
     // (Stufe/Fälligkeit) + die Intervall-Konfiguration (global + pro-Repertoire-Override).
@@ -232,6 +244,34 @@ public class RepertoireController : BaseApiController
     {
         var lines = await _training.GetLineStatesAsync(GetUserId(), id, ct);
         return lines is null ? RepertoireNotFound() : Ok(lines);
+    }
+
+    /// <summary>Lernstand je Stellung und eigenem Zug, soweit das Repertoire die Stellung enthält (Issue #7), über alle Repertoires des Nutzers.
+    /// 404 ohne Zugriff.</summary>
+    [HttpGet("{id:int}/training/positions")]
+    public async Task<ActionResult<List<PositionStateDto>>> TrainingPositions(int id, CancellationToken ct)
+    {
+        var positions = await _training.GetPositionStatesAsync(GetUserId(), id, ct);
+        return positions is null ? RepertoireNotFound() : Ok(positions);
+    }
+
+    /// <summary>Diese Linien nach ihren Stellungen zählen statt nach dem Stand der Linie: der Trainer hat für jede Stellung einen gefunden.
+    /// 404 ohne Zugriff.</summary>
+    [HttpPost("{id:int}/training/by-position")]
+    public async Task<IActionResult> TrainingByPosition(int id, [FromBody] PromoteLinesRequest req, CancellationToken ct)
+    {
+        var n = await _training.CountByPositionAsync(GetUserId(), id, req.LineKeys, ct);
+        return n is null ? RepertoireNotFound() : Ok(new { affected = n });
+    }
+
+    /// <summary>Steht ein im Training gespielter Zug (<c>fen</c> → <c>after</c>) in einem ANDEREN eigenen Repertoire? <c>name = null</c> = nein.
+    /// 404 ohne Zugriff.</summary>
+    [HttpGet("{id:int}/training/move-elsewhere")]
+    public async Task<ActionResult<MoveElsewhereDto>> TrainingMoveElsewhere(int id, [FromQuery, Required, MaxLength(100)] string fen,
+        [FromQuery, Required, MaxLength(100)] string after, CancellationToken ct)
+    {
+        var found = await _training.GetMoveElsewhereAsync(GetUserId(), id, fen, after, ct);
+        return found is null ? RepertoireNotFound() : Ok(found);
     }
 
     /// <summary>Chessable-Fehler je Linie dieses Repertoires (0.886.0, Wunsch 2026-11-07: „wenn ich einen falschen zug mache schreib

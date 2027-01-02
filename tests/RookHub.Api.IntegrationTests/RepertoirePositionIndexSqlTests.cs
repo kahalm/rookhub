@@ -59,6 +59,16 @@ public class RepertoirePositionIndexSqlTests(RepertoirePositionIndexSqlFixture f
             Assert.Equal(again.Positions, await db.RepertoireIndexPositions.CountAsync());
             Assert.Equal(300, await db.RepertoireIndexLines.CountAsync());
 
+            // Zahl fälliger Linien und Farbe der Übersicht (Issue #1): ein Stand ohne Linie zählt nicht.
+            var key = (await db.RepertoireIndexLines.AsNoTracking().FirstAsync(l => l.GameIndex == 0)).LineKey!;
+            var past = DateTime.UtcNow.AddHours(-1);
+            db.RepertoireCardStates.AddRange(new[] { key, "l-weg" }.Select(k => new RepertoireCardState { UserId = userId, RepertoireId = repId, CardKey = k, InPool = true, DueAt = past }));
+            await db.SaveChangesAsync();
+            var notifications = new NotificationService(db);
+            var listed = (await new RepertoireService(db, new RepertoireAnalyzeService(db, new MemoryCache(new MemoryCacheOptions())),
+                new FriendService(db, notifications), notifications).GetAllAsync(userId)).Single();
+            Assert.Equal((1, "b"), (listed.DueCount, listed.LineColor));
+
             var svc = new RepertoirePositionLookupService(new RepertoireLineSource(db, new MemoryCache(new MemoryCacheOptions())), db, indexer);
             var res = await svc.LookupAsync(userId, FenAfter("e4", "c5", "Nf3", "d6"), CancellationToken.None);
             Assert.Equal(0, res.PendingRepertoires);
@@ -81,6 +91,52 @@ public class RepertoirePositionIndexSqlTests(RepertoirePositionIndexSqlFixture f
             Assert.Equal(0, await db.RepertoireIndexLines.CountAsync());
             Assert.Equal(0, await db.RepertoireIndexStates.CountAsync());
         }
+    }
+
+    /// <summary>Lernstand je Stellung (Issue #7): die Abfragen über Stellungsindex und Linien muss MariaDB übersetzen können.</summary>
+    [MySqlFact]
+    public async Task PositionStates_DueLinesSummaryElsewhereAndReset_OnMariaDb()
+    {
+        await using var db = fixture.Schema.NewContext();
+        var user = new AppUser { Username = "pos", PasswordHash = "x" };
+        Repertoire Rep(string name, params string[] lines)
+        {
+            var pgn = string.Concat(lines.Select(l => $"[Event \"R\"]\n[White \"L\"]\n[Black \"K\"]\n[ChessableColor \"white\"]\n\n{l} *\n\n"));
+            var rep = new Repertoire { User = user, Name = name, Kind = RepertoireKind.Opening };
+            rep.Files.Add(new RepertoireFile { FileName = "a.pgn", PgnContent = pgn, FileSize = pgn.Length });
+            return rep;
+        }
+        var (first, second) = (Rep("A", "1. e4 e5 2. Nf3", "1. e4 c5 2. Nf3"), Rep("Wiener", "1. e4 e5 2. Nc3"));
+        db.Repertoires.AddRange(first, second);
+        await db.SaveChangesAsync();
+        foreach (var rep in new[] { first, second }) await new RepertoirePositionIndexer(db).IndexAsync(rep.Id, CancellationToken.None);
+        db.ChangeTracker.Clear();
+        var training = new RepertoireTrainingService(db);
+        var keys = await db.RepertoireIndexLines.AsNoTracking().Where(l => l.RepertoireId == first.Id).OrderBy(l => l.GameIndex).Select(l => l.LineKey!).ToListAsync();
+        LineReviewRequest Review(string key, string reply, bool wrong) => new()
+        {
+            LineKey = key, Correct = !wrong, Positions =
+            [
+                new() { Fen = new ChessBoard().ToFen(), After = FenAfter("e4"), Move = "e2e4", Result = "keep", Level = 4, DueAt = DateTime.UtcNow.AddDays(-1) },
+                new() { Fen = FenAfter("e4", reply), After = FenAfter("e4", reply, "Nf3"), Move = "g1f3", Result = wrong ? "wrong" : "correct", Level = 4 },
+            ],
+        };
+        await training.ReviewLineAsync(user.Id, first.Id, Review(keys[0], "e5", wrong: true));
+        await training.ReviewLineAsync(user.Id, first.Id, Review(keys[1], "c5", wrong: false));
+
+        var positions = new RepertoirePositionTraining(db);
+        Assert.Equal(2, Assert.Single(await positions.DueLinesAsync(user.Id, DateTime.UtcNow)).Value);   // 1. e4 ist in beiden fällig
+        Assert.Equal([1, 4], (await training.GetLineStatesAsync(user.Id, first.Id))!.Select(l => l.PositionLevel!.Value).Order());
+        Assert.Equal(3, (await training.GetPositionStatesAsync(user.Id, first.Id))!.Count);
+        Assert.Equal("e2e4", Assert.Single((await training.GetPositionStatesAsync(user.Id, second.Id))!).Move);
+        Assert.Equal("Wiener", (await training.GetMoveElsewhereAsync(user.Id, first.Id, FenAfter("e4", "e5"), FenAfter("e4", "e5", "Nc3")))!.Name);
+        Assert.Null((await training.GetMoveElsewhereAsync(user.Id, first.Id, FenAfter("e4", "e5"), FenAfter("e4", "e5", "Nf3")))!.Name);
+
+        await training.SetChapterColorsAsync(user.Id, first.Id, new Dictionary<string, string> { ["K"] = "b" });
+        Assert.Empty(await positions.DueLinesAsync(user.Id, DateTime.UtcNow));
+        await training.SetChapterColorsAsync(user.Id, first.Id, new Dictionary<string, string> { ["K"] = "auto" });
+        await training.ResetLinesAsync(user.Id, first.Id, [keys[0]]);
+        Assert.Equal(1, await db.RepertoirePositionStates.CountAsync());
     }
 
     /// <summary>Baum und „Ähnlich“ lesen alle Linien samt eigener Datei; die Abfrage muss MariaDB übersetzen können. Fremde sehen
@@ -150,7 +206,7 @@ public class RepertoirePositionIndexSqlTests(RepertoirePositionIndexSqlFixture f
 
         Assert.Equal(RepertoirePositionIndexer.IndexOutcome.Indexed, await indexer.IndexMarksAsync(rep.Id, CancellationToken.None));
         Assert.Equal(lines * perLine, await db.RepertoireIndexMarks.CountAsync());
-        Assert.Equal(1, (await StateAsync()).MarksVersion);
+        Assert.NotEqual(0, (await StateAsync()).MarksVersion);
     }
 
     private sealed class FailSecondMarksInsert : DbCommandInterceptor

@@ -8,6 +8,7 @@
     "whiteToMove": "Bijeli na potezu – odigraj svoj potez iz repertoara.",
     "blackToMove": "Crni na potezu – odigraj svoj potez iz repertoara.",
     "toleratedPlayable": "I to je igrivo – sada odigraj glavni potez.",
+    "elsewhere": "Taj je potez u tvom repertoaru „{{name}}“ – ovdje se traži drugi.",
     "wrong": "Nije u repertoaru. Potez je {{move}}.",
     "wrongNoHint": "Nije u repertoaru – pokušaj ponovno ili prikaži rješenje.",
     "mouseslip": "Klizanje miša",
@@ -101,6 +102,7 @@
       "statusWhole": "Za kraj: sve odjednom"
     },
     "learnDone": "Sve linije naučene – sad su u bazenu za vježbanje.",
+    "learnDoneOne": "Linija naučena – sad je u bazenu za vježbanje.",
     "nothingToLearn": "Ovdje nema ništa novo za naučiti – svaka linija je već u bazenu.",
     "switchToQuiz": "Počni provjeru",
     "pressToContinue": "Dodirni ploču, pritisni razmaknicu ili Enter za nastavak",
@@ -1645,20 +1647,24 @@
       "reset": "Ukloni filtar"
     },
     "list": {
+      "due": "Dospjelo: {{count}}",
+      "repCheckBadge": "Koristi ga RepCheck",
+      "preparationBadge": "Koristi se za pripremu za protivnika",
+      "colorFilter": "Boja",
+      "colorAll": "Sve",
       "title": "Moji repertoari",
       "link": "Moji repertoari",
       "new": "Novi repertoar",
       "fileCount": "{{count}} datoteka",
       "fileCountOne": "{{count}} datoteka",
       "public": "Javno",
-      "private": "Privatno",
       "searchPlaceholder": "Pretraži repertoare…",
       "noMatch": "Nijedan repertoar ne odgovara „{{query}}“.",
       "open": "Otvori",
       "empty": "Još nema repertoara. Stvori jedan za početak!",
       "loadFailed": "Učitavanje repertoara nije uspjelo",
       "createFailed": "Stvaranje repertoara nije uspjelo",
-      "deleteConfirm": "Izbrisati ovaj repertoar?",
+      "deleteConfirm": "Izbrisati repertoar „{{name}}“?",
       "deleteFailed": "Brisanje repertoara nije uspjelo",
       "convertToCourse": "Pretvori u tečaj",
       "convertedToCourse": "Repertoar premješten u tečaj: {{name}}",
@@ -1670,13 +1676,8 @@
       "updateFailed": "Repertoar nije mogao biti ažuriran",
       "extHint": "Savjet: uz RepCheck proširenje preglednika (za Chrome i Firefox) odstupanja od tvojeg repertoara vidiš izravno na chess.com i lichess.org – ali samo u analiznom načinu (ploča za analizu).",
       "newShort": "Novi",
-      "infoLabel": "O RepChecku i odjeljcima",
+      "infoLabel": "O RepChecku",
       "extHintLink": "Saznaj više u pomoći",
-      "sectionExtension": "Za RepCheck i pripremu",
-      "sectionExtensionHint": "Repertoari koje RepCheck proširenje provjerava na chess.com / Lichess i koje priprema za igrača nudi kao linije za trening protiv protivnika.",
-      "sectionOther": "Ostali repertoari",
-      "sectionOtherHint": "Ne koriste ih ni RepCheck ni priprema za igrača. Uključi „Koristi za RepCheck i pripremu“ u uređivanju da bi repertoar premjestio gore.",
-      "extensionBadge": "Koriste ga RepCheck proširenje i priprema za igrača",
       "sectionSharedWithMe": "Podijeljeno sa mnom",
       "sectionSharedWithMeHint": "Repertoari koje su drugi članovi podijelili s tobom.",
       "offlineSaveTooltip": "Spremi repertoar offline (pregled i trening bez interneta)",
@@ -1684,8 +1685,29 @@
       "offlineSaved": "„{{name}}“ spremljeno offline",
       "offlineRemoved": "„{{name}}“ uklonjeno iz offline pohrane",
       "offlineFailed": "Spremanje repertoara offline nije uspjelo",
-      "sectionRecent": "Prošli tjedan",
-      "sectionRecentHint": "Trenirano ili izrađeno u zadnjih 7 dana."
+      "colName": "Naziv",
+      "colTrained": "Zadnje vježbano",
+      "neverTrained": "nikad",
+      "colorBoth": "Bijeli i crni",
+      "offlineBadge": "Spremljeno offline",
+      "colType": "Vrsta",
+      "colUse": "Namjena",
+      "colDue": "Za ponavljanje",
+      "sortBy": "Poredaj po",
+      "sortRecent": "Nedavno korišteno",
+      "type": {
+        "own": "Vlastiti",
+        "course": "Tečaj",
+        "prep": "Priprema",
+        "shared": "Podijeljen"
+      },
+      "useNone": "Bez namjene",
+      "without": "Bez: {{type}}",
+      "hide": "Sakrij",
+      "unhide": "Ponovno prikaži",
+      "hiddenCount": "Skriveno: {{count}}",
+      "reviewBadge": "Označeno za ponavljanje",
+      "noFiltered": "Nijedan repertoar ne odgovara filtrima."
     },
     "detail": {
       "parsing": "Repertoar se učitava … {{done}} od {{total}} linija",
@@ -1696,6 +1718,13 @@
       "backToList": "Natrag na repertoare"
     },
     "dialog": {
+      "uses": "Koristi za",
+      "useForReview": "Ponavljanje",
+      "useForReviewHint": "Pregled prikazuje koliko je linija dospjelo. Ako to isključiš, napredak u učenju ostaje.",
+      "useForRepCheck": "RepCheck",
+      "useForRepCheckHint": "Proširenje preglednika RepCheck pokazuje gdje odstupaš od ovog repertoara.",
+      "useForPreparation": "Priprema za protivnika",
+      "useForPreparationHint": "Priprema za igrača nudi linije kao trening protiv protivnika.",
       "title": "Novi repertoar",
       "name": "Naziv",
       "description": "Opis",
@@ -1703,7 +1732,6 @@
       "kind": "Kategorija",
       "create": "Stvori",
       "editTitle": "Uredi repertoar",
-      "useForExtension": "Koristi za RepCheck i pripremu",
       "color": "Boja",
       "colorAuto": "Automatski (prepoznato po poglavlju)",
       "colorOtherBlack": "Poglavlja prepoznata kao crna: {{count}}. Tada će vrijediti kao bijela.",
@@ -1712,7 +1740,6 @@
       "colorOtherWhiteOne": "Jedno poglavlje prepoznato je kao bijelo. Tada će vrijediti kao crno.",
       "colorLostTargetBlack": "„{{name}}“ sada ima zadanu bijelu boju i zato više nije tvoj cilj zapisivanja za crnog.",
       "colorLostTargetWhite": "„{{name}}“ sada ima zadanu crnu boju i zato više nije tvoj cilj zapisivanja za bijelog.",
-      "useForExtensionHint": "Kada je uključeno, RepCheck proširenje koristi ovaj repertoar za otkrivanje odstupanja, a priprema za igrača nudi njegove linije kao linije za trening protiv protivnika.",
       "chessableCourseId": "ID Chessable tečaja",
       "chessableCourseIdHint": "Numerički ID tečaja iz Chessable URL-a (npr. 12345). Povezuje ovaj repertoar s Chessable tečajem.",
       "needName": "Najprije upiši naziv."
@@ -1745,7 +1772,6 @@
       },
       "sr": {
         "reviewAll": "Provjeri dospjele linije",
-        "reviewShort": "Ponovi",
         "learnShort": "Uči",
         "flashcardsShort": "Kartice",
         "learnAll": "Uči nove linije",
@@ -1756,12 +1782,8 @@
         "review": "Provjera",
         "addToPool": "U bazen za vježbanje",
         "makeDue": "Učini dospjelim sada",
-        "makeAllDue": "Učini sve dospjelim",
-        "addAll": "Sve u bazen",
         "pause": "Pauziraj",
         "resume": "Nastavi",
-        "pauseAll": "Pauziraj sve",
-        "resumeAll": "Nastavi sve",
         "resetChapter": "Poništi napredak",
         "resetChapterConfirm": "Poništiti napredak u poglavlju „{{chapter}}“? Podaci o treningu bit će izbrisani (broj linija: {{count}}), a linije će se opet smatrati novima.",
         "resetChapterConfirmOne": "Poništiti napredak u poglavlju „{{chapter}}“? Podaci o treningu ove linije bit će izbrisani i opet će se smatrati novom.",
@@ -1771,8 +1793,23 @@
           "scheduled": "U bazenu – zakazano",
           "paused": "Pauzirano"
         },
-        "addShort": "Vježbaj"
-      }
+        "addShort": "Vježbaj",
+        "scopeAll": "Sve linije ({{count}})",
+        "scopeFound": "Pronađene linije ({{count}})",
+        "state": {
+          "new": "novo",
+          "due": "dospjelo",
+          "scheduled": "naučeno",
+          "paused": "pauzirano"
+        }
+      },
+      "searchPlaceholder": "Pretraži linije…",
+      "noMatch": "Nema odgovarajućih linija.",
+      "pickStart": "Odaberi linije za kartice",
+      "pickDone": "Završi odabir",
+      "pickCount": "Odabrano: {{count}}",
+      "marked": "Odabrano za kartice",
+      "unmark": "Ukloni iz kartica"
     },
     "tree": {
       "start": "Početak",
@@ -1927,7 +1964,7 @@
         "eloOpen": "bilo koji",
         "eloHint": "Lichess grupira rejting u stupnjeve: 1800–2200 znači rejting od 1800 do 2199 (prosjek oba igrača).",
         "mastersHint": "Majstorske partije su partije za pločom igrača s rejtingom od 2200 naviše – ondje se ne mogu filtrirati ni rejting ni tempo.",
-        "scope": "Vrijedi na ovom uređaju za tražilicu rupa, „Najčešće prve“ u treneru, popularnost u stablu i explorer na ploči za analizu.",
+        "scope": "Vrijedi za tvoj račun, na svim uređajima, za tražilicu rupa, „Najčešće prve“ u treneru, popularnost u stablu i explorer na ploči za analizu.",
         "noSpeed": "Odaberi barem jedan tempo."
       },
       "summary": {
@@ -1952,6 +1989,11 @@
       "failed": "Repertoar nije moguće izraditi."
     },
     "trainOrder": {
+      "ask": "Ispituje se",
+      "askLine": "Cijela linija",
+      "askPosition": "Samo pozicija",
+      "askPositionOnly": "Ispituj samo dospjelu poziciju",
+      "askPositionHint": "Ploča sama odigra put do dospjele pozicije.",
       "title": "Redoslijed u treningu",
       "change": "Promijeni redoslijed linija",
       "scope": "Redoslijed vrijedi za ovaj repertoar, izbor ispod za sve – za tebe, na svim tvojim uređajima.",
@@ -1989,6 +2031,13 @@
       "unreadable": "Ovdje još nema ničega za dijeljenje.",
       "missingInRoom": "Linije koje više ne stanu u sobu: {{n}}",
       "linkTooLarge": "Preveliko za poveznicu samo za gledanje. Ova poveznica otvara ploču za analizu s pozicijom."
+    },
+    "mergedHoles": {
+      "back": "Natrag na zajedničko stablo",
+      "against": "Pretražuju se svi repertoari odabrani u zajedničkom stablu.", "againstOnly": "Pretražuje se samo izbor s kojim je otvoreno zajedničko stablo.",
+      "help": "Pretražuje više repertoara odjednom. Rupa je samo potez na koji nijedan odabrani repertoar nema odgovor, ni drugim redoslijedom poteza.\n\nKlik na rupu prikazuje je na ploči. „U zajedničkom stablu“ otvara poziciju prije nje, gdje možeš odigrati potez i odgovoriti na njega.",
+      "noLines": "Odabrani repertoari nemaju linija za ovu boju.",
+      "all": "Traži u svim repertoarima zajedno"
     },
     "gameCheck": {
       "title": "Provjeri partije",
@@ -4592,7 +4641,6 @@
     "title": "Spremljene partije",
     "hint": "Partije koje spremiš s chess.com ili Lichess pomoću RepCheck proširenja preglednika pojavljuju se ovdje.",
     "empty": "Još nema spremljenih partija.",
-    "replay": "Pregledaj",
     "openInAnalysis": "Otvori u analizi",
     "share": "Kopiraj poveznicu za dijeljenje",
     "revokeShare": "Opozovi poveznicu za dijeljenje",
@@ -4746,7 +4794,7 @@
       "master": "Napisano uz komentar majstora o ovoj poziciji: {{game}}",
       "masterBy": "komentirao {{name}}",
       "explaining": "Objašnjenja se pišu …",
-      "bookHint": "U tvom repertoaru (označenom za RepCheck i pripremu)",
+      "bookHint": "U tvom repertoaru (označenom za RepCheck)",
       "masterBookHint": "Teorija otvaranja (igra se u majstorskim partijama)",
       "lines": "Računalne linije",
       "arrow": "Strelica za najbolji potez",
@@ -4802,7 +4850,6 @@
       "dismissHint": "Nikad više ne pitaj ovu pogrešku – npr. ako iz nje ništa ne naučiš. Na stranici partije može se ponovno prikazati.",
       "restore": "{{count}} skriveno – prikaži ponovno",
       "collection": {
-        "short": "Ponovi pogreške",
         "button": "Ponovi pogreške iz više partija",
         "title": "Ponovi pogreške iz više partija",
         "hint": "Odaberi platformu/ligu i/ili način/sezonu: sve otvorene pogreške tvojih analiziranih partija iz tog odabira dolaze jedna za drugom na jednoj ploči.",
@@ -4846,10 +4893,11 @@
     },
     "col": {
       "players": "Igrači",
-      "result": "Rezultat",
       "accuracy": "Točnost",
       "moves": "Potezi",
-      "date": "Datum"
+      "date": "Datum",
+      "source": "Izvor",
+      "time": "Vrijeme"
     },
     "tags": {
       "label": "Oznake",
@@ -4913,7 +4961,6 @@
     "pgnCopied": "PGN kopiran",
     "pgnCopyFailed": "PGN se nije mogao kopirati",
     "pgnUpload": {
-      "short": "Učitaj",
       "button": "Učitaj PGN",
       "title": "Učitaj PGN",
       "hint": "Odaberi datoteku ili zalijepi PGN – može i više partija odjednom.",
@@ -5045,6 +5092,11 @@
       "auto": "Izračunaj automatski",
       "exclude": "Ne računaj",
       "saveError": "Vrijeme treninga nije spremljeno. Pokušaj ponovno."
+    },
+    "newestFirst": "Najnovije prvo",
+    "action": {
+      "analyze": "Analiziraj",
+      "mistakes": "Greške"
     }
   },
   "analysis": {
@@ -7631,7 +7683,7 @@
       "against": "Linije za trening protiv: {{who}}",
       "title": "Linije za trening",
       "sub": "– tvoje linije, najvjerojatnije prve",
-      "noRepertoire": "Nijedan repertoar nije odobren za pripremu. U RookHubu pod „Repertoari“ → Uredi označi „Koristi za RepCheck i pripremu“.",
+      "noRepertoire": "Nijedan repertoar nije odobren za pripremu. U RookHubu pod „Repertoari“ → Uredi označi „Priprema za protivnika“.",
       "repertoire": "Repertoar",
       "count": "Linije",
       "countAll": "Sve",
@@ -8983,7 +9035,7 @@
     "skip": "Preskoči varijantu",
     "locked": "Priprema za igrača nije omogućena za tvoj račun.",
     "notFound": "Ova priprema ne postoji (više).",
-    "noRepertoire": "Nema odgovarajućeg repertoara: u postavkama repertoara uključi „Koristi za RepCheck i pripremu“."
+    "noRepertoire": "Nema odgovarajućeg repertoara: pri uređivanju repertoara označi „Priprema za protivnika“."
   },
   "maxims": {
     "label": "Pravilo:",

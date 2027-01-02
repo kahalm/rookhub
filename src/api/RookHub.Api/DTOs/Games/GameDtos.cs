@@ -126,6 +126,10 @@ public class SavedGameDto
     /// „TMM Landesliga 2025/2026 · R5“; <c>null</c> = keins bekannt oder Online-Partie.</summary>
     public string? Event { get; set; }
 
+    /// <summary>Seite des Kontoinhabers in der Liste (<c>white</c>/<c>black</c>, <see cref="Services.Games.SavedGameOwnership.SideOf"/>,
+    /// dieselbe Regel wie „Nur meine Partien“); <c>null</c> = nicht (sicher) zuordenbar. Nur in der Liste gesetzt.</summary>
+    public string? MySide { get; set; }
+
     /// <summary>Zusammenfassung zur Partie (0.954.0, <see cref="Services.Games.OwnGameSummaries.ListStatesAsync"/>): fertig,
     /// angefordert oder beim Schreiben — eigene oder die der verbundenen Vereinspartie; <c>null</c> = keine.</summary>
     public SavedGameSummaryStateDto? Summary { get; set; }

@@ -83,6 +83,13 @@ Linien“) statt eines Geräte-Schalters; der alte Schalter (localStorage `rookh
 gelesen und gilt weiter, solange für das Repertoire nichts gewählt ist. Die Explorer-Auswahl teilt sich der Trainer mit
 dem Lochfinder (`rookhub_explorer_settings`). Offline gibt es keine Häufigkeiten — dort gilt die Vorgabe.
 
+**Über mehrere Repertoires** (Issue #6): Seite `/repertoires/holes` (`features/repertoire/merged-holes/`), `POST /api/repertoires/explorer-analysis`
+mit derselben Auswahl wie der Gesamtbaum (`include`/`exclude`/`only`, `RepertoireSelection`) und Pflichtfarbe. Alle gewählten Linien werden EIN
+Graph (`AnalyzeSelectionAsync`), ein Loch ist also nur, was keines der Repertoires beantwortet, auch nicht über Zugumstellung oder in einem anderen
+Repertoire. Die Kapitelfarben rechnet hier der Server (`RepertoireChapterColors`, der Spiegel der Client-Regel); ein Kapitel nur aus
+Info-Linien folgt den übrigen seines Repertoires oder fällt weg. `repertoires` in der Antwort = so viele tragen Linien bei. Zu große Auswahl: 400
+`selection_too_large`. „Im Gesamtbaum“ öffnet die Stellung VOR dem Loch, denn ein Entwurf entsteht dort nur durch einen gespielten Zug.
+
 **Zweite Quelle: der LOKALE Explorer** (0.503.0, `LocalExplorerClient`): `lila-openingexplorer` als
 Container im Stack (`rookhub-explorer:9002`, von der Parallel-Sitzung aufgebaut), dieselben
 Endpunkte und Antworten wie explorer.lichess.ovh (`BuildUrl`/`Parse` sind geteilt). Eingeschaltet

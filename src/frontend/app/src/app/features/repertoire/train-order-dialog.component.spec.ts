@@ -9,7 +9,7 @@ import { renderAfterHttpInterceptor } from '../../core/render-after-http.interce
 import { SnackbarService } from '../../core/snackbar.service';
 import { REPERTOIRE_OFFLINE_PREFIX } from '../../core/offline.service';
 import { TrainOrderDialogData, openTrainOrderDialog } from './train-order-dialog.component';
-import { LEARN_ORDER_KEY, LINE_TIES_KEY, LineOrder, readLearnOrder, readLineTies } from './repertoire-line-order';
+import { ASK_SCOPE_KEY, LEARN_ORDER_KEY, LINE_TIES_KEY, LineOrder, readAskScope, readLearnOrder, readLineTies } from './repertoire-line-order';
 
 /**
  * Der geteilte Dialog „Reihenfolge im Training“ (0.996.0) — geöffnet aus einer OnPush-Ansicht wie im Trainer; gezeichnet
@@ -273,6 +273,19 @@ describe('TrainOrderDialogComponent', () => {
     http.expectOne(ORDER_URL).flush(null);
     await fixture.whenStable();
     expect([readLineTies(), readLearnOrder()]).toEqual(['repertoire', 'repertoire']);
+  });
+
+  it('„Abgefragt wird“: Vorgabe ganze Linie; „Nur die Stellung“ erklärt sich und wird erst beim Speichern gemerkt', async () => {
+    await open({ current: 'leastTrained' });
+    expect(panel()!.querySelector('.ask-hint')).toBeNull();
+    panel()!.querySelector<HTMLElement>('.ask-scope mat-button-toggle:last-child button')!.click();
+    await fixture.whenStable();
+    expect([!!panel()!.querySelector('.ask-hint'), readAskScope()]).toEqual([true, 'line']);
+    saveButton()!.click();
+    http.expectOne(ORDER_URL).flush(null);
+    await fixture.whenStable();
+    expect(readAskScope()).toBe('position');
+    localStorage.removeItem(ASK_SCOPE_KEY);
   });
 
   it('gegen den gespeicherten Gegner entscheidet er den Gleichstand: keine Wahl', async () => {

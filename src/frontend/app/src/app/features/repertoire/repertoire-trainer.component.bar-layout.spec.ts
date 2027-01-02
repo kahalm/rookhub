@@ -128,7 +128,7 @@ describe('RepertoireTrainerComponent Seitenspalte mit langem Kommentar', () => {
   let frame: HTMLIFrameElement | undefined;
   afterEach(() => { frame?.remove(); frame = undefined; });
 
-  async function render(width: number, height: number, absaetze: number): Promise<Document> {
+  async function render(width: number, height: number, absaetze: number, brett = false, aufgabe = 40): Promise<Document> {
     frame?.remove();
     frame = document.createElement('iframe');
     frame.style.cssText = `width:${width}px;height:${height}px;border:0`;
@@ -141,11 +141,11 @@ describe('RepertoireTrainerComponent Seitenspalte mit langem Kommentar', () => {
     doc.write(`<!doctype html><html><head><style>
         :root { --page-max-width: 1240px; } body { margin: 0; } * { box-sizing: border-box; }
         app-puzzle-board { display: block; aspect-ratio: 1; } ${css}
-      </style></head><body><div _nghost-rt><div class="trainer"><div style="height:100px"></div><div class="play">
+      </style></head><body><div _nghost-rt class="${brett ? 'two-boards' : ''}"><div class="trainer"><div style="height:100px"></div><div class="play">
         <div class="board-col"><app-puzzle-board id="brett"></app-puzzle-board><div class="board-nav" style="height:44px"></div></div>
-        <div class="side"><div class="side-info"><div class="counts">Linie 1</div><div class="side-comments panel" id="text">
-          <div class="ctx-comment">${'<p>Ein langer Absatz zum Zug, der über mehrere Zeilen geht und Platz braucht.</p>'.repeat(absaetze)}</div></div></div>
-        <div class="side-task"><div class="comment-hold"><button id="weiter" style="height:40px">Weiter</button></div></div></div>
+        <div class="side ${brett ? 'two' : ''}"><div class="side-info"><div class="info-head"><div class="counts">Linie 1</div></div><div class="info-left"><div class="comments-row"><div class="side-comments panel" id="text">
+          <div class="ctx-comment">${'<p>Ein langer Absatz zum Zug, der über mehrere Zeilen geht und Platz braucht.</p>'.repeat(absaetze)}</div></div></div><div class="move-panel panel" id="zuege" style="height:120px"></div></div>${brett ? '<app-variation-board id="zweites"></app-variation-board>' : ''}</div>
+        <div class="side-task"><div class="comment-hold"><button id="weiter" style="height:${aufgabe}px">Weiter</button></div></div></div>
       </div></div></div></body></html>`);
     doc.close();
     await loaded;
@@ -163,6 +163,45 @@ describe('RepertoireTrainerComponent Seitenspalte mit langem Kommentar', () => {
       expect(Math.abs(knopf.top - kurz)).toBeLessThanOrEqual(1);
       expect(rect(doc, 'text').top).withContext('Text beginnt über der Leiste').toBeLessThan(knopf.top);
       if (width >= 900) expect(doc.querySelector('.side')!.getBoundingClientRect().bottom).toBeLessThanOrEqual(doc.querySelector('.board-nav')!.getBoundingClientRect().bottom + 1);
+    });
+  }
+
+  it('ohne zweites Brett: der Kommentar ist so hoch wie sein Text und rollt erst, wenn die Spalte voll ist', async () => {
+    for (const [absaetze, rollt] of [[1, false], [5, false], [40, true]] as const) {
+      const doc = await render(1288, 720, absaetze), feld = doc.getElementById('text')!, [text, zuege, weiter] = ['text', 'zuege', 'weiter'].map(id => rect(doc, id));
+      expect(feld.scrollHeight > feld.clientHeight).withContext(`${absaetze} Absätze`).toBe(rollt);
+      if (rollt) expect(text.height).toBeGreaterThan(200);
+      expect([zuege.top >= text.bottom, zuege.bottom <= weiter.top, weiter.bottom <= 720]).toEqual([true, true, true]);
+    }
+  });
+
+  it('neben dem zweiten Brett: kurze Kommentare jeder Länge stehen ganz da (die Rollleiste nahm sich sonst Breite und damit eine Zeile)', async () => {
+    for (const absaetze of [1, 2, 3]) {
+      const feld = (await render(1568, 745, absaetze, true)).getElementById('text')!;
+      expect(getComputedStyle(feld).scrollbarGutter).toBe('stable');
+      expect(feld.scrollHeight).withContext(`${absaetze} Absätze`).toBeLessThanOrEqual(feld.clientHeight);
+    }
+  });
+
+  it('zweites Brett bleibt gleich groß, wenn der Kasten „Linie fertig“ höher ist als „Weiter“', async () => {
+    for (const [w, h] of [[1288, 724], [1568, 745], [1920, 911]]) {
+      const klein = rect(await render(w, h, 1, true), 'zweites'), gross = rect(await render(w, h, 1, true, 250), 'zweites');
+      expect([gross.width, gross.height, gross.top]).withContext(`${w} × ${h}`).toEqual([klein.width, klein.height, klein.top]);
+    }
+  });
+
+  // Das Brett hing an der Kommentarzeile: mit kurzem Kommentar blieben ihm 75 px Höhe. `mindestens` = Kantenlänge (100 px gehen an Leiste und Zeile).
+  for (const [w, h, mindestens] of [[1280, 720, 260], [1568, 745, 290], [1920, 950, 390]]) {
+    it(`${w} × ${h}: zweites Brett mit kurzem wie langem Kommentar mindestens ${mindestens} px groß, neben Kommentar und Zügen`, async () => {
+      for (const absaetze of [1, 40]) {
+        const doc = await render(w, h, absaetze, true), [text, zuege, brett, weiter] = ['text', 'zuege', 'zweites', 'weiter'].map(id => rect(doc, id));
+        expect(Math.min(brett.width, brett.height - 100)).toBeGreaterThanOrEqual(mindestens);
+        expect(brett.left).toBeGreaterThanOrEqual(Math.max(text.right, zuege.right));
+        expect([text.width >= 200, text.height >= 72, zuege.top >= text.bottom, zuege.bottom <= weiter.top]).toEqual([true, true, true, true]);
+        const feld = doc.getElementById('text')!;
+        expect(feld.scrollHeight > feld.clientHeight).withContext('rollt nur, wenn der Platz nicht reicht').toBe(absaetze > 1);
+        expect([brett.right <= w, brett.bottom <= h, weiter.bottom <= h, weiter.right <= brett.left]).toEqual([true, true, true, true]);
+      }
     });
   }
 });

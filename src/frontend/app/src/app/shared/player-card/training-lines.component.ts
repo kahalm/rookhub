@@ -671,7 +671,7 @@ const GERMAN: Record<string, string> = {
   'playerCard.lines.against': 'Trainingslinien gegen {{who}}',
   'playerCard.lines.title': 'Trainingslinien',
   'playerCard.lines.sub': '– deine Linien, wahrscheinlichste zuerst',
-  'playerCard.lines.noRepertoire': 'Kein Repertoire ist für die Vorbereitung freigegeben. In RookHub unter „Repertoires“ → Bearbeiten „Für RepCheck und Vorbereitung verwenden“ anhaken.',
+  'playerCard.lines.noRepertoire': 'Kein Repertoire ist für die Vorbereitung freigegeben. In RookHub unter „Repertoires“ → Bearbeiten „Gegnervorbereitung“ anhaken.',
   'playerCard.lines.repertoire': 'Repertoire',
   'playerCard.lines.count': 'Linien',
   'playerCard.lines.countAll': 'Alle',

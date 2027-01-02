@@ -28,6 +28,13 @@ public class Repertoire
     /// </summary>
     public bool UseForExtension { get; set; } = true;
 
+    /// <summary>Bietet die Spielervorbereitung seine Linien gegen einen Gegner an? Bis Issue #1 galt dafür <see cref="UseForExtension"/>.</summary>
+    public bool UseForPreparation { get; set; } = true;
+
+    /// <summary>Zum Wiederholen vorgemerkt: die Übersicht zeigt die Zahl fälliger Linien. Aus = keine Zahl; der Lernstand bleibt, und
+    /// trainieren lässt es sich trotzdem.</summary>
+    public bool UseForReview { get; set; } = true;
+
     /// <summary>
     /// „Eigene Änderungen sperren“: der Nutzer kann keine Dateien von Hand hochladen oder löschen (409
     /// <c>own_edits_locked</c>); Kurs-Aktualisierungen laufen weiter. Umschalten ändert <see cref="UpdatedAt"/> nicht.

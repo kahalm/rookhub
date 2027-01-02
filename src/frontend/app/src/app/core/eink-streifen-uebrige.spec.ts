@@ -261,7 +261,7 @@ describe('_eink.scss, Streifen-Nachrunde: übrige Seiten', () => {
   const SECONDARY: { id: string; cmp: Type<unknown>; html: string }[] = [
     { id: 'd16-rk-eink2-partienliste-nebentexte-grau', cmp: GamesListComponent,
       html: `<app-games-list><p data-t class="hint">a</p><div class="row"><div class="kind"><mat-icon data-t class="src">b</mat-icon><span data-t class="tc">c</span></div>
-        <span data-t class="elo">d</span><span data-t class="event">e</span><div class="score"><span data-t>0</span></div><span data-t class="muted">f</span>
+        <span data-t class="elo">d</span><span data-t class="event">e</span><b data-t class="score">0</b><span data-t class="muted">f</span>
         <span data-t class="no-analysis">–</span><span data-t class="moves">g</span><span data-t class="date">h</span><span data-t class="summary-wait">i</span>
         <div data-t class="foot"><span data-t class="mistakes">j</span></div><span data-t class="chip">k</span><span data-t class="chip tag">l</span></div>
         <div data-t class="row head-row">m</div></app-games-list>` },
@@ -313,14 +313,13 @@ describe('_eink.scss, Streifen-Nachrunde: übrige Seiten', () => {
     return e.getAttributeNames().find(a => a.startsWith('_ngcontent-'))!.slice('_ngcontent-'.length);
   }
 
-  it('Bestenliste und Partienliste: Medaille, Sieger und Kästchen bleiben schwarz', () => {
+  it('Bestenliste und Partienliste: Medaille und Sieger bleiben schwarz', () => {
     const [medal] = mount(LeaderboardsComponent, '<app-leaderboards><span data-t class="lb-rank lb-medal">🥇</span></app-leaderboards>');
     setEinkActive(true);
     expect(getComputedStyle(medal).color).toBe(BLACK);
     cleanup.pop()!();
-    const [win, dot] = mount(GamesListComponent, '<app-games-list><div class="score"><span data-t class="win">1</span></div><i data-t class="dot white"></i></app-games-list>');
+    const [win] = mount(GamesListComponent, '<app-games-list><b data-t class="score win">1</b></app-games-list>');
     expect(getComputedStyle(win).color).toBe(BLACK);
     expect(getComputedStyle(win).fontWeight).toBe('700');
-    expect(getComputedStyle(dot).borderTopColor).toBe(BLACK);
   });
 });

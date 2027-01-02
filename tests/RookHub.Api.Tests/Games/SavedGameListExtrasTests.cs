@@ -254,14 +254,16 @@ public class SavedGameListExtrasTests : IDisposable
         var watched = Game(source: "lichess", white: "taulajoe", black: "arapars");         // zugeschaut
         var mine3 = Game(white: "Q", black: "R", ownerSide: "white",                       // selbst festgelegt, ohne Turnier = nur „Alle“
             pgn: "[White \"Q\"]\n[Black \"R\"]\n\n1. e4 e5 1-0");
-        _ = (other, watched);
         var svc = TestServices.SavedGames(_db);
 
         var all = await svc.ListAsync(Me, mine: true);
         Assert.Equal(new[] { mine1.Id, mine2.Id, mine3.Id }.OrderBy(i => i), all.Select(g => g.Id).OrderBy(i => i));
         Assert.Equal(new[] { mine2.Id }, (await svc.ListAsync(Me, kind: "online", mine: true)).Select(g => g.Id));
         Assert.Equal(new[] { mine1.Id }, (await svc.ListAsync(Me, kind: "otb", mine: true)).Select(g => g.Id));
-        Assert.Equal(5, (await svc.ListAsync(Me)).Count);
+        // Die eigene Seite je Zeile (fett in der Liste, Ziel von „Fehler“): dieselbe Regel, sonst null.
+        var sides = (await svc.ListAsync(Me)).ToDictionary(g => g.Id, g => g.MySide);
+        Assert.Equal(5, sides.Count);
+        Assert.Equal(new[] { "black", "white", "white", null, null }, new[] { mine1, mine2, mine3, other, watched }.Select(g => sides[g.Id]));
 
         var counts = await svc.KindCountsAsync(Me, default, mine: true);
         Assert.Equal((3, 1, 1), (counts.All, counts.Online, counts.Otb));

@@ -147,7 +147,7 @@ public class OpponentTranspositionsTests
         ctx.AppUsers.Add(new AppUser { Id = 1, Username = "u1", PasswordHash = "x" });
         var pgn = string.Concat(Lines.Select((l, i) =>
             $"[Event \"x\"]\n[White \"?\"]\n[Black \"Kapitel {i}\"]\n[ChessableOid \"{100 + i}\"]\n\n{l} {{Kommentar}} *\n\n"));
-        var rep = new Repertoire { UserId = 1, Name = "Schwarz", UseForExtension = true };
+        var rep = new Repertoire { UserId = 1, Name = "Schwarz", UseForPreparation = true };
         ctx.Repertoires.Add(rep);
         await ctx.SaveChangesAsync();
         ctx.RepertoireFiles.Add(new RepertoireFile { RepertoireId = rep.Id, FileName = "a.pgn", PgnContent = pgn, FileSize = pgn.Length });
@@ -212,7 +212,7 @@ public class OpponentTranspositionsTests
         using var ctx = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
         ctx.AppUsers.Add(new AppUser { Id = 1, Username = "u1", PasswordHash = "x" });
         const string pgn = "[Event \"x\"]\n[Black \"K\"]\n\n1. e4 e6 2. d4 d5 *\n";
-        var rep = new Repertoire { UserId = 1, Name = "Schwarz", UseForExtension = true };
+        var rep = new Repertoire { UserId = 1, Name = "Schwarz", UseForPreparation = true };
         ctx.Repertoires.Add(rep);
         await ctx.SaveChangesAsync();
         ctx.RepertoireFiles.Add(new RepertoireFile { RepertoireId = rep.Id, FileName = "a.pgn", PgnContent = pgn, FileSize = pgn.Length });

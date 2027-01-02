@@ -309,7 +309,7 @@ public class OpponentDeviationsTests
         public async Task<int> RepertoireAsync(int userId, string name, string pgn)
         {
             if (!Ctx.AppUsers.Any(u => u.Id == userId)) Ctx.AppUsers.Add(new AppUser { Id = userId, Username = "u" + userId, PasswordHash = "x" });
-            var rep = new Repertoire { UserId = userId, Name = name, UseForExtension = true };
+            var rep = new Repertoire { UserId = userId, Name = name, UseForPreparation = true };
             Ctx.Repertoires.Add(rep);
             await Ctx.SaveChangesAsync();
             Ctx.RepertoireFiles.Add(new RepertoireFile { RepertoireId = rep.Id, FileName = "a.pgn", PgnContent = pgn, FileSize = pgn.Length });
