@@ -1440,6 +1440,8 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   wachsen mit dem Brett); am Handy (≤ 480 px) Nebenknöpfe 36 px, damit ◀ ▶ je ≥ 56 px bleiben (Partieseite,
   a1-rk-brettleiste-plus; die 36 px auch im Analysebrett). Die Blätterknöpfe von `lh-game-replay` rasten mit dem Brett ein
   (`max-width: round(down, 100%, 8px)`) und sitzen mittig wie es; Browser ohne `round()` (Chromium unter 125, Boox) behalten bis zu 7 px Überstand (d15).
+- **Linienansicht (Repertoire, Kurs, geteilte Linie): das Kommentarfeld unter dem Brett hat eine feste Höhe** und rollt in sich (von Hand ziehbar).
+  Wüchse es mit dem Text, rollte die fensterhohe Ansicht und die Knöpfe rutschten unter dem Zeiger weg.
 - **Eigene Partie (`/games/:id`): zwei Spalten** (statt Brett | Zugliste | Auswertung). Links Brett, eine Knopfreihe und die Kommentarzeile, zusammen ohne
   Scrollen sichtbar. Knopfreihe: ⏮ ◀ ▶ ⏭ | „Zurück zur Partie“, Live-Engine (`memory`), Bewertungen (`visibility`/`visibility_off`), zweites Brett, „+“, ⋮;
   unter 447 px Brettbreite zwei Reihen. Kommentarzeile: die sechs Zugzeichen, „mehr“ für die Einschätzungen, daneben das Feld mit dem Zug im Platzhalter
@@ -4070,3 +4072,4 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | 2027-01-01 | Repertoire-Trainer | Lernen, Lesen und Abfragen im Aufbau der Brettansicht: zwei gleich große Bretter, Reiter „Züge“ / „Nachschlagen“, dieselbe Engine, Griff, Kommentarzeile; beim Lösen gesperrt, was die Lösung verriete (8.1) | Der Trainer sah anders aus als die Analyse, und das Brett änderte beim Ziehen seine Größe | Klickdummy, Wunsch User |
 | 2027-01-01 | Repertoire-Trainer | „Stellung im Baum“ führt bei Kommentar- und eigenen Zügen zur Stellung, von der sie abgehen (8.1) | Der Gesamtbaum blieb leer („kommt in deiner Auswahl nicht vor“) | Rückmeldung User |
 | 2027-01-02 | Lösch-Rückfragen | Die Rückfrage nennt, was gelöscht wird, und was mitgeht (5.6) | Bisher „Diese … löschen?“ ohne Namen | Entscheidung des Betreibers 02.01.2027 |
+| 2027-01-02 | offen | Linienansicht (8.1): Kommentarfeld mit fester Höhe | Knöpfe verrutschen nicht mehr, sobald ein Kommentar entsteht | Nutzerwunsch 02.01. |

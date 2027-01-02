@@ -37,6 +37,8 @@ export const SUPPLEMENT_EVALS: readonly CalcEval[] = CALC_EVALS.slice(0, 8);
   `,
   styles: [`
     :host { display: block; }
+    /* Feste Höhe: wüchse das Feld mit dem Text, rollte die fensterhohe Ansicht und alle Knöpfe rutschten weg. */
+    :host ::ng-deep .calc-annotate.strip .calc-comment-row textarea { field-sizing: fixed; height: 36px; }
     button { --mat-icon-button-state-layer-size: 36px; width: 36px; height: 36px; padding: 6px; }
     @media (pointer: coarse) { button { --mat-icon-button-state-layer-size: 44px; width: 44px; height: 44px; padding: 10px; } }
   `],
