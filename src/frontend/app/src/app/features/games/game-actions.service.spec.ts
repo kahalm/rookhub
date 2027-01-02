@@ -101,15 +101,15 @@ describe('GameActionsService', () => {
   it('loescht erst nach der Rueckfrage und meldet den Erfolg', () => {
     const done: boolean[] = [];
     confirmAnswer = false;
-    actions.deleteGame(7).subscribe(v => done.push(v));
+    actions.deleteGame({ id: 7 }).subscribe(v => done.push(v));
     http.expectNone('/api/games/7');
 
     confirmAnswer = true;
-    actions.deleteGame(7).subscribe(v => done.push(v));
+    actions.deleteGame({ id: 7 }).subscribe(v => done.push(v));
     http.expectOne({ url: '/api/games/7', method: 'DELETE' }).flush(null);
     expect(done).toEqual([true]);
 
-    actions.deleteGame(8).subscribe(v => done.push(v));
+    actions.deleteGame({ id: 8 }).subscribe(v => done.push(v));
     http.expectOne({ url: '/api/games/8', method: 'DELETE' }).flush('x', { status: 500, statusText: 'err' });
     expect(done).toEqual([true]);
     expect(snack.warn).toHaveBeenCalledWith('games.deleteError');

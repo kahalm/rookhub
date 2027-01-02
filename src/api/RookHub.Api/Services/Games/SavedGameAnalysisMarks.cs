@@ -42,7 +42,7 @@ internal sealed class SavedGameAnalysisMarks(AppDbContext db, LineStudyService s
 
     private static (string, int, int) CacheKey(int id, int length) => ("saved-game-key", id, length);
 
-    private static string? KeyOf(string pgn)
+    internal static string? KeyOf(string pgn)
     {
         var game = PgnParser.SplitGames(pgn).FirstOrDefault();
         if (game.MoveText is null) return null;

@@ -3462,7 +3462,7 @@
     "notFound": "Partai ini tidak ada atau telah dihapus.",
     "clubNoAccess": "Hanya anggota klub yang dapat melihat partai klub ini.",
     "toMyGames": "Ke partai saya",
-    "deleteConfirm": "Hapus partai tersimpan ini?",
+    "deleteConfirm": "Hapus partai “{{name}}”? Analisis tersimpannya ikut terhapus.",
     "deleteError": "Partai tidak dapat dihapus.",
     "shared": {
       "notFound": "Partai yang dibagikan ini tidak ada atau telah dihapus."

@@ -4702,7 +4702,7 @@
     "notFound": "Ova partija ne postoji ili je uklonjena.",
     "clubNoAccess": "Ovu klupsku partiju vide samo članovi kluba.",
     "toMyGames": "U moje partije",
-    "deleteConfirm": "Izbrisati ovu spremljenu partiju?",
+    "deleteConfirm": "Izbrisati partiju „{{name}}“? Briše se i njezina spremljena analiza.",
     "deleteError": "Partiju nije moguće izbrisati.",
     "shared": {
       "notFound": "Ova dijeljena partija ne postoji ili je uklonjena."
