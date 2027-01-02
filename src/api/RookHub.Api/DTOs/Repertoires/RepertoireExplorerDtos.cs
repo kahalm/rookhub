@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace RookHub.Api.DTOs.Repertoires;
 
 /// <summary>Anfrage an <c>POST /api/repertoires/{id}/explorer-analysis</c> (Lochfinder und Trainer-Modus
@@ -33,8 +35,25 @@ public class ExplorerAnalysisRequestDto
     public bool IncludeLineFrequencies { get; set; }
 }
 
+/// <summary>Lochfinder über mehrere Repertoires: dieselbe Auswahl wie im Gesamtbaum (<see cref="MergedTreeRequestDto"/>). <see cref="ExplorerAnalysisRequestDto.Color"/>
+/// ist Pflicht, die Kapitelfarben rechnet hier der Server.</summary>
+public class SelectionAnalysisRequestDto : ExplorerAnalysisRequestDto
+{
+    [MaxLength(MergedTreeRequestDto.MaxRepertoireIds)]
+    public List<int>? Include { get; set; }
+
+    [MaxLength(MergedTreeRequestDto.MaxRepertoireIds)]
+    public List<int>? Exclude { get; set; }
+
+    [MaxLength(MergedTreeRequestDto.MaxRepertoireIds)]
+    public List<int>? Only { get; set; }
+}
+
 public class ExplorerAnalysisResultDto
 {
+    /// <summary>Lochfinder über mehrere: so viele Repertoires der Auswahl haben Linien dieser Farbe.</summary>
+    public int Repertoires { get; set; }
+
     /// <summary>Alle nötigen Stellungen sind ausgewertet. Sonst: erneut anfragen — was schon abgefragt
     /// wurde, liegt im Speicher, und der nächste Aufruf macht dort weiter.</summary>
     public bool Complete { get; set; }

@@ -120,6 +120,7 @@ export const ROUTES = [
   r('rookhub', '/repertoires', 'user', { main: ['.repertoire-grid .rep-card', '.repertoire-container .empty-state'] }),
   r('rookhub', '/repertoires/tree', 'user', { label: 'repertoires-merged-tree', main: ['.merged-tree .viewer app-chess-board', '.merged-tree .empty-state'] }),
   r('rookhub', '/repertoires/tree/train', 'user', { main: ['.merged-train .play app-chess-board', '.merged-train .summary'] }),
+  r('rookhub', '/repertoires/holes', 'user', { main: ['.merged-holes .settings'] }),
   r('rookhub', '/repertoires/check', 'user', { main: ['.game-check .settings'] }),
   // „Diese Stellen wiederholen“: ohne Prüfergebnis im Speicher führt die Seite zurück zur Prüfung.
   r('rookhub', '/repertoires/check/train', 'user', { main: ['.merged-train .play app-chess-board', '.merged-train .summary', '.game-check .settings'] }),

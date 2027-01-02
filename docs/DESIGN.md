@@ -2772,6 +2772,10 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   Leiste unten (≥ 44 px, nur Text) auf drei festen Plätzen, ein fehlender bleibt leer; die Zusammenfassung scrollt im Inhaltsbereich.
   Auf beiden Seiten stehen Meldungen (5.7) über der Leiste; ihre Höhe wird gemessen, und die Leiste bleibt antippbar. Kopf und Entwurfsleiste brechen bei großer Schrift
   oder 320 px um. Ab 600 px gilt die breite Ansicht.
+- **Lochfinder über mehrere Repertoires** (`/repertoires/holes`): links Brett, rechts dasselbe Werkzeug wie im einzelnen Repertoire; darüber eine graue Zeile,
+  dass die Auswahl des Gesamtbaums gilt, mit Link „Auswahl ändern“. „Im Gesamtbaum“ steht als Rahmenknopf unter dem Brett, erst mit gewähltem Loch.
+  Unter 900 px untereinander, das Brett bis zum ersten gewählten Loch unten. Einstieg: ☰, Symbol `travel_explore` im Gesamtbaum (am Handy im Reiter „Optionen“)
+  und ein Link vor der Suche im einzelnen Repertoire.
   Solange kein Zug da ist (keine Linien, nichts gewählt, keine Repertoires), entfallen Statistikzeile und Zahnrad, damit Satz und Knopf über den
   Reitern sichtbar sind. (d16)
 - **Partien prüfen** (`/repertoires/check`): Kopf mit Zurück-Pfeil, darunter Datum, Bedenkzeiten als Chips (Mehrfachauswahl) und der
@@ -3469,6 +3473,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-31 | offen | RookHub, neue Seite „Lochfinder“ über mehrere Repertoires `/repertoires/holes` (8.1) | Das einzelne Repertoire meldete Löcher, die ein anderes beantwortet | Issue #6 |
 | 2027-01-01 | 1.250.0 · KidHub | Vor der Übernahme in ein Konto fragt die Karte nach dem Namen, Ja und Nein gleich groß (5.11) | Auf geteilten Tablets landeten die Sterne sonst im Konto des falschen Kindes, und trennen lässt es sich nicht mehr | Code-Review 01.01. |
 | 2027-01-01 | 1.250.0 · KidHub | Meldung nach dem Umzug, ob der Spielstand ohne Konto mitgekommen ist (`kid-move-notice`, 5.11) | Ein Kind soll nicht raten, wo seine Sterne sind | Nutzerwunsch 01.01. |
 | 2027-01-01 | 1.250.0 · Schwesterseiten | Umzugshinweis auch auf Turnierseite, LeagueHub, KidHub und ClubHub, ohne Material in den Farben der Oberfläche; nicht auf geteilten Seiten, Live-Brettern und im KidHub-Spiel (5.11) | Neue Hauptadressen unter rookhub.org, die alten laufen ohne Weiterleitung weiter | Nutzerwunsch 01.01. |
