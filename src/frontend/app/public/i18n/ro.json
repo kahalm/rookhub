@@ -1267,7 +1267,7 @@
       "empty": "Niciun repertoriu încă. Creează unul pentru a începe!",
       "loadFailed": "Încărcarea repertoriilor a eșuat",
       "createFailed": "Crearea repertoriului a eșuat",
-      "deleteConfirm": "Ștergi acest repertoriu?",
+      "deleteConfirm": "Ștergi repertoriul „{{name}}”?",
       "deleteFailed": "Ștergerea repertoriului a eșuat",
       "convertToCourse": "Transformă în curs",
       "convertedToCourse": "Repertoriu mutat într-un curs: {{name}}",

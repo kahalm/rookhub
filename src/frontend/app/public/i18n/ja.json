@@ -1267,7 +1267,7 @@
       "empty": "レパートリーがまだありません。作成して始めましょう！",
       "loadFailed": "レパートリーの読み込みに失敗しました",
       "createFailed": "レパートリーの作成に失敗しました",
-      "deleteConfirm": "このレパートリーを削除しますか？",
+      "deleteConfirm": "レパートリー「{{name}}」を削除しますか？",
       "deleteFailed": "レパートリーの削除に失敗しました",
       "convertToCourse": "コースに変換",
       "convertedToCourse": "レパートリーをコースに移動しました: {{name}}",

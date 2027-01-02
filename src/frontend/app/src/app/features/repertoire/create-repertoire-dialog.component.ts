@@ -24,7 +24,7 @@ import { ChapterColorChoice, TrainColor } from '../../shared/repertoire/repertoi
       <form class="dialog-form">
         <mat-form-field appearance="outline">
           <mat-label>{{ 'repertoire.dialog.name' | translate }}</mat-label>
-          <input matInput [(ngModel)]="name" name="name" required maxlength="200">
+          <input matInput [(ngModel)]="name" name="name" required maxlength="200" (keydown.enter)="submit($event)">
         </mat-form-field>
         <mat-form-field appearance="outline">
           <mat-label>{{ 'repertoire.dialog.description' | translate }}</mat-label>
@@ -55,7 +55,7 @@ import { ChapterColorChoice, TrainColor } from '../../shared/repertoire/repertoi
              über die Checkbox darunter zu laufen (gemeldet 2026-10-07). -->
         <mat-form-field appearance="outline" subscriptSizing="dynamic" class="course-id">
           <mat-label>{{ 'repertoire.dialog.chessableCourseId' | translate }}</mat-label>
-          <input matInput [(ngModel)]="chessableCourseId" name="chessableCourseId" maxlength="32" placeholder="12345">
+          <input matInput [(ngModel)]="chessableCourseId" name="chessableCourseId" maxlength="32" placeholder="12345" (keydown.enter)="submit($event)">
           <mat-hint>{{ 'repertoire.dialog.chessableCourseIdHint' | translate }}</mat-hint>
         </mat-form-field>
         <mat-checkbox [(ngModel)]="isPublic" name="isPublic">{{ 'repertoire.dialog.public' | translate }}</mat-checkbox>
@@ -160,6 +160,12 @@ export class CreateRepertoireDialogComponent {
   lock(on: boolean): void {
     this.ownEditsLocked = on;
     if (on) this.ownLinesAllowed = true;
+  }
+
+  /** Enter im Namensfeld = Hauptknopf; während einer Eingabemethode (IME) nicht. */
+  submit(event: Event): void {
+    event.preventDefault();
+    if (this.name.trim() && !(event as KeyboardEvent).isComposing) this.save();
   }
 
   save(): void {

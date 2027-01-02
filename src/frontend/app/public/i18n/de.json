@@ -1664,7 +1664,7 @@
       "empty": "Noch keine Repertoires. Erstelle eines, um loszulegen!",
       "loadFailed": "Repertoires konnten nicht geladen werden",
       "createFailed": "Repertoire konnte nicht erstellt werden",
-      "deleteConfirm": "Dieses Repertoire löschen?",
+      "deleteConfirm": "Repertoire „{{name}}“ löschen?",
       "deleteFailed": "Repertoire konnte nicht gelöscht werden",
       "convertToCourse": "In Kurs umwandeln",
       "convertedToCourse": "Repertoire in einen Kurs verschoben: {{name}}",

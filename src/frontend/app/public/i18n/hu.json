@@ -1206,7 +1206,7 @@
       "empty": "Még nincsenek repertoárjaid. Hozz létre egyet a kezdéshez!",
       "loadFailed": "Nem sikerült betölteni a repertoárokat",
       "createFailed": "Nem sikerült létrehozni a repertoárt",
-      "deleteConfirm": "Törli ezt a repertoárt?",
+      "deleteConfirm": "Törli a(z) „{{name}}” repertoárt?",
       "deleteFailed": "Nem sikerült törölni a repertoárt",
       "updateFailed": "A repertoár nem frissíthető",
       "searchPlaceholder": "Repertoárok keresése…",

@@ -1267,7 +1267,7 @@
       "empty": "Nog geen repertoires. Maak er een aan om te beginnen!",
       "loadFailed": "Repertoires laden mislukt",
       "createFailed": "Repertoire aanmaken mislukt",
-      "deleteConfirm": "Dit repertoire verwijderen?",
+      "deleteConfirm": "Repertoire “{{name}}” verwijderen?",
       "deleteFailed": "Repertoire verwijderen mislukt",
       "convertToCourse": "Omzetten naar cursus",
       "convertedToCourse": "Repertoire verplaatst naar een cursus: {{name}}",

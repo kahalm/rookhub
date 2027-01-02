@@ -1664,7 +1664,7 @@
       "empty": "Još nema repertoara. Stvori jedan za početak!",
       "loadFailed": "Učitavanje repertoara nije uspjelo",
       "createFailed": "Stvaranje repertoara nije uspjelo",
-      "deleteConfirm": "Izbrisati ovaj repertoar?",
+      "deleteConfirm": "Izbrisati repertoar „{{name}}“?",
       "deleteFailed": "Brisanje repertoara nije uspjelo",
       "convertToCourse": "Pretvori u tečaj",
       "convertedToCourse": "Repertoar premješten u tečaj: {{name}}",

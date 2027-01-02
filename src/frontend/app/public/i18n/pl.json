@@ -1267,7 +1267,7 @@
       "empty": "Nie masz jeszcze żadnych repertuarów. Utwórz pierwszy!",
       "loadFailed": "Nie udało się załadować repertuarów",
       "createFailed": "Nie udało się utworzyć repertuaru",
-      "deleteConfirm": "Usunąć ten repertuar?",
+      "deleteConfirm": "Usunąć repertuar „{{name}}”?",
       "deleteFailed": "Nie udało się usunąć repertuaru",
       "convertToCourse": "Zamień na kurs",
       "convertedToCourse": "Repertuar przeniesiony do kursu: {{name}}",

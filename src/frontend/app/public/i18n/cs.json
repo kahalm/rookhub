@@ -1267,7 +1267,7 @@
       "empty": "Zatím žádné repertoáry. Vytvořte jeden a začněte!",
       "loadFailed": "Načtení repertoárů se nezdařilo",
       "createFailed": "Vytvoření repertoáru se nezdařilo",
-      "deleteConfirm": "Smazat tento repertoár?",
+      "deleteConfirm": "Smazat repertoár „{{name}}“?",
       "deleteFailed": "Smazání repertoáru se nezdařilo",
       "convertToCourse": "Převést na kurz",
       "convertedToCourse": "Repertoár přesunut do kurzu: {{name}}",

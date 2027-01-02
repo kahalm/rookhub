@@ -1267,7 +1267,7 @@
       "empty": "暂无开局库。创建一个开始吧！",
       "loadFailed": "加载开局库失败",
       "createFailed": "创建开局库失败",
-      "deleteConfirm": "删除此开局库？",
+      "deleteConfirm": "删除开局库“{{name}}”？",
       "deleteFailed": "删除开局库失败",
       "convertToCourse": "转换为课程",
       "convertedToCourse": "开局库已移至课程：{{name}}",

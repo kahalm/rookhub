@@ -1267,7 +1267,7 @@
       "empty": "Chưa có repertoire. Tạo một cái để bắt đầu!",
       "loadFailed": "Không thể tải kho repertoire",
       "createFailed": "Không thể tạo repertoire",
-      "deleteConfirm": "Xóa repertoire này?",
+      "deleteConfirm": "Xóa repertoire “{{name}}”?",
       "deleteFailed": "Không thể xóa repertoire",
       "convertToCourse": "Chuyển thành khóa học",
       "convertedToCourse": "Đã chuyển repertoire thành khóa học: {{name}}",

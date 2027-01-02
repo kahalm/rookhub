@@ -1267,7 +1267,7 @@
       "empty": "Inga repertoarer ännu. Skapa en för att komma igång!",
       "loadFailed": "Det gick inte att läsa in repertoarer",
       "createFailed": "Det gick inte att skapa repertoar",
-      "deleteConfirm": "Ta bort den här repertoaren?",
+      "deleteConfirm": "Ta bort repertoaren ”{{name}}”?",
       "deleteFailed": "Det gick inte att ta bort repertoaren",
       "convertToCourse": "Konvertera till kurs",
       "convertedToCourse": "Repertoaren flyttad till en kurs: {{name}}",

@@ -1267,7 +1267,7 @@
       "empty": "Aún no hay repertorios. ¡Crea uno para empezar!",
       "loadFailed": "Error al cargar repertorios",
       "createFailed": "Error al crear el repertorio",
-      "deleteConfirm": "¿Eliminar este repertorio?",
+      "deleteConfirm": "¿Eliminar el repertorio «{{name}}»?",
       "deleteFailed": "Error al eliminar el repertorio",
       "convertToCourse": "Convertir en curso",
       "convertedToCourse": "Repertorio trasladado a un curso: {{name}}",

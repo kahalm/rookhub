@@ -1267,7 +1267,7 @@
       "empty": "Henüz repertuar yok. Başlamak için bir tane oluşturun!",
       "loadFailed": "Repertuarlar yüklenemedi",
       "createFailed": "Repertuar oluşturulamadı",
-      "deleteConfirm": "Bu repertuar silinsin mi?",
+      "deleteConfirm": "“{{name}}” repertuarı silinsin mi?",
       "deleteFailed": "Repertuar silinemedi",
       "convertToCourse": "Kursa dönüştür",
       "convertedToCourse": "Repertuar kursa taşındı: {{name}}",

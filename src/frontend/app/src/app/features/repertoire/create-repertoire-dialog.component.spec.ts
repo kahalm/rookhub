@@ -197,4 +197,18 @@ describe('CreateRepertoireDialogComponent Sperre', () => {
     const { el } = render(rep({ chessableCourseId: '5' }));
     expect(el.textContent).toContain('repertoire.lock.chessableHint');
   });
+
+  it('Enter im Namensfeld legt an, ohne Namen nicht', () => {
+    const { el, close } = render(null);
+    const input = el.querySelector('input[name="name"]') as HTMLInputElement;
+    const enter = (value: string) => {
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    };
+    enter('  ');
+    expect(close).not.toHaveBeenCalled();
+    enter('Muster');
+    expect(close.calls.mostRecent().args[0].name).toBe('Muster');
+  });
 });

@@ -1267,7 +1267,7 @@
       "empty": "لا ريبرتوارات بعد. أنشئ واحداً للبدء!",
       "loadFailed": "فشل تحميل الريبرتوارات",
       "createFailed": "فشل إنشاء الريبرتوار",
-      "deleteConfirm": "حذف هذا الريبرتوار؟",
+      "deleteConfirm": "حذف الريبرتوار «{{name}}»؟",
       "deleteFailed": "فشل حذف الريبرتوار",
       "convertToCourse": "تحويل إلى دورة",
       "convertedToCourse": "نُقل الريبرتوار إلى دورة: {{name}}",

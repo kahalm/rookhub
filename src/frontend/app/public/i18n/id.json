@@ -1267,7 +1267,7 @@
       "empty": "Belum ada repertoir. Buat satu untuk memulai!",
       "loadFailed": "Gagal memuat repertoir",
       "createFailed": "Gagal membuat repertoir",
-      "deleteConfirm": "Hapus repertoir ini?",
+      "deleteConfirm": "Hapus repertoir “{{name}}”?",
       "deleteFailed": "Gagal menghapus repertoir",
       "convertToCourse": "Ubah menjadi kursus",
       "convertedToCourse": "Repertoir dipindahkan ke kursus: {{name}}",

@@ -1267,7 +1267,7 @@
       "empty": "레퍼토리가 없습니다. 하나를 만들어 시작하세요!",
       "loadFailed": "레퍼토리 로드 실패",
       "createFailed": "레퍼토리 생성 실패",
-      "deleteConfirm": "이 레퍼토리를 삭제할까요?",
+      "deleteConfirm": "‘{{name}}’ 레퍼토리를 삭제할까요?",
       "deleteFailed": "레퍼토리 삭제 실패",
       "convertToCourse": "코스로 변환",
       "convertedToCourse": "레퍼토리를 코스로 옮겼습니다: {{name}}",

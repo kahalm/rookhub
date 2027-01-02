@@ -1664,7 +1664,7 @@
       "empty": "No repertoires yet. Create one to get started!",
       "loadFailed": "Failed to load repertoires",
       "createFailed": "Failed to create repertoire",
-      "deleteConfirm": "Delete this repertoire?",
+      "deleteConfirm": "Delete the repertoire “{{name}}”?",
       "deleteFailed": "Failed to delete repertoire",
       "convertToCourse": "Convert to course",
       "convertedToCourse": "Repertoire moved to a course: {{name}}",

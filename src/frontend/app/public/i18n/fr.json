@@ -1267,7 +1267,7 @@
       "empty": "Aucun répertoire pour l'instant. Créez-en un pour commencer !",
       "loadFailed": "Impossible de charger les répertoires",
       "createFailed": "Impossible de créer le répertoire",
-      "deleteConfirm": "Supprimer ce répertoire ?",
+      "deleteConfirm": "Supprimer le répertoire « {{name}} » ?",
       "deleteFailed": "Impossible de supprimer le répertoire",
       "convertToCourse": "Convertir en cours",
       "convertedToCourse": "Répertoire déplacé vers un cours : {{name}}",
