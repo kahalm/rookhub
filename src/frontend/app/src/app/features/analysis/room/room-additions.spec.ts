@@ -7,7 +7,7 @@ import { AnalysisHistoryService } from '../analysis-history.service';
 import { LineStudyService } from '../line-study.service';
 import { AnalysisRoomState, nodeAtUciPath } from './analysis-room-state';
 import { RoomComment } from './analysis-room.models';
-import { pickedTree, roomAdditions } from './room-additions';
+import { pickedTree, roomAdditions, roomReturnUrl } from './room-additions';
 import { RoomEndService } from './room-end.service';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -77,5 +77,18 @@ describe('Raum beenden: was neu ist und was übernommen wird', () => {
     x.merge.and.returnValue(throwError(() => ({ status: 500 })));
     expect(result(x.end, s)).toBeFalse();
     expect(x.snackbar.warn).toHaveBeenCalled();
+  });
+
+  it('zurück zur Partie an der zuletzt gezeigten Partiestellung; andere Seiten wie gehabt', () => {
+    const s = room(['e2e4', 'e7e5']);
+    const at = (path: string[]) => (s as unknown as { model: { goToNode(n: unknown): void } }).model.goToNode(nodeAtUciPath(s.root, path));
+    at(['e2e4', 'e7e5', 'g1f3']);
+    expect(roomReturnUrl('/games/7?blind=1', s)).toBe('/games/7?blind=1&ply=2');
+    expect(roomReturnUrl('/analysis', s)).toBe('/analysis');
+    at([]);
+    expect(roomReturnUrl('/g/abc?ply=9', s)).toBe('/g/abc');
+    s.sourceLine = null;
+    at(['e2e4', 'c7c5']);
+    expect(roomReturnUrl('/cg/abc', s)).toBe('/cg/abc?ply=1');
   });
 });

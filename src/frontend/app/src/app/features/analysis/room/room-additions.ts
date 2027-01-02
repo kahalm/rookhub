@@ -27,6 +27,20 @@ function branchLabel(top: AnalysisNode): string {
   return words.join(' ') + (node ? ' …' : '');
 }
 
+/** Wohin das Beenden führt: die Partieseite (`/games/:id`, `/g/…`, `/cg/…`) bekommt mit `?ply=` die Partiestellung, an der der Raum
+ *  zuletzt stand — sonst begänne die Partie wieder vorn. Andere Seiten bleiben wie sie waren. */
+export function roomReturnUrl(cameFrom: string, state: AnalysisRoomState): string {
+  if (!/^\/(games\/\d+|c?g\/)/.test(cameFrom)) return cameFrom;
+  const path: AnalysisNode[] = [];
+  for (let n: AnalysisNode | null = state.current; n?.parent; n = n.parent) path.unshift(n);
+  const line = state.sourceLine;
+  const off = path.findIndex((n, i) => line ? line[i] !== n.uci : !!n.addedBy || state.isLocal(n) || n.parent!.children[0] !== n);
+  const ply = off < 0 ? path.length : off;
+  const url = new URL(cameFrom, 'http://x');
+  if (ply) url.searchParams.set('ply', String(ply)); else url.searchParams.delete('ply');
+  return url.pathname + url.search + url.hash;
+}
+
 export function roomAdditions(state: AnalysisRoomState): RoomAddition[] {
   const added = (n: AnalysisNode) => !!n.addedBy && !state.isLocal(n);
   const name = (id: string | undefined) => state.participants.find(p => p.id === id)?.name || state.comments.find(c => c.by === id && c.name)?.name || null;
