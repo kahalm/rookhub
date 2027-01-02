@@ -153,6 +153,8 @@ public class VisitorNetworkClassifierTests : IDisposable
         {
             ["IpAsn:CachePath"] = _cachePath,
             ["IpAsn:SourceUrlTemplate"] = "https://example.test/asn-{0:yyyy-MM}.csv.gz",
+            // Der Abruf läuft im Hintergrund; die Vorgabe von 2 s reicht auf einem ausgelasteten CI-Rechner nicht immer.
+            ["IpAsn:CallerWaitSeconds"] = "30",
         }).Build();
         var now = new DateTime(2026, 11, 16, 12, 0, 0, DateTimeKind.Utc);
         var service = new IpAsnService(new FakeFactory(handler), config, NullLogger<IpAsnService>.Instance, () => now);
