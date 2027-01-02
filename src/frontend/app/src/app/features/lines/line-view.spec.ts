@@ -113,20 +113,6 @@ describe('LineViewComponent', () => {
     expect(c.index()).toBe(1);
   });
 
-  it('Kommentarfeld wächst beim Tippen nicht — die Knöpfe bleiben stehen', () => {
-    const { el, f, c } = make();
-    document.body.appendChild(el);
-    try {
-      c.goTo(0, 0);
-      f.detectChanges();
-      const field = el.querySelector('app-line-notes textarea') as HTMLTextAreaElement;
-      const before = field.offsetHeight;
-      field.value = 'eins\nzwei\ndrei\nvier'; field.dispatchEvent(new Event('input'));
-      f.detectChanges();
-      expect([before > 0, field.offsetHeight]).toEqual([true, before]);
-    } finally { el.remove(); }
-  });
-
   it('Entf löscht nur Eigenes und geht einen Zug zurück', () => {
     const { c, store, play, key } = make();
     c.goTo(0, 1);

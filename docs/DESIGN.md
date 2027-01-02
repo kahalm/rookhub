@@ -1428,8 +1428,8 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   wachsen mit dem Brett); am Handy (≤ 480 px) Nebenknöpfe 36 px, damit ◀ ▶ je ≥ 56 px bleiben (Partieseite,
   a1-rk-brettleiste-plus; die 36 px auch im Analysebrett). Die Blätterknöpfe von `lh-game-replay` rasten mit dem Brett ein
   (`max-width: round(down, 100%, 8px)`) und sitzen mittig wie es; Browser ohne `round()` (Chromium unter 125, Boox) behalten bis zu 7 px Überstand (d15).
-- **Linienansicht (Repertoire, Kurs, geteilte Linie): das Kommentarfeld unter dem Brett hat eine feste Höhe** und rollt in sich (von Hand ziehbar).
-  Wüchse es mit dem Text, rollte die fensterhohe Ansicht und die Knöpfe rutschten unter dem Zeiger weg.
+- **Linienansicht (Repertoire, Kurs, geteilte Linie): das Kommentarfeld unter dem Brett wächst mit dem Text** bis zum Fensterende und rollt dann in sich; am Handy
+  steht es unter den Zeichen-Knöpfen. Beim Schreiben verrutscht so kein Knopf unter dem Zeiger.
 - **Eigene Partie (`/games/:id`): zwei Spalten** (statt Brett | Zugliste | Auswertung). Links Brett, eine Knopfreihe und die Kommentarzeile, zusammen ohne
   Scrollen sichtbar. Knopfreihe: ⏮ ◀ ▶ ⏭ | „Zurück zur Partie“, Live-Engine (`memory`), Bewertungen (`visibility`/`visibility_off`), zweites Brett, „+“, ⋮;
   unter 447 px Brettbreite zwei Reihen. Kommentarzeile: die sechs Zugzeichen, „mehr“ für die Einschätzungen, daneben das Feld mit dem Zug im Platzhalter
@@ -4022,4 +4022,4 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | 2027-01-01 | 1.249.0 · RookHub, öffentliche Startseite (d16) | Kopfleiste auf `/` und `/de` zurückgenommen: „Konto anlegen“ umrandet, „Anmelden“ bis 480 px ohne Füllung; Detailseiten und alle übrigen Gastseiten unverändert (8.1) | Zwei gefüllte Knöpfe mit demselben Ziel, in der Leiste und im Seitenkopf | Entscheidung des Betreibers 01.01.2027, Fund d16-rk-startseite-zwei-hauptknoepfe |
 | 2027-01-01 | 1.249.0 · Gedankenstrich (d16) | Gedankenstrich in allen Sprachen, Oberflächen und Servertexten „ – “ statt „ — “ (6, 5.13, 8.3); in LeagueHub „ · “ zwischen Brettangabe und Paarung | Beide Striche standen gemischt, in `en.json` rund 500-mal „ — “ | Entscheidung des Betreibers 01.01.2027, Fund d16-rk-en-gedankenstrich-gemischt |
 | 2027-01-02 | Lösch-Rückfragen | Die Rückfrage nennt, was gelöscht wird, und was mitgeht (5.6) | Bisher „Diese … löschen?“ ohne Namen | Entscheidung des Betreibers 02.01.2027 |
-| 2027-01-02 | offen | Linienansicht (8.1): Kommentarfeld mit fester Höhe | Knöpfe verrutschen nicht mehr, sobald ein Kommentar entsteht | Nutzerwunsch 02.01. |
+| 2027-01-02 | offen | Linienansicht (8.1): Kommentarfeld wächst nur bis zum Fensterende, am Handy unter den Zeichen-Knöpfen | Die Knöpfe sollen nicht verrutschen, sobald ein Kommentar entsteht; das Feld wächst weiter mit | Nutzerwunsch 02.01.: Knöpfe verrutschen nicht |

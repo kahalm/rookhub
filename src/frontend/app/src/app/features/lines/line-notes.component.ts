@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, OnDestroy, computed, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, OnDestroy, afterRenderEffect, computed, inject, input, output } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -18,6 +18,7 @@ export const SUPPLEMENT_EVALS: readonly CalcEval[] = CALC_EVALS.slice(0, 8);
 /** Zeile unter Brett und Knöpfen: Zeichen und Kommentar zum Zug auf dem Brett, an eigenen Zügen „ab hier löschen“ und „übernehmen“. */
 @Component({
   selector: 'app-line-notes',
+  host: { '(focusin)': 'fit()', '(window:resize)': 'fit()' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [MatButtonModule, MatIconModule, TranslatePipe, SanPipe, IconLabelDirective, ShortcutKeyPipe, CalcAnnotateCardComponent],
   template: `
@@ -37,8 +38,8 @@ export const SUPPLEMENT_EVALS: readonly CalcEval[] = CALC_EVALS.slice(0, 8);
   `,
   styles: [`
     :host { display: block; }
-    /* Feste Höhe: wüchse das Feld mit dem Text, rollte die fensterhohe Ansicht und alle Knöpfe rutschten weg. */
-    :host ::ng-deep .calc-annotate.strip .calc-comment-row textarea { field-sizing: fixed; height: 36px; }
+    /* Am Handy steht das Feld unter den Knöpfen: so schiebt sein Wachsen keinen davon weg. */
+    @media (max-width: 599.98px) { :host ::ng-deep .calc-annotate.strip .calc-comment-row { order: 1; } }
     button { --mat-icon-button-state-layer-size: 36px; width: 36px; height: 36px; padding: 6px; }
     @media (pointer: coarse) { button { --mat-icon-button-state-layer-size: 44px; width: 44px; height: 44px; padding: 10px; } }
   `],
@@ -66,6 +67,19 @@ export class LineNotesComponent implements OnDestroy {
   /** Entwurf, bis das Feld verlassen wird; er gehört dem Zug, an dem er begonnen wurde. */
   private draft: { store: LineStore; path: readonly string[]; text: string } | null = null;
   private undoBar?: ReturnType<SnackbarService['show']>;
+
+  constructor() {
+    // Auch beim Blättern auf einen Zug mit langem Kommentar.
+    afterRenderEffect(() => { this.comment(); this.fit(); });
+  }
+
+  /** Das Feld wächst mit dem Text nur bis zum Fensterende und rollt dann in sich: sonst rollte die Seite mit, und alle Knöpfe rutschten weg. */
+  fit(): void {
+    const field = this.host.nativeElement.querySelector('textarea');
+    if (!field) return;
+    const free = window.innerHeight - field.getBoundingClientRect().top - 8;
+    field.style.maxHeight = free > 0 ? `min(12.5em, ${Math.floor(free)}px)` : '';
+  }
 
   comment(): string {
     const d = this.draft;
