@@ -34,8 +34,8 @@ import { HoleBoardView, RepertoireHolesComponent } from '../repertoire-holes.com
         </a>
         <h1>{{ 'repertoire.detail.modeHoles' | translate }}<span class="rh-nowrap">&nbsp;<app-help-hint [text]="'repertoire.mergedHoles.help' | translate" /></span></h1>
       </div>
-      <p class="muted against">{{ 'repertoire.mergedHoles.against' | translate }}
-        <a [routerLink]="['/repertoires/tree']" [queryParams]="scopeQuery()">{{ 'repertoire.gameCheck.changeSelection' | translate }}</a></p>
+      <p class="muted against">{{ (scope()?.only ? 'repertoire.mergedHoles.againstOnly' : 'repertoire.mergedHoles.against') | translate }}
+        <a [routerLink]="['/repertoires/tree']" [queryParams]="scope()?.only ? { color: scope()!.color } : scopeQuery()">{{ 'repertoire.gameCheck.changeSelection' | translate }}</a></p>
       @if (scope(); as s) {
         <div class="layout" [class.idle]="!hole()">
           <div class="board">

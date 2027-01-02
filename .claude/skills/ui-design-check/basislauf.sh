@@ -63,11 +63,14 @@ ende() {
 }
 
 # Neuen Status beginnen; ein abgebrochener oder unvollständiger Lauf desselben Auftrags bleibt zum Fortsetzen stehen.
+# Der alte Status wird ersetzt, nie gelöscht: zwischen Löschen und Neuschreiben fände ein Leser (Stufe 0, ein zweiter
+# Aufruf) keine Datei vor.
 status_beginnen() {
-  if [ "$verhaeltnis" != weiter ]; then rm -f "$STATUS"
+  local kopf=()
+  if [ "$verhaeltnis" != weiter ] || [ ! -f "$STATUS" ]; then
+    kopf=(--neu "version=$VERSION" "name=$NAME" "umfang=$UMFANG" "route=$ROUTE" "begonnen=$seit" 'laeufe:=[]')
   elif [ "$(werte feld "$STATUS" eingetragen)" = True ]; then EINGETRAGEN=true GRUND_BASIS='Die Basis steht schon.'; fi
-  [ -f "$STATUS" ] || werte status "$STATUS" "version=$VERSION" "name=$NAME" "umfang=$UMFANG" "route=$ROUTE" "begonnen=$seit" 'laeufe:=[]'
-  werte status "$STATUS" 'wartet_auf:=null' 'beendet:=null' "eingetragen:=$EINGETRAGEN" 'grund=läuft noch oder wurde abgebrochen' \
+  werte status "$STATUS" "${kopf[@]}" 'wartet_auf:=null' 'beendet:=null' "eingetragen:=$EINGETRAGEN" 'grund=läuft noch oder wurde abgebrochen' \
     'hinweise:=[]' 'unvollstaendig:=false'
 }
 
