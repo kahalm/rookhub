@@ -126,6 +126,7 @@ public class ViewStateServiceTests : IDisposable
     [InlineData("guess.list", true)]
     [InlineData("repertoire.mergedTree", true)]
     [InlineData("repertoire.gameCheck", true)]
+    [InlineData("board.view", true)]
     [InlineData("beliebig", false)]
     [InlineData("", false)]
     [InlineData(null, false)]

@@ -168,7 +168,7 @@ describe('GamesListComponent', () => {
     (fixture.nativeElement.querySelector('button.analyze') as HTMLButtonElement).click();
 
     http.expectNone('/api/games/4');
-    http.expectOne('/api/view-state/analyze.choice').flush({ mode: 'engine' });   // Vorgabe „mit Engine“ (0.855.0)
+    http.expectNone('/api/view-state/analyze.choice');   // keine Rückfrage mit/ohne Engine
     const post = http.expectOne({ method: 'POST', url: '/api/games/4/analyze' });
     // Die Sprache der Seite reist mit — darin schreibt der Server danach Erklärungen und Roasts (0.540.0).
     expect(post.request.body).toEqual({ lang: 'en' });
@@ -517,7 +517,7 @@ describe('GamesListComponent', () => {
     const c = fixture.componentInstance;
 
     c.remove(c.games[0]);
-    expect(ask).toHaveBeenCalledWith('games.deleteConfirm');
+    expect(ask).toHaveBeenCalledWith('games.deleteConfirm', { name: jasmine.stringContaining(' – ') });
     http.expectNone(r => r.method === 'DELETE');
     expect(c.games.length).toBe(1);
 

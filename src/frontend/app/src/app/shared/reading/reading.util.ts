@@ -18,6 +18,8 @@ export interface ReadingMove {
   arrows: readonly ReadingArrow[];
   /** Varianten, die statt dieses Zugs möglich sind: Stellen in `Reading.lines`. */
   alternatives: readonly number[];
+  /** Selbst gespielt und zur Linie dazugelegt (`own-moves.ts`). */
+  own?: boolean;
 }
 
 /** Eine Linie: Stelle 0 ist die Partie bzw. Hauptlinie, jede weitere eine Variante. */
@@ -35,12 +37,12 @@ export interface ReadingLine {
   loose: readonly number[];
 }
 
-type DraftMove = Omit<ReadingMove, 'alternatives' | 'comment'> & { alternatives: number[]; comment: string };
-type DraftLine = Omit<ReadingLine, 'moves' | 'loose'> & { moves: DraftMove[]; loose: number[] };
+export type DraftMove = Omit<ReadingMove, 'alternatives' | 'comment'> & { alternatives: number[]; comment: string };
+export type DraftLine = Omit<ReadingLine, 'moves' | 'loose'> & { moves: DraftMove[]; loose: number[] };
 
 const joined = (a: string, b: string) => (a && b ? a + ' ' + b : a || b);
 
-function move(san: string, before: string, fen: string, from: string, to: string, arrows: readonly ReadingArrow[]): DraftMove {
+export function readingMove(san: string, before: string, fen: string, from: string, to: string, arrows: readonly ReadingArrow[]): DraftMove {
   const parts = before.split(' ');
   const uci = from + to + (/=([QRBN])/.exec(san)?.[1].toLowerCase() ?? '');
   return { san, number: parseInt(parts[5], 10) || 1, white: parts[1] !== 'b', fen, from, to, uci, arrows, comment: '', alternatives: [] };
@@ -57,7 +59,7 @@ export function buildReading(game: Pick<ParsedGame, 'moves' | 'fens' | 'comments
   const main: DraftLine = { parent: null, at: 0, startFen: game.fens[0], intro: game.comments[-1] ?? '', introArrows: arrowsOf(game.shapes?.[-1]), moves: [], loose: [] };
   const lines: DraftLine[] = [main];
   game.moves.forEach((m, i) => {
-    main.moves.push({ ...move(m.san, game.fens[i], game.fens[i + 1], m.from, m.to, arrowsOf(game.shapes?.[i])), comment: game.comments[i] ?? '' });
+    main.moves.push({ ...readingMove(m.san, game.fens[i], game.fens[i + 1], m.from, m.to, arrowsOf(game.shapes?.[i])), comment: game.comments[i] ?? '' });
   });
   for (const key of Object.keys(variations).map(Number).sort((a, b) => a - b)) {
     for (const items of variations[key]) add(items, 0, Math.max(key, 0), game.fens[Math.max(key, 0)]);
@@ -78,7 +80,7 @@ export function buildReading(game: Pick<ParsedGame, 'moves' | 'fens' | 'comments
     for (const item of items) {
       const last = line.moves[line.moves.length - 1];
       if (item.kind === 'move') {
-        line.moves.push(move(item.san, fen, item.fen, item.from, item.to, arrowsOf(item.shapes)));
+        line.moves.push(readingMove(item.san, fen, item.fen, item.from, item.to, arrowsOf(item.shapes)));
         fen = item.fen;
       } else if (item.kind === 'comment') {
         if (last) last.comment = joined(last.comment, item.text); else line.intro = joined(line.intro, item.text);

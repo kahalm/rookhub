@@ -916,11 +916,6 @@
       "uiScaleDiag": "Pemeriksaan perangkat: metode {{mode}}, tata letak {{layout}} px dari layar {{screen}} px, pembesaran berhasil: {{ok}}"
     },
     "displayNameHint": "Ditampilkan kepada orang lain sebagai pengganti “{{username}}”.",
-    "analyzeChoice": {
-      "title": "Analisis partai",
-      "ask": "Tanya setiap kali",
-      "hint": "Apa yang dilakukan “Analisis partai” – bertanya, selalu dengan atau selalu tanpa mesin. Berlaku di semua perangkat Anda."
-    },
     "summaryLanguage": {
       "title": "Bahasa ringkasan partai",
       "sameAsUi": "Sama dengan antarmuka",
@@ -2101,14 +2096,12 @@
     "calculate": "Kalkulasi",
     "browse": {
       "title": "Telusuri",
-      "allChapters": "Semua bab",
       "noChapter": "Tanpa bab",
       "lineCount": "{{count}} lini",
       "lineCountOne": "{{count}} lini",
       "empty": "Kursus ini tidak punya lini.",
       "line": "Lini",
       "infoLine": "Lini penjelasan (tanpa kuis)",
-      "selectHint": "Pilih lini di sebelah kiri untuk melihatnya.",
       "play": "Putar otomatis",
       "pause": "Jeda",
       "prevLine": "Lini sebelumnya",
@@ -3462,7 +3455,7 @@
     "notFound": "Partai ini tidak ada atau telah dihapus.",
     "clubNoAccess": "Hanya anggota klub yang dapat melihat partai klub ini.",
     "toMyGames": "Ke partai saya",
-    "deleteConfirm": "Hapus partai tersimpan ini?",
+    "deleteConfirm": "Hapus partai “{{name}}”? Analisis tersimpannya ikut terhapus.",
     "deleteError": "Partai tidak dapat dihapus.",
     "shared": {
       "notFound": "Partai yang dibagikan ini tidak ada atau telah dihapus."
@@ -3769,12 +3762,8 @@
     },
     "clubImport": "Tambahkan ke basis data klub (LeagueHub)",
     "analyzeChoice": {
-      "title": "Analisis partai",
       "engine": "Dengan mesin",
-      "engineDesc": "Grafik evaluasi, kelas langkah, dan kesalahan Anda – seperti sebelumnya.",
-      "blind": "Tanpa mesin",
-      "blindDesc": "Telusuri partai dan lini Anda sendiri tanpa evaluasi. Lini disimpan untuk Anda dan dianalisis di latar belakang (tidak masuk akurasi partai); nyalakan dan matikan mesin kapan saja.",
-      "remember": "Ingat pilihan saya (ubah di profil)"
+      "blind": "Tanpa mesin"
     },
     "summary": {
       "title": "Ringkasan partai",
@@ -4018,8 +4007,6 @@
       "progressShort": "{{done}}/{{total}} dianalisis",
       "bestShort": "{{best}}/{{rated}} terbaik"
     },
-    "withoutEngine": "Tanpa mesin",
-    "withEngine": "Dengan mesin",
     "liveLoadFailed": "Partai langsung tidak dapat dimuat.",
     "nodesProgress": "{{nodes}}/{{goal}} node",
     "nodes": "Node"

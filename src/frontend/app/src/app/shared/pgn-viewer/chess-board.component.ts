@@ -167,6 +167,9 @@ export class ChessBoardComponent implements AfterViewInit, OnChanges, OnDestroy 
   /** Brett + Figuren der Nutzer-Einstellung (Signal, siehe `injectBoardLook`). */
   private readonly userLook = injectBoardLook();
 
+  /** Was der Nutzer selbst eingezeichnet hat (Rechtsklick). */
+  drawn(): readonly DrawShape[] { return this.ground?.state.drawable.shapes ?? []; }
+
   /** Folgt das Brett der Nutzer-Einstellung (kein festes Design/Figurensatz gesetzt)? Nur dann zeigt die Knopfzeile
    *  „Brett & Figuren“ — eine Änderung dort hätte sonst keine Wirkung. */
   get followsPrefs(): boolean { return !this.boardTheme && !this.pieceSet; }

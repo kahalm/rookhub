@@ -1,13 +1,11 @@
-<div class="analysis-page">
+<div class="shared-page">
+<mat-card class="viewer" [class.split]="splitShown" [class.hand]="!editing && view.size() !== null" [style.--hand]="view.size() === null ? null : view.size() + 'px'">
   <div class="header">
-    <!-- Zurück vorn im Kopf (DESIGN „Zurück-Weg auf Unterseiten“) statt als Balken über der Engine; am Handy nur das Symbol. -->
     @if (returnTo) {
-      <button mat-stroked-button type="button" class="back-btn" (click)="backToPuzzle()" [attr.aria-label]="'common.back' | translate">
-        <mat-icon>arrow_back</mat-icon><span class="back-label">{{ 'common.back' | translate }}</span>
-      </button>
+      <button mat-icon-button type="button" class="back" (click)="backToPuzzle()" [appIconLabel]="'common.back' | translate"><mat-icon>arrow_back</mat-icon></button>
     }
     <!-- Partie bekannt (Wunsch 2026-11-28): „Weiß – Schwarz" bzw. Kapitel statt „Analyse", darunter Ergebnis · Turnier · Jahr -->
-    <div class="title-block">
+    <div class="header-main">
       @if (headingText; as t) {
         <h1 class="game-title" [attr.title]="t">{{ t }}</h1>
         @if (headingMeta; as meta) { <p class="game-meta" [attr.title]="meta">{{ meta }}</p> }
@@ -15,79 +13,129 @@
         <h1>{{ 'analysis.title' | translate }}</h1>
       }
     </div>
-    <span class="header-actions">
-    <!-- Mit/ohne Engine umschalten (0.895.0, auch mit Linien-Baum seit 0.898.0) — die Adresse zieht mit (`?blind=1`). -->
-    <button mat-stroked-button type="button" class="blind-btn" (click)="toggleNoEngine()">
-      <mat-icon>{{ blind ? 'visibility' : 'visibility_off' }}</mat-icon>
-      {{ (blind ? 'analysis.withEngine' : 'analysis.withoutEngine') | translate }}
-    </button>
-    <!-- „Gemeinsam analysieren" (1.079.0): Raum mit Stellung + Baum anlegen, Link zeigen. -->
-    <app-start-room-button [root]="root" [current]="currentNode" [disabled]="editing"
-                           [disabledReason]="'analysisRoom.applyPositionFirst' | translate" [title]="roomTitle" />
-    @if (auth.isLoggedIn) {
-      <button mat-stroked-button type="button" class="history-btn" (click)="openHistory()">
-        <mat-icon>history</mat-icon> {{ 'analysis.history.open' | translate }}
-      </button>
-    }
-    </span>
+    <div class="header-actions">
+      <!-- „Gemeinsam analysieren" (1.079.0): Raum mit Stellung + Baum anlegen, Link zeigen. -->
+      <button mat-icon-button type="button" class="room-btn wide-only" (click)="startRoom()" [disabled]="editing" [attr.aria-keyshortcuts]="'room' | shortcutKey: true"
+              [appIconLabel]="'analysisRoom.start' | translate"><mat-icon>groups</mat-icon></button>
+      <button mat-icon-button type="button" class="present-btn wide-only" [class.on]="!!present.link()" [attr.aria-pressed]="!!present.link()" (click)="present.link() ? present.stop() : present.open()"
+              [attr.aria-keyshortcuts]="'present' | shortcutKey: true" [appIconLabel]="(present.link() ? 'present.end' : 'present.title') | translate"><mat-icon>present_to_all</mat-icon></button>
+      <button mat-icon-button type="button" class="view-btn wide-only" (click)="view.customize()" [attr.aria-keyshortcuts]="'customize' | shortcutKey: true" [appIconLabel]="'boardView.title' | translate"><mat-icon>tune</mat-icon></button>
+      @if (auth.isLoggedIn) {
+        <button mat-icon-button type="button" class="history-btn wide-only" (click)="openHistory()" [appIconLabel]="'analysis.history.open' | translate"><mat-icon>history</mat-icon></button>
+      }
+      <!-- Am Handy steht alles im ⋮ wie an der Partie. -->
+      <button mat-icon-button type="button" class="game-menu narrow-only" [matMenuTriggerFor]="pageMenu" [appIconLabel]="'common.moreActions' | translate"><mat-icon>more_vert</mat-icon></button>
+      <mat-menu #pageMenu="matMenu">
+        <button mat-menu-item type="button" class="room-item" [disabled]="editing" (click)="startRoom()"><mat-icon>groups</mat-icon><span>{{ 'analysisRoom.start' | translate }}</span></button>
+        @if (!present.link()) {
+          <button mat-menu-item type="button" class="present-item" (click)="present.open()"><mat-icon>present_to_all</mat-icon><span>{{ 'present.title' | translate }}</span></button>
+        }
+        <button mat-menu-item type="button" class="view-item" (click)="view.customize()"><mat-icon>tune</mat-icon><span>{{ 'boardView.title' | translate }}</span></button>
+        @if (auth.isLoggedIn) {
+          <button mat-menu-item type="button" class="history-item" (click)="openHistory()"><mat-icon>history</mat-icon><span>{{ 'analysis.history.open' | translate }}</span></button>
+        }
+      </mat-menu>
+    </div>
   </div>
-  <div class="analysis-layout">
-    <div class="board-col" data-board-dims [class.editing]="editing" [class.fs-row]="fsRow" [class.no-eval]="blind">
+  <div class="body">
+    <div class="board-section" [class.editing]="editing">
       @if (editing) {
         <app-position-setup class="editor-full"
-          [initialFen]="currentFen" [orientation]="orientation"
-          (apply)="onSetupApply($event)" (cancel)="editing = false" />
+                  [initialFen]="currentFen" [orientation]="orientation"
+                  (apply)="onSetupApply($event)" (cancel)="editing = false" />
       } @else {
-        <!-- Mit Tablebase-Ergebnis zeigt die Leiste die Wahrheit statt der Schätzung der Engine (0.729.0).
-             „Ohne Engine" (0.855.0): keine Leiste — sie verriete die Bewertung. -->
-        @if (!blind) {
-          @let tb = tbVerdict?.fen === currentFen ? tbVerdict : null;
-          @let hasEval = !!tb || evalKnown;
-          @let barText = tb ? tb.text : evalText;
-          <!-- Ohne Bewertung (Engine aus): leerer, gestrichelter Rahmen wie an den Live-Brettern der Turnierseite (d15). -->
-          <div class="eval-bar" [class.empty]="!hasEval" role="img"
-               [matTooltip]="hasEval ? barText : ('analysis.evalPeek.failed' | translate)"
-               [attr.aria-label]="hasEval ? ('analysis.evalPeek.result' | translate) + ' ' + barText : ('analysis.evalPeek.failed' | translate)">
-            @if (hasEval) { <div class="eval-white" [style.height.%]="tb ? tb.whiteHeight : whiteHeight"></div> }
+        @let first = firstBoard();
+        <div class="boards">
+          <div class="board-wrap" #firstBoardEl data-board-dims [class.fs-row]="fsRow" [class.no-eval]="blind">
+            <span class="board-name">{{ splitShown && view.mode() === 'line' ? ('boardView.main' | translate: { move: positionName(first.node) | san:'text' }) : (positionName(first.node) | san:'text') }}</span>
+            <!-- Mit Tablebase-Ergebnis zeigt die Leiste die Wahrheit statt der Schätzung der Engine (0.729.0).
+                 „Ohne Engine" (0.855.0): keine Leiste — sie verriete die Bewertung. -->
+            @if (!blind) {
+              @let tb = tbVerdict?.fen === currentFen ? tbVerdict : null;
+              @let hasEval = !!tb || evalKnown;
+              @let barText = tb ? tb.text : evalText;
+              <!-- Ohne Bewertung (Engine aus): leerer, gestrichelter Rahmen wie an den Live-Brettern der Turnierseite (d15). -->
+              <div class="eval-bar" [class.empty]="!hasEval" role="img"
+                   [matTooltip]="hasEval ? barText : ('analysis.evalPeek.failed' | translate)"
+                   [attr.aria-label]="hasEval ? ('analysis.evalPeek.result' | translate) + ' ' + barText : ('analysis.evalPeek.failed' | translate)">
+                @if (hasEval) { <div class="eval-white" [style.height.%]="tb ? tb.whiteHeight : whiteHeight"></div> }
+              </div>
+            }
+            <!-- Mobil: schmale, unsichtbare Tap-Zonen — links = Zug zurück (über der Bewertungsleiste), rechts = Zug vor. goTo() clampt selbst. -->
+            <div class="board-tap board-tap-prev" (click)="prev()" aria-hidden="true"></div>
+            <app-analysis-board
+              [fen]="first.fen" [orientation]="orientation" [turnColor]="first.turnColor"
+              [dests]="first.dests" [lastMove]="first.lastMove" [check]="first.isCheck" [shapes]="first.shapes"
+              [flippable]="true" [fenTool]="true" (flip)="flip()" (moveMade)="onFirstBoardMove($event)" />
+            @if (nextChoice; as c) {
+              <!-- Zugwahl beim Blättern (0.857.0): ↑/↓ wählen, →/Enter/Leertaste nehmen, ←/Esc schließen. -->
+              <div class="next-choice" role="listbox" [attr.aria-label]="'analysis.nextChoice' | translate">
+                <div class="next-choice-head">{{ 'analysis.nextChoice' | translate }}</div>
+                @for (o of c.options; track o; let i = $index) {
+                  <button type="button" role="option" class="next-choice-opt" appSpokenMoves [class.sel]="i === c.index"
+                          [attr.aria-selected]="i === c.index" (click)="pickNext(o)">
+                    {{ moveLabel(o) | san:'text' }}@if (i === 0) {<span class="next-choice-main">{{ 'analysis.nextChoiceMain' | translate }}</span>}
+                  </button>
+                }
+              </div>
+            }
+            <div class="board-tap board-tap-next" (click)="next()" aria-hidden="true"></div>
           </div>
-        }
-        <!-- Mobil: schmale, unsichtbare Tap-Zonen — links = Zug zurück (liegt als Overlay ÜBER der
-             Bewertungsleiste, kostet keine Brettbreite; „Ohne Engine“ fehlt die Leiste, dann eigene Spalte), rechts = Zug vor. goTo() clampt selbst. -->
-        <div class="board-tap board-tap-prev" (click)="prev()" aria-hidden="true"></div>
-        <div class="board-wrap">
-          <app-analysis-board
-            [fen]="boardFen" [orientation]="orientation" [turnColor]="turnColor"
-            [dests]="dests" [lastMove]="lastMove" [check]="isCheck" [shapes]="shapes"
-            [flippable]="true" [fenTool]="blind" (flip)="flip()" (moveMade)="onMove($event)" />
-          @if (nextChoice; as c) {
-            <!-- Zugwahl beim Blättern (0.857.0): ↑/↓ wählen, →/Enter/Leertaste nehmen, ←/Esc schließen. -->
-            <div class="next-choice" role="listbox" [attr.aria-label]="'analysis.nextChoice' | translate">
-              <div class="next-choice-head">{{ 'analysis.nextChoice' | translate }}</div>
-              @for (o of c.options; track o; let i = $index) {
-                <button type="button" role="option" class="next-choice-opt" appSpokenMoves [class.sel]="i === c.index"
-                        [attr.aria-selected]="i === c.index" (click)="pickNext(o)">
-                  {{ moveLabel(o) | san:'text' }}@if (i === 0) {<span class="next-choice-main">{{ 'analysis.nextChoiceMain' | translate }}</span>}
-                </button>
-              }
-            </div>
+          @if (splitShown) {
+            @let second = secondPosition();
+            <app-second-board [title]="secondTitle()" [fen]="second.fen" [lastMove]="second.lastMove" [flipped]="orientation === 'black'" [arrows]="view.mode() === 'line' ? secondArrows() : []"
+                              [mode]="view.mode()" (modeChange)="view.setMode($event)" (pin)="view.pin()" (userMove)="onSecondBoardMove($event)" />
           }
         </div>
-        <div class="board-tap board-tap-next" (click)="next()" aria-hidden="true"></div>
+        <div class="nav controls">
+          <app-move-nav keys [atStart]="ply === 0" [atEnd]="ply >= line.length" (first)="goTo(0)" (previous)="prev()" (next)="next()" (last)="goTo(line.length)" />
+          <!-- Immer da und nur gesperrt: erschiene er erst in einer Variante, spränge die Leiste. -->
+          <button mat-icon-button type="button" class="nav-game" (click)="backToMainline()" [disabled]="!inVariation" [attr.aria-keyshortcuts]="'out' | shortcutKey: true"
+                  [appIconLabel]="'boardView.backToMain' | translate"><mat-icon>keyboard_return</mat-icon></button>
+          <span class="nav-break"></span>
+          <!-- Während des Sparrings gesperrt: die Engine verriete Bewertung und Pfeile (Maia-Regel 2). -->
+          <button mat-icon-button type="button" class="nav-tool live-toggle" [class.on]="engineOn" [attr.aria-pressed]="engineOn" [disabled]="!!spar.sparring" (click)="toggleEngine()"
+                  [attr.aria-keyshortcuts]="'engine' | shortcutKey: true" [appIconLabel]="'analysis.engine' | translate"><mat-icon>memory</mat-icon></button>
+          <!-- Mit/ohne Bewertungen (0.895.0) — die Adresse zieht mit (`?blind=1`). -->
+          <button mat-icon-button type="button" class="nav-tool evals-toggle" [class.on]="!blind" [attr.aria-pressed]="!blind" (click)="toggleNoEngine()"
+                  [attr.aria-keyshortcuts]="'evals' | shortcutKey: true" [appIconLabel]="'games.study.evals' | translate"><mat-icon>{{ blind ? 'visibility_off' : 'visibility' }}</mat-icon></button>
+          <button mat-icon-button type="button" class="nav-tool split-toggle" [class.on]="view.split()" [attr.aria-pressed]="view.split()" (click)="view.toggleSplit()"
+                  [attr.aria-keyshortcuts]="'split' | shortcutKey: true" [appIconLabel]="'boardView.split' | translate"><mat-icon>splitscreen</mat-icon></button>
+          <!-- Drehen steht in der Zeile über dem Brett; im App-Vollbild gibt es die nicht, nur dort hier. -->
+          <button mat-icon-button type="button" class="flip-fs" (click)="flip()" [appIconLabel]="'analysis.flip' | translate"><mat-icon>cached</mat-icon></button>
+          <!-- „+" (0.749.0): besonders gute Stellung markieren. -->
+          <app-mark-position-button class="nav-mark" [fen]="currentFen" [origin]="boardMarkOrigin" />
+          <!-- ⋮ für die Stellung (0.527.0): Chessable-Suche, teilen, FEN kopieren, Hintergrund-Analyse + Aufträge. -->
+          <app-position-menu class="nav-menu" [fen]="currentFen" [orientation]="orientation" [shareTitle]="shareTitle" [depth]="depthSetting" [lines]="linesCount"
+                               [candidates]="engineCandidates" [sparring]="!editing" (sparringOpen)="openMaiaCard()"
+                               [engines]="{ hasEngines: hasExternalEngines, hasBackground: backgroundEngineIds.length > 0 }" />
+        </div>
       }
     </div>
-
-    <div class="side-col">
-      <!-- Ab 2400 px zwei Unterspalten (u1-rk-analyse-3spalten): Engine + Züge | Explorer, Repertoires, FEN/PGN.
-           Darunter sind die Hüllen `display: contents` — die Karten stehen wie bisher untereinander. -->
-      <div class="side-a">
-      @if (study; as s) {
-        <!-- „Ohne Engine analysieren" (0.855.0): Fortschritt der Hintergrundrechnung, „Engine einschalten", danach der Vergleich. -->
-        @if (s.loadFailed) {
-          <!-- F2-002: gespeicherter Baum nicht ladbar — Speichern ist gesperrt, bis der Neuversuch gelingt. -->
-          <app-load-error class="line-study-load-error" messageKey="analysis.lineStudy.loadFailed" [error]="s.loadError" (retry)="s.open()" />
+    @if (!editing) {
+      @if (boardEl(); as el) {
+        <app-board-grip class="grip" [board]="el.nativeElement" [boards]="splitShown ? 2 : 1" (sizing)="view.sizing($event)" (sized)="view.sized($event)" />
+      }
+      <app-calc-annotate-card class="notes-section" [class.tab-off]="!tabs.movesShown()" [strip]="true" [commentOnly]="currentNode === root" [san]="starLabel(currentNode)"
+        [placeholder]="currentNode === root ? ('games.study.commentStart' | translate) : ('games.study.commentTo' | translate: { move: positionName(currentNode) | san:'text' })"
+        [glyph]="$any(currentNode.glyph ?? null)" [evaluation]="$any(currentNode.evaluation ?? null)" [comment]="commentText" [commentMaxLength]="maxCommentLength" (commentChange)="commentText = $event"
+        (glyphPicked)="setGlyph($event)" (evalPicked)="setEvaluation($event)" (cleared)="clearAnnotations()" (commentSaved)="saveComment()">
+        @if (inVariation) {
+          <button mat-icon-button type="button" class="promote" (click)="onTreeAction({ kind: 'promote', node: currentNode })" [appIconLabel]="'analysis.tree.promote' | translate"><mat-icon>arrow_upward</mat-icon></button>
+          <button mat-icon-button type="button" class="remove" (click)="onTreeAction({ kind: 'delete', node: currentNode })" [appIconLabel]="'analysis.tree.deleteFrom' | translate"><mat-icon>delete</mat-icon></button>
         }
-        <app-line-study-card [revealed]="s.revealed" [hidden]="studyEngineHidden" [analyzed]="s.analyzed" [total]="s.total"
-                             [comparison]="s.comparison" (reveal)="studyEngineHidden && toggleNoEngine(true)" />
+      </app-calc-annotate-card>
+    }
+    @if (topShown) {
+    <div class="moves-top">
+      @if (study?.loadFailed) {
+        <!-- F2-002: gespeicherter Baum nicht ladbar — Speichern ist gesperrt, bis der Neuversuch gelingt. -->
+        <app-load-error class="line-study-load-error" messageKey="analysis.lineStudy.loadFailed" [error]="study!.loadError" (retry)="study!.open()" />
+      }
+      @if (study && study.total > 0) {
+        <!-- „Ohne Engine analysieren" (0.855.0): Fortschritt der Hintergrundrechnung, danach der Vergleich. -->
+        <app-line-study-card [revealed]="study.revealed" [hidden]="studyEngineHidden" [analyzed]="study.analyzed" [total]="study.total"
+                             [comparison]="study.comparison" (reveal)="studyEngineHidden && toggleNoEngine()" />
       }
       @if (engineCrashed) {
         <mat-card style="background:var(--mat-sys-error);color:var(--mat-sys-on-error);">
@@ -98,7 +146,7 @@
           </mat-card-content>
         </mat-card>
       }
-      @if (!blind) {
+      @if (engineShown) {
       <app-analysis-engine-card
         [engineOn]="engineOn" [sparring]="!!spar.sparring" [depth]="depth" [depthSetting]="depthSetting" [depthOptions]="depthOptions"
         [linesCount]="linesCount" [searchTime]="searchTime" [speedHint]="speedHint" [engines]="externalEnginesList"
@@ -112,14 +160,11 @@
         (linesChange)="linesCount = $event; onLinesChange()" (engineSelect)="selectedEngineId = $event; onEngineSelect()"
         (compareToggle)="compare.on = !compare.on; compare.onToggle()"
         (compareEngineSelect)="compare.engineId = $event; compare.onEngineSelect()">
-        <!-- Endspiel-Datenbank (0.729.0): ab 7 Steinen das genaue Ergebnis von Lichess, Stockfish rechnet daneben weiter.
-             Nicht im Sparring gegen Maia (sie verriete den besten Zug). -->
-        @if (!terminal && !spar.sparring && !editing) {
-          <app-tablebase-panel [fen]="currentFen" (playSan)="playRepertoireMoves([$event])" (verdict)="tbVerdict = $event" />
-        }
+        <ng-container [ngTemplateOutlet]="tablebase" />
       </app-analysis-engine-card>
+      } @else {
+        <ng-container [ngTemplateOutlet]="tablebase" />
       }
-
       <!-- Sparring gegen Maia: die Karte führt den Lade-Ablauf selbst und meldet „start" erst mit fertigem Modell.
            Im Stellungs-Editor ausgeblendet — dort gibt es keine Stellung, von der aus man starten könnte.
            Seit 0.760.0 standardmäßig zu: das ⋮ der Stellung blendet sie ein, ✕ wieder aus; läuft ein Sparring, bleibt sie. -->
@@ -135,106 +180,49 @@
           (analyze)="spar.analyzeSparring()" (warnBadMovesChange)="spar.onWarnBadMovesChange($event)"
           (keepEvalBarChange)="spar.onKeepEvalBarChange($event)" (analyzeWarning)="spar.analyzeWarning()" />
       }
-
-      <!-- Aus LeagueHub gekommen: die Knöpfe stehen über dem Zugbaum, sonst unten beim PGN-Feld (Wunsch 2026-11-09). -->
-      @if (!study && clubEntry) {
-        <mat-card class="io-card"><mat-card-content>
-          <app-analysis-game-actions [root]="root" [version]="treeVersion" [headers]="pgnHeaders" [clubEntry]="clubEntry" [clubId]="clubEntryId" [clockTimes]="gameClocks" />
-        </mat-card-content></mat-card>
+      @if (clubEntry) {
+        <!-- Aus LeagueHub gekommen: das Übernehmen steht über den Reitern (Wunsch 2026-11-09), sonst unter „Stellung“. -->
+        <ng-container [ngTemplateOutlet]="gameActions" />
       }
-
-      <mat-card class="moves-card">
-        <mat-card-content>
-          <div class="controls">
-            <!-- appIconLabel statt matTooltip (Codereview UX-014): derselbe Text wird auch der zugängliche Name —
-                 mit Tooltip allein hießen die Knöpfe für Screenreader nur „Schaltfläche". -->
-            <app-move-nav [atStart]="ply === 0" [atEnd]="ply >= line.length" (first)="goTo(0)" (previous)="prev()" (next)="next()" (last)="goTo(line.length)" />
-            <!-- Ohne Engine kein Stern (0.859.0, Wunsch 2026-10-27: „braucht man in dem Modus nicht, gibt ja das +"). -->
-            @if (!study) {
-              <button mat-icon-button class="star-btn" [class.on]="!!currentNode.starred" (click)="toggleStar()"
-                      [appIconLabel]="(currentNode.starred ? 'analysis.star.remove' : 'analysis.star.add') | translate: { key: 'star' | shortcutKey }">
-                <mat-icon>{{ currentNode.starred ? 'star' : 'star_border' }}</mat-icon>
-              </button>
-            }
-            <!-- UI-Sweep 2026-11-10 (d10-rk-zugbaum-hinweis-lang-tastatur): Bedienhinweis zum Zugbaum hinter das ? statt
-                 dauerhaft als blasser Mehrzeiler unter der Zugliste (DESIGN 2 Grundsatz 2, 5.11). -->
-            <app-help-hint class="tree-help" [text]="'analysis.tree.hint' | translate" />
-            <span class="spacer"></span>
-            <!-- Drehen steht in der Zeile über dem Brett; im App-Vollbild gibt es die nicht, nur dort hier. -->
-            <button mat-icon-button class="flip-fs" (click)="flip()" [appIconLabel]="'analysis.flip' | translate"><mat-icon>cached</mat-icon></button>
-            @if (!study) {
-              <button mat-icon-button (click)="reset()" [appIconLabel]="'common.reset' | translate"><mat-icon>restart_alt</mat-icon></button>
-            }
-            <!-- ⋮ für die Stellung (0.527.0): Chessable-Suche, teilen, FEN kopieren, Hintergrund-Analyse + Aufträge —
-                 die beiden letzten standen vorher als eigene Symbole in der Engine-Zeile. -->
-            <!-- „+" (0.749.0): besonders gute Stellung markieren. -->
-            <app-mark-position-button [fen]="currentFen" [origin]="boardMarkOrigin" />
-            @if (!blind) {
-            <app-position-menu [fen]="currentFen" [orientation]="orientation" [shareTitle]="shareTitle" [depth]="depthSetting" [lines]="linesCount"
-                               [candidates]="engineCandidates" [sparring]="!editing" (sparringOpen)="openMaiaCard()"
-                               [engines]="{ hasEngines: hasExternalEngines, hasBackground: backgroundEngineIds.length > 0 }" />
+    </div>
+    }
+    <div class="moves-section" id="board-panel-moves" [class.tab-off]="!tabs.movesShown()" role="tabpanel" aria-labelledby="board-tab-moves">
+      <div class="list-head">
+        <span class="title">{{ 'games.study.tab.moves' | translate }}</span>
+        <!-- „Bewertung zeigen" (1.079.0): nur die Zahl der aktuellen Stellung, auch ohne Engine; nicht im Sparring. -->
+        @if (!engineOn && !spar.sparring && !editing) { <app-eval-peek [fen]="currentFen" /> }
+        <!-- Ohne Engine kein Stern (0.859.0, Wunsch 2026-10-27: „braucht man in dem Modus nicht, gibt ja das +"). -->
+        @if (!study) {
+          <button mat-icon-button type="button" class="star-btn" [class.on]="!!currentNode.starred" (click)="toggleStar()"
+                  [appIconLabel]="(currentNode.starred ? 'analysis.star.remove' : 'analysis.star.add') | translate: { key: 'star' | shortcutKey }">
+            <mat-icon>{{ currentNode.starred ? 'star' : 'star_border' }}</mat-icon>
+          </button>
+        }
+        <app-help-hint class="tree-help" [text]="'analysis.tree.hint' | translate" />
+      </div>
+      <div class="moves-scroll">
+        @if (starredList.length > 0 && !study) {
+          <div class="star-jumps" [attr.aria-label]="'analysis.star.jumps' | translate">
+            <mat-icon class="star-icon">star</mat-icon>
+            @for (n of starredList; track n) {
+              <button type="button" class="jump" appSpokenMoves [class.active]="n === currentNode" (click)="goToNode(n)">{{ starLabel(n) | san:'text' }}</button>
             }
           </div>
-          <!-- „Bewertung zeigen" (1.079.0): nur die Zahl der aktuellen Stellung, nur wo keine Engine sie schon zeigt
-               (d15-rk-bewertung-zeigen-neben-engine); nicht im Sparring. -->
-          @if (!spar.sparring && !editing && (blind || !engineOn)) {
-            <div class="peek-row"><app-eval-peek [fen]="currentFen" /></div>
-          }
-          @if (starredList.length > 0 && !study) {
-            <div class="star-jumps" [attr.aria-label]="'analysis.star.jumps' | translate">
-              <mat-icon class="star-icon">star</mat-icon>
-              @for (n of starredList; track n) {
-                <button type="button" class="jump" appSpokenMoves [class.active]="n === currentNode" (click)="goToNode(n)">{{ starLabel(n) | san:'text' }}</button>
-              }
-            </div>
-          }
-          @if (root.children.length === 0) {
-            <p class="muted">{{ 'analysis.noMoves' | translate }}</p>
-          } @else {
-            <!-- Zugbaum wie auf Lichess (0.604.0): Hauptlinie als Tabelle mit Bewertung, Varianten als Block,
-                 Rechtsklick bzw. langer Druck: Stern, hochstufen, zur Hauptvariante, ab hier löschen. -->
-            <app-analysis-move-tree class="movetree" [root]="root" [current]="currentNode" [version]="treeVersion" [clockTimes]="gameClocks" [canStar]="!study" [hideEngine]="blind"
-                                    (select)="goToNode($event)" (action)="onTreeAction($event)" />
-            @if (auth.isLoggedIn) { <app-analysis-take-button [node]="currentNode" [version]="treeVersion" [side]="orientation" [home]="repertoireId" /> }
-          }
-        </mat-card-content>
-      </mat-card>
-
-      @if (study) {
-        <!-- Eigene Anmerkungen am Zug (0.855.2) — Zug-Symbole, Stellungsbewertung und Kommentar wie im Kalkulations-Modus;
-             an der Ausgangsstellung nur der Kommentar (K28). -->
-        <app-calc-annotate-card [commentOnly]="currentNode === root" [san]="starLabel(currentNode)" [glyph]="$any(currentNode.glyph ?? null)"
-          [evaluation]="$any(currentNode.evaluation ?? null)" [comment]="commentText" (commentChange)="commentText = $event"
-          (glyphPicked)="setGlyph($event)" (evalPicked)="setEvaluation($event)" (cleared)="clearAnnotations()"
-          (commentSaved)="saveComment()" />
-      }
-
+        }
+        @if (root.children.length === 0) {
+          <p class="muted">{{ 'analysis.noMoves' | translate }}</p>
+        } @else {
+          <!-- Zugbaum wie auf Lichess (0.604.0): Hauptlinie als Tabelle mit Bewertung, Varianten als Block,
+               Rechtsklick bzw. langer Druck: Stern, hochstufen, zur Hauptvariante, ab hier löschen. -->
+          <app-analysis-move-tree class="movetree" [root]="root" [current]="currentNode" [version]="treeVersion" [clockTimes]="gameClocks" [canStar]="!study" [hideEngine]="blind" [inlineComments]="true"
+                                  (select)="goToNode($event)" (action)="onTreeAction($event)" />
+        }
       </div>
-
-      <div class="side-b">
-      <!-- Eröffnungs-Explorer (Lichess/Meister, online oder lokal) — nur eingeloggt: die Online-Quelle
-           verbraucht das gemeinsame Kontingent des Server-Tokens. Ein Klick spielt den Zug. -->
-      @if (auth.isLoggedIn && !blind) {
-        <mat-card class="explorer-card">
-          <mat-card-content>
-            <app-opening-explorer [fen]="currentFen" [wide]="wideLayout()" (playMove)="playRepertoireMoves([$event])" />
-          </mat-card-content>
-        </mat-card>
-      }
-
-      <!-- Stellungssuche „In welchen Repertoires / Partien / Büchern?" (Reiter, 1.139.0) gibt es nur eingeloggt; ohne
-           dieses @if stand hier für anonyme Besucher eine leere graue Karte zwischen Zug- und FEN-Karte. -->
-      @if (auth.isLoggedIn) {
-        <mat-card class="reps-card">
-          <mat-card-content>
-            <app-position-lookup-tabs [fen]="currentFen" (playMoves)="playRepertoireMoves($event)" />
-          </mat-card-content>
-        </mat-card>
-      }
-
-      @if (!study) {
-      <mat-card class="io-card">
-        <mat-card-content>
+      @if (auth.isLoggedIn && root.children.length > 0) { <app-analysis-take-button [node]="currentNode" [version]="treeVersion" [side]="orientation" [home]="repertoireId" /> }
+    </div>
+    <div class="side-section rh-scroll-hint-y" [class.open]="!tabs.movesShown()">
+      <app-board-tabs class="study-tabs" [state]="tabs">
+        <ng-container ngProjectAs="[tab=setup]">
           <mat-form-field appearance="outline" class="full">
             <mat-label>{{ 'analysis.fen' | translate }}</mat-label>
             <input matInput [(ngModel)]="fenInput" (keyup.enter)="loadFen()">
@@ -248,17 +236,30 @@
             <mat-label>{{ 'analysis.pgn' | translate }}</mat-label>
             <textarea matInput rows="3" spellcheck="false" [(ngModel)]="pgnInput"></textarea>
           </mat-form-field>
-          @if (clubEntry) {
-            <div class="io-actions"><button mat-stroked-button (click)="loadPgn()"><mat-icon>upload</mat-icon> {{ 'analysis.loadPgn' | translate }}</button></div>
-          } @else {
-            <app-analysis-game-actions class="pgn-actions" [root]="root" [version]="treeVersion" [headers]="pgnHeaders" [clubId]="clubEntryId" [clockTimes]="gameClocks">
-              <button gameAction mat-stroked-button (click)="loadPgn()"><mat-icon>upload</mat-icon> {{ 'analysis.loadPgn' | translate }}</button>
-            </app-analysis-game-actions>
+          <div class="io-actions pgn-actions">
+            <button mat-stroked-button type="button" (click)="loadPgn()"><mat-icon>upload</mat-icon> {{ 'analysis.loadPgn' | translate }}</button>
+            @if (!clubEntry) { <ng-container [ngTemplateOutlet]="gameActions" /> }
+          </div>
+          <button mat-stroked-button type="button" class="reset" (click)="reset()"><mat-icon>restart_alt</mat-icon> {{ 'common.reset' | translate }}</button>
+        </ng-container>
+        <ng-container ngProjectAs="[tab=lookup]">
+          <!-- Erst mit dem Reiter: die Online-Quelle verbraucht das gemeinsame Kontingent des Server-Tokens. Ein Klick spielt den Zug. -->
+          @if (auth.isLoggedIn && tabs.active() === 'lookup') {
+            <app-opening-explorer [fen]="currentFen" [wide]="true" (playMove)="playRepertoireMoves([$event])" />
+            <!-- „In welchen Repertoires / Partien / Büchern?" (Reiter, 1.139.0) -->
+            <app-position-lookup-tabs [fen]="currentFen" (playMoves)="playRepertoireMoves($event)" />
           }
-        </mat-card-content>
-      </mat-card>
-      }
-      </div>
+        </ng-container>
+      </app-board-tabs>
     </div>
   </div>
+  <ng-template #tablebase>
+    <!-- Endspiel-Datenbank (0.729.0): ab 7 Steinen das genaue Ergebnis von Lichess, Stockfish rechnet daneben weiter.
+         Nicht im Sparring gegen Maia (sie verriete den besten Zug). -->
+    @if (tablebaseShown) { <app-tablebase-panel [fen]="currentFen" (playSan)="playRepertoireMoves([$event])" (verdict)="tbVerdict = $event" /> }
+  </ng-template>
+  <ng-template #gameActions>
+    <app-analysis-game-actions [root]="root" [version]="treeVersion" [headers]="pgnHeaders" [clubEntry]="clubEntry" [clubId]="clubEntryId" [clockTimes]="gameClocks" />
+  </ng-template>
+</mat-card>
 </div>

@@ -19,8 +19,10 @@ import { AuthService } from '../../core/auth.service';
 import { HandoffService } from '../../core/handoff.service';
 import { By } from '@angular/platform-browser';
 import { GameReviewComponent } from './game-review.component';
+import { SecondBoardComponent } from '../../shared/board-view/second-board.component';
 import { SharedGameComponent } from './shared-game.component';
 import { SnackbarService } from '../../core/snackbar.service';
+import { parsePgnTree, toDto } from '../analysis/analysis-tree';
 
 /** Die Auswertung fragt zweimal: schnell ohne Buchzüge (`?book=0`), danach einmal voll (0.664.0) — beide bekommen dieselbe Antwort. */
 function flushEvals(http: HttpTestingController, url: string, body: object): void {
@@ -288,9 +290,9 @@ describe('SharedGameComponent', () => {
     expect(board().playable).toBeTrue();
     expect(el.querySelectorAll('app-chess-board.board-tapnav').length).toBe(1);   // auch das Live-Brett blättert per Tipp (0.667.0)
     expect(el.querySelector('app-live-engine-panel')).not.toBeNull();
-    // 1.077.0 (Wunsch 2026-12-01): die Leiste steht oben in der Seitenspalte (am PC rechts neben dem Brett), nicht darunter.
+    // 1.077.0 (Wunsch 2026-12-01): die Leiste steht neben dem Brett über den Reitern, nicht darunter.
     expect(el.querySelector('.board-section app-live-engine-panel')).toBeNull();
-    expect(el.querySelector('.side-section > app-live-engine-panel:first-child')).not.toBeNull();
+    expect(el.querySelector('.moves-top > app-live-engine-panel')).not.toBeNull();
     expect(analyzed.length).toBeGreaterThan(0);
 
     (el.querySelector('button.live-toggle') as HTMLButtonElement).click();
@@ -592,14 +594,7 @@ describe('SharedGameComponent', () => {
     expect(fixture.componentInstance.flipped).toBeFalse();
   });
 
-  // Gemeldet 2026-09-23: am PC stand ein 400-px-Brett auf einer 900-px-Karte, die Zugliste füllte den Rest mit
-  // einer Handbreit Luft zwischen den Spalten, „Partie im Original öffnen" lag als kartenbreite Zeile darunter.
-  // Jetzt wächst das Brett mit dem Fenster, die Zugliste hat eine feste Breite neben ihm, und der Knopf steht
-  // in der Kopfzeile. Welche Regeln gelten, entscheidet der VIEWPORT des Karma-Browsers (Media-Query bei
-  // 768 px): der Launcher stellt 1400 × 900 ein (karma.conf.js); ohne die Angabe war der CI-Browser schmaler
-  // und dieser Spec dort rot — deshalb prüft er in beiden Fällen das jeweils richtige Layout, statt eines
-  // davon vorauszusetzen.
-  it('uses the desktop space: board grows past 400px, move list keeps a fixed width beside it, link sits in the header', async () => {
+  it('uses the desktop space: moves beside the board, on phones below it; the link sits in the ⋮', async () => {
     const { fixture, http } = await setup();
     fixture.detectChanges();
     http.expectOne(req => req.url.startsWith('/api/games/shared/'))
@@ -613,39 +608,12 @@ describe('SharedGameComponent', () => {
     expect(el.querySelector('.header .original')).toBeNull();
 
     if (window.innerWidth > 768) {
-      // Brett hängt am Fenster: schmal clamp(360, min(100vh − 260, 100vw − 440), 760); ab 1280 px ein festes Raster
-      // Brett | Zugliste (280) | Auswertung (clamp(420, 30vw, 520)), Brett = min(100vh − 250, 96vw − 280 − Auswertung − 88)
-      // (0.735.0). „Kurz erzählt" über dem Brett zieht 80 px Höhe ab.
-      const wide = window.innerWidth >= 1280;
-      // 100vw gemessen statt `innerWidth`: mit fest freigehaltener Rollleiste (styles.scss) zählt Chrome sie nicht mit.
-      const ruler = document.body.appendChild(document.createElement('div'));
-      ruler.style.width = '100vw';
-      const vw = ruler.getBoundingClientRect().width;
-      ruler.remove();
-      const recap = el.querySelector('.recap') ? 80 : 0;
-      // d15: von 1280 bis unter 1440 px stehen die Kopf-Knöpfe in einer eigenen Zeile, das Brett gibt dafür 48 px Höhe ab
-      // (298 statt 250). Sichtbar wird das nur, wenn die Höhe das Brett begrenzt: im Chrome der CI ist das Fenster
-      // innen niedriger als in der lokalen Headless-Shell, dort war dieser Spec deshalb rot (1.243.0).
-      const ownRow = wide && window.innerWidth < 1440 && !!el.querySelector('.header-actions > :not(.game-menu, mat-menu)');
-      const headRoom = ownRow ? 298 : 250;
-      const sideWidth = Math.min(520, Math.max(420, vw * 0.3));
-      const expected = Math.min(760, Math.max(360, wide
-        ? Math.min(window.innerHeight - headRoom - recap, vw * 0.96 - 280 - sideWidth - 88)
-        : Math.min(window.innerHeight - 260 - recap, vw - 440)));
-      expect(Math.abs(board.getBoundingClientRect().width - expected)).toBeLessThan(2);
-      expect(Math.round(moves.getBoundingClientRect().width)).toBe(280);
-      // Zugliste NEBEN dem Brett (gleiche Oberkante), nicht darunter.
-      expect(Math.abs(moves.getBoundingClientRect().top - board.getBoundingClientRect().top)).toBeLessThan(2);
-      // Auswertung: ab 1280 px eine dritte Spalte rechts der Zugliste, schmaler darunter.
-      const side = (el.querySelector('.side-section') as HTMLElement).getBoundingClientRect();
-      if (wide) {
-        expect(side.left).toBeGreaterThanOrEqual(moves.getBoundingClientRect().right);
-        // d15-rk-partieseite-seitenspalte-versetzt: die leere Zeitkurve hinterlässt keinen Abstand über der ersten Karte.
-        const first = Array.from(el.querySelectorAll('.side-section > *')).map(e => e.getBoundingClientRect()).find(r => r.height > 0)!;
-        expect(Math.abs(first.top - moves.getBoundingClientRect().top)).toBeLessThanOrEqual(1);
-        expect(el.querySelector('.side-section')!.classList).toContain('rh-scroll-hint-y');
-      }
-      else expect(side.top).toBeGreaterThanOrEqual(board.getBoundingClientRect().bottom);
+      expect(board.getBoundingClientRect().width).toBeGreaterThanOrEqual(360);
+      expect(moves.getBoundingClientRect().left).toBeGreaterThan(board.getBoundingClientRect().right);
+      expect(moves.getBoundingClientRect().width).toBeGreaterThanOrEqual(280);
+      const tabs = (el.querySelector('.study-tabs') as HTMLElement).getBoundingClientRect();
+      expect(Math.abs(tabs.top - board.getBoundingClientRect().top)).toBeLessThan(2);
+      expect(moves.getBoundingClientRect().top).toBeGreaterThanOrEqual(tabs.bottom - 1);
     } else {
       // Handy-Regeln: Brett volle Breite, Zugliste darunter.
       const section = el.querySelector('.board-section') as HTMLElement;
@@ -687,18 +655,49 @@ describe('SharedGameComponent', () => {
     expect(getComputedStyle(host).userSelect).toBe('none');
   });
 
-  it('a piece moved on the game board starts the own variation with the live engine', async () => {
+  it('a piece moved on a shared board shows the own variation without starting the engine', async () => {
     const { fixture, http } = await setup();
     fixture.detectChanges();
     http.expectOne(req => req.url.startsWith('/api/games/shared/')).flush(sharedGame('white'));
     fixture.detectChanges();
     const page = fixture.componentInstance;
-    const play = jasmine.createSpy('play');
-    spyOn(page, 'toggleLive').and.callFake(() => page.live.set({ play } as never));
-    page.onBoardMove({ from: 'g1', to: 'f3', san: 'Nf3', fen: 'x' });
-    expect(page.toggleLive).toHaveBeenCalledTimes(1);
-    expect(play).toHaveBeenCalledWith({ from: 'g1', to: 'f3', san: 'Nf3', fen: 'x' }, page.service.currentFen);
-    page.live.set(null);
+    spyOn(page as never, 'createLiveSession' as never).and.callFake(fakeLive as never);
+    page.service.goToStart();
+    page.onBoardMove({ from: 'd2', to: 'd4', san: 'd4', fen: 'rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq - 0 1' });
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(page.liveOn()).toBeFalse();
+    expect(el.querySelector('app-live-engine-panel')).toBeNull();
+    expect(el.querySelector('.moves-top .engine-line-bar')!.textContent).toContain('games.engineLine.own');
+    http.expectNone(r => r.url.startsWith('/api/line-studies'));
+    (el.querySelector('.el-back') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(page.live()).toBeNull();
+    expect(el.querySelector('.engine-line-bar')).toBeNull();
+  });
+
+  it('shared game, signed in: own moves are saved in the own analysis of the game; the old addresses stay here', async () => {
+    localStorage.removeItem('rookhub_board_view');
+    for (const [query, mode, shown] of [[{}, 'ask', true], [{}, 'blind', false], [{ ask: '1' }, 'engine', true], [{ blind: '1' }, 'engine', false]] as const) {
+      const route = { snapshot: { paramMap: convertToParamMap({ token: 'tok' }), queryParamMap: convertToParamMap(query), data: {} } };
+      const { fixture, http } = await setup(true, false, [{ provide: ActivatedRoute, useValue: route }]);
+      const page = fixture.componentInstance, nav = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+      spyOn(page as never, 'createLiveSession' as never).and.callFake(fakeLive as never);
+      fixture.detectChanges();
+      http.expectOne('/api/games/shared/tok').flush({ ...sharedGame('white'), pgn: '1. e4 e5 *' });
+      expect(page.evalsShown()).withContext('bis die Vorgabe da ist').toBeFalse();
+      http.expectOne(r => r.method === 'GET' && r.url === '/api/line-studies').flush(null, { status: 404, statusText: 'Not Found' });
+      http.expectOne('/api/view-state/analyze.choice').flush({ mode });
+      http.expectOne('/api/view-state/board.view').flush(null);
+      expect(page.evalsShown()).withContext(JSON.stringify(query) + mode).toBe(shown);
+      expect(nav).toHaveBeenCalledTimes(Object.keys(query).length);
+      if (Object.keys(query).length) expect(nav.calls.first().args[0]).toEqual([]);
+      page.service.goToStart();
+      page.onBoardMove({ from: 'd2', to: 'd4', san: 'd4', fen: 'rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq - 0 1' });
+      page.flushStudy();
+      expect(http.expectOne(r => r.method === 'PUT' && r.url === '/api/line-studies').request.body.tree.n.at(-1)).toEqual({ p: -1, u: 'd2d4' });
+      TestBed.resetTestingModule();
+    }
   });
 
   it('analyze without login: no request, goes to the login page and comes back here afterwards', async () => {
@@ -863,7 +862,7 @@ describe('SharedGameComponent', () => {
     const kids = Array.from(nav.children).map(c => c.getBoundingClientRect()).filter(r => r.width > 0);
     expect(Math.min(...kids.map(r => r.left))).toBeGreaterThanOrEqual(wrap.left - 0.5);
     expect(Math.max(...kids.map(r => r.right))).toBeLessThanOrEqual(wrap.right + 0.5);
-    expect(Math.max(...kids.map(r => r.top))).toBeLessThan(Math.min(...kids.map(r => r.bottom)));   // eine Zeile
+    expect(new Set(kids.filter(r => r.height > 1).map(r => Math.round((r.top + r.bottom) / 2))).size).withContext('höchstens zwei Zeilen').toBeLessThanOrEqual(2);
     const prev = (nav.querySelector('.nav-prev') as HTMLElement).getBoundingClientRect();
     expect(prev.width).toBeGreaterThanOrEqual(44);
     fixture.nativeElement.remove();
@@ -889,8 +888,7 @@ describe('SharedGameComponent', () => {
     sessionStorage.removeItem(GAMES_LIST_VIEW_KEY);
     expect(el.querySelector('.header .analyze')).not.toBeNull();
 
-    (el.querySelector('button.analyze') as HTMLButtonElement).click();
-    http.expectOne('/api/view-state/analyze.choice').flush({ mode: 'engine' });   // Vorgabe „mit Engine“ (0.855.0)
+    (el.querySelector('button.analyze') as HTMLButtonElement).click();   // ohne Rückfrage
     http.expectOne({ method: 'POST', url: '/api/games/4/analyze' }).flush({ analysis: { id: 9 }, reused: false });
     flushEvals(http, '/api/games/4/evals', { status: 'pending', analyzed: 0, total: 2, targetDepth: 20, plies: [], final: null });
     // „Teilen-Link kopieren“ steht seit UI-Sweep 2026-11-10 (d10-rk-partiekopf-fuenf-sekundaerknoepfe) im ⋮.
@@ -900,36 +898,410 @@ describe('SharedGameComponent', () => {
     expect(TestBed.inject(OverlayContainer).getContainerElement().querySelector('button.share-item')).not.toBeNull();
   });
 
-  // 0.855.2 (Wunsch 2026-10-27: „club-games/226 — keine Frage wegen Analysieren"): der „Analyse"-Sprung aus LeagueHub hängt
-  // ?ask=1 an; die Seite fragt mit/ohne Engine bzw. wendet die Vorgabe an — „ohne Engine" geht aufs Analysebrett.
-  it('?ask=1: Vorgabe „ohne Engine" → Analysebrett mit der Partie', async () => {
-    const route = { snapshot: { paramMap: convertToParamMap({ id: '4' }), queryParamMap: convertToParamMap({ ask: '1' }), data: { mode: 'own' } } };
+  const OWN_PGN = '1. e4 {Gut.} e5 2. Nf3 Nc6 *';
+  /** Eigene Partie öffnen; `mode` = Vorgabe im Profil. */
+  async function openOwn(mode: string | null, query: Record<string, string> = {}, game: object = {}, evals: object = noEvals, view: object | null = null) {
+    localStorage.removeItem('rookhub_game_tab');
+    localStorage.removeItem('rookhub_board_view');
+    const route = { snapshot: { paramMap: convertToParamMap({ id: '4' }), queryParamMap: convertToParamMap(query), data: { mode: 'own' } } };
     const { fixture, http } = await setup(true, true, [{ provide: ActivatedRoute, useValue: route }]);
+    const page = fixture.componentInstance;
+    spyOn(page as never, 'createLiveSession' as never).and.callFake(fakeLive as never);
     const nav = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
     fixture.detectChanges();
-    const pgn = '[White "a"]\n[Black "b"]\n\n1. e4 c5 0-1';
-    http.expectOne('/api/games/4').flush({ id: 4, source: 'lichess', white: 'a', black: 'b', result: '0-1', moveCount: 2, pgn,
-      createdAt: '2026-07-16T00:00:00Z' });
-    http.expectOne('/api/view-state/analyze.choice').flush({ mode: 'blind' });
-    expect(nav).toHaveBeenCalledWith(['/analysis'], jasmine.objectContaining({ state: { pgn, blind: true },
-      queryParams: { blind: 1, game: jasmine.any(String) } }));
+    http.expectOne('/api/games/4').flush({ id: 4, source: 'pgn', white: 'a', black: 'b', result: '*', moveCount: 4, pgn: OWN_PGN,
+      createdAt: '2026-07-16T00:00:00Z', ownerSide: 'white', ...game });
+    fixture.detectChanges();
+    flushEvals(http, '/api/games/4/evals', evals);
+    http.match('/api/view-state/analyze.choice').forEach(r => r.flush({ mode }));
+    http.match('/api/view-state/board.view').forEach(r => r.flush(view));
+    fixture.detectChanges();
+    return { fixture, http, page, nav, el: fixture.nativeElement as HTMLElement };
+  }
+  const doneEvals = { ...runningEvals, status: 'done' };
+  beforeEach(() => localStorage.removeItem('rookhub_game_evals'));
+  afterEach(() => localStorage.removeItem('rookhub_game_evals'));
+
+  it('own game: first with evaluations, then the way they were left; a fixed profile setting wins', async () => {
+    const { fixture, page, el, nav } = await openOwn('ask', {}, {}, doneEvals);
+    const toggle = () => el.querySelector('button.evals-toggle') as HTMLButtonElement;
+    expect(page.evalsShown()).withContext('beim ersten Mal').toBeTrue();
+    toggle().click();
+    fixture.detectChanges();
+    expect(localStorage.getItem('rookhub_game_evals')).toBe('0');
+    expect(page.evalsShown()).toBeFalse();
+    expect(page.bestArrows().length + Object.keys(page.moveMarks()).length).toBe(0);
+    expect(page.moveBadge()).toBeNull();
+    expect(el.querySelector('app-game-recap')).toBeNull();
+    expect(page.presentView()?.lines).withContext('ohne Bewertungen auch fürs Publikum keine').toBeUndefined();
+    toggle().click();
+    fixture.detectChanges();
+    expect(toggle().getAttribute('aria-pressed')).toBe('true');
+    expect(page.presentView()?.lines).toBeDefined();
+    expect(page.presentView()?.evaluation).toBe(page.presentView()?.lines?.[0]?.evalText);
+    expect(el.querySelector('app-game-recap')).not.toBeNull();
+    expect(nav).not.toHaveBeenCalled();
+    TestBed.resetTestingModule();
+    expect((await openOwn('engine', {}, {}, doneEvals)).page.evalsShown()).toBeTrue();
+    TestBed.resetTestingModule();
+    expect((await openOwn('blind', {}, {}, doneEvals)).page.evalsShown()).toBeFalse();
+    TestBed.resetTestingModule();
+    localStorage.setItem('rookhub_game_evals', '0');
+    expect((await openOwn('ask', {}, {}, doneEvals)).page.evalsShown()).withContext('wie zuletzt').toBeFalse();
+    TestBed.resetTestingModule();
+    expect((await openOwn('engine', {}, {}, doneEvals)).page.evalsShown()).withContext('feste Vorgabe').toBeTrue();
   });
 
-  // 0.900.0 (Wunsch 2026-11-08): Partieseite = „Mit Engine“, oben „Ohne Engine“ → Analysebrett mit Rücksprung hierher;
-  // `?blind=1` springt gleich dorthin (Adresse ersetzt).
-  it('?blind=1: gleich aufs Analysebrett ohne Engine, mit der Partieseite als Rücksprung', async () => {
-    const route = { snapshot: { paramMap: convertToParamMap({ id: '4' }), queryParamMap: convertToParamMap({ blind: '1' }), data: { mode: 'own' } } };
-    const { fixture, http } = await setup(true, true, [{ provide: ActivatedRoute, useValue: route }]);
-    const router = TestBed.inject(Router);
-    const nav = spyOn(router, 'navigate').and.resolveTo(true);
-    spyOnProperty(router, 'url').and.returnValue('/games/4?blind=1');
+  it('own game: arrows in a comment show on the board and for the audience, only at their move', async () => {
+    const { page } = await openOwn(null, {}, { pgn: '1. e4 {Gut. [%cal Gd2d4] [%csl Re4]} e5 2. Nf3 Nc6 *' });
+    page.goToMove(0);
+    const engine: never[] = [];
+    expect(page.boardArrows(engine)).toEqual([{ from: 'd2', to: 'd4', brush: 'green' }, { from: 'e4', to: 'e4', brush: 'red' }]);
+    expect(page.boardArrows(engine)).withContext('dieselbe Liste').toBe(page.boardArrows(engine));
+    expect(page.presentView()?.arrows).toEqual([{ from: 'd2', to: 'd4', color: 'green' }, { from: 'e4', to: 'e4', color: 'red' }]);
+    page.goToMove(1);
+    expect(page.boardArrows(engine)).toBe(engine);
+  });
+
+  it('own game: evaluations stay off until the profile setting has arrived', async () => {
+    const { fixture, http } = await setup(true, true);
+    const page = fixture.componentInstance;
     fixture.detectChanges();
-    const pgn = '[White "a"]\n[Black "b"]\n\n1. e4 c5 0-1';
-    http.expectOne('/api/games/4').flush({ id: 4, source: 'lichess', white: 'a', black: 'b', result: '0-1', moveCount: 2, pgn,
-      createdAt: '2026-07-16T00:00:00Z' });
-    http.match(() => true).forEach(r => r.request.method === 'POST' ? r.flush({ analysis: { id: 1 }, reused: true }) : null);
-    expect(nav).toHaveBeenCalledWith(['/analysis'], { state: { pgn, blind: true },
-      queryParams: { blind: 1, game: '/games/4' }, replaceUrl: true });
+    http.expectOne('/api/games/4').flush({ id: 4, source: 'pgn', white: 'a', black: 'b', result: '*', moveCount: 4, pgn: OWN_PGN, createdAt: '2026-07-16T00:00:00Z' });
+    fixture.detectChanges();
+    flushEvals(http, '/api/games/4/evals', doneEvals);
+    fixture.detectChanges();
+    expect(page.evalsShown()).toBeFalse();
+    expect(page.bestArrows()).toEqual([]);
+    http.expectOne('/api/view-state/analyze.choice').flush({ mode: 'engine' });
+    expect(page.evalsShown()).withContext('eigene Einstellung steht noch aus').toBeFalse();
+    http.expectOne('/api/view-state/board.view').flush(null);
+    expect(page.evalsShown()).toBeTrue();
+  });
+
+  it('own game: the old addresses ?blind=1 and ?ask=1 stay here, without asking and without analysing', async () => {
+    for (const [query, mode, shown] of [[{ blind: '1' }, 'engine', false], [{ ask: '1' }, 'engine', true]] as const) {
+      const { http, page, nav } = await openOwn(mode, query);
+      expect(nav).toHaveBeenCalledOnceWith([], jasmine.objectContaining({ queryParams: { blind: null, ask: null }, replaceUrl: true }));
+      expect(page.evalsShown()).toBe(shown);
+      http.expectNone(r => r.method === 'POST' && r.url.endsWith('/analyze'));
+      expect(document.querySelector('app-analyze-choice-dialog')).toBeNull();
+      TestBed.resetTestingModule();
+    }
+  });
+
+  it('own game: icons with a name instead of text, only “analyze” keeps its text', async () => {
+    const { fixture, page, el } = await openOwn('ask');
+    page.onBoardMove({ from: 'd2', to: 'd4', san: 'd4', fen: 'rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq - 0 1' });
+    fixture.detectChanges();
+    for (const c of ['live-toggle', 'evals-toggle', 'split-toggle', 'nav-game', 'room-btn', 'view-btn', 'to-analysis-btn', 'promote', 'remove']) {
+      const b = el.querySelector('button.' + c)!;
+      expect(b.querySelector('mat-icon')!.textContent!.trim()).withContext(c).toBe(b.textContent!.trim());
+      expect(b.getAttribute('aria-label')).withContext(c).toBeTruthy();
+    }
+    expect(el.querySelector('button.analyze')!.textContent).toContain('games.analyze');
+  });
+
+  it('own game: keys for engine, evaluations, lines, notes and deleting; none of them in a text field', async () => {
+    localStorage.setItem('rookhub_game_evals', '0');
+    const { fixture, page, el } = await openOwn('ask', {}, {}, doneEvals);
+    const press = (key: string, target: EventTarget = document.body, more: KeyboardEventInit = {}) => {
+      const e = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...more });
+      target.dispatchEvent(e);
+      fixture.detectChanges();
+      return e.defaultPrevented;
+    };
+    document.body.appendChild(fixture.nativeElement);
+    press('w');
+    expect(page.evalsShown()).toBeTrue();
+    press('End');
+    expect(page.service.currentMoveIndex).toBeGreaterThan(0);
+    press('ArrowLeft', document.body, { shiftKey: true });
+    expect(page.service.currentMoveIndex).toBe(-1);
+    expect(press('Delete')).withContext('Partiezüge sind nicht löschbar').toBeFalse();
+    expect(page.shortcuts()).not.toContain('removeLine');
+
+    page.onBoardMove({ from: 'd2', to: 'd4', san: 'd4', fen: 'rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq - 0 1' });
+    fixture.detectChanges();
+    expect(page.shortcuts()).toEqual(jasmine.arrayContaining(['out', 'variantUp', 'removeLine', 'note', 'engine', 'evals', 'analysis']));
+    press('ArrowUp');
+    expect([page.study.shown(), page.service.currentMoveIndex]).toEqual([null, 0]);
+    press('ArrowDown');
+    expect(page.study.shown()?.san).toBe('d4');
+    press('n');
+    const field = el.querySelector('app-calc-annotate-card textarea')!;
+    expect(document.activeElement).withContext('n geht ins Kommentarfeld').toBe(field);
+    expect([press('w', field), press('Delete', field), page.evalsShown(), page.study.shown()?.san]).toEqual([false, false, true, 'd4']);
+    press('Delete', document.body, { repeat: true });
+    expect(page.study.shown()?.san).withContext('gehaltene Taste löscht nicht weiter').toBe('d4');
+    press('Delete');
+    expect(page.study.view()).toBeNull();
+    press('e');
+    expect(page.liveOn()).toBeTrue();
+    fixture.nativeElement.remove();
+  });
+
+  it('own game: a move is saved as a variation without the engine; looking around saves nothing', async () => {
+    const { fixture, http, page, el } = await openOwn('ask');
+    http.expectNone(r => r.url.startsWith('/api/line-studies'));
+    expect(el.querySelector('app-game-study-head')!.textContent).toContain('games.study.state.new');
+    const back = () => el.querySelector('button.nav-game') as HTMLButtonElement;
+    expect(back().disabled).toBeTrue();
+    page.service.goToStart();
+    fixture.detectChanges();
+    page.onBoardMove({ from: 'd2', to: 'd4', san: 'd4', fen: 'rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq - 0 1' });
+    fixture.detectChanges();
+    expect(el.querySelector('app-game-study-head')!.textContent).toContain('games.study.state.saving');
+    expect(page.liveOn()).toBeFalse();
+    expect(back().disabled).toBeFalse();
+    page.flushStudy();
+    const put = http.expectOne({ method: 'PUT', url: '/api/line-studies' });
+    expect(put.request.body.createOnly).toBeTrue();
+    put.flush('x', { status: 500, statusText: 'x' });
+    fixture.detectChanges();
+    const retry = el.querySelector('app-game-study-head button.failed') as HTMLButtonElement;
+    expect(retry.textContent).toContain('games.study.state.failed');
+    retry.click();
+    http.expectOne({ method: 'PUT', url: '/api/line-studies' }).flush({ id: 1, revealed: false, analyzed: 0, total: 0 });
+    fixture.detectChanges();
+    expect(el.querySelector('app-game-study-head')!.textContent).toContain('games.study.state.saved');
+    expect(el.querySelector('.var-move.active')!.textContent!.trim()).toBe('1.d4');
+  });
+
+  it('own game: notes and deleting from the move list, with undo; game moves cannot be deleted', async () => {
+    const { fixture, page, el } = await openOwn('ask');
+    const btn = (c: string) => el.querySelector(`app-game-study-tools button.${c}`) as HTMLButtonElement;
+    page.service.goToStart();
+    fixture.detectChanges();
+    expect(btn('remove')).withContext('Partiezug').toBeNull();
+    page.onBoardMove({ from: 'd2', to: 'd4', san: 'd4', fen: 'rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq - 0 1' });
+    fixture.detectChanges();
+    (el.querySelector('app-calc-annotate-card .calc-sym') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(el.querySelector('.var-move')!.textContent!.trim()).toMatch(/^1\.d4[!?]+$/);
+    expect(el.querySelector('app-calc-annotate-card .calc-sym--on')).not.toBeNull();
+    const text = el.querySelector('app-calc-annotate-card textarea') as HTMLTextAreaElement;
+    text.value = 'Mein Plan'; text.dispatchEvent(new Event('input'));
+    page.backToGame();                       // Entwurf gehört dem Variantenzug, nicht dem Zug danach
+    fixture.detectChanges();
+    text.dispatchEvent(new Event('blur'));
+    fixture.detectChanges();
+    expect(el.querySelector('.var-cmt')!.textContent).toBe('Mein Plan');
+    (el.querySelector('.var-move') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    const snack = spyOn(TestBed.inject(SnackbarService), 'show').and.returnValue({ onAction: () => new BehaviorSubject(undefined), dismiss: () => undefined } as never);
+    btn('remove').click();
+    fixture.detectChanges();
+    expect(snack).toHaveBeenCalledWith('games.study.removed', jasmine.objectContaining({ action: 'common.undo' }));
+    expect(el.querySelector('.var-move')).withContext('gleich zurückgenommen').not.toBeNull();
+  });
+
+  it('own game: a comment draft survives a move on the board and leaving; the board stays the same element', async () => {
+    const { fixture, http, page, el } = await openOwn('ask');
+    page.service.goToStart();
+    fixture.detectChanges();
+    const board = el.querySelector('.board-wrap app-chess-board');
+    const move = (from: string, to: string, san: string, fen: string) => { page.onBoardMove({ from, to, san, fen }); fixture.detectChanges(); };
+    const type = (t: string) => {
+      const f = el.querySelector('app-calc-annotate-card textarea') as HTMLTextAreaElement;
+      f.value = t; f.dispatchEvent(new Event('input')); fixture.detectChanges();
+    };
+    move('d2', 'd4', 'd4', 'rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq - 0 1');
+    expect(el.querySelector('.board-wrap app-chess-board')).toBe(board);
+    type('erster');
+    move('d7', 'd5', 'd5', 'rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq - 0 2');   // ohne blur
+    type('zweiter');
+    page.flushStudy();
+    const tree = JSON.stringify(http.expectOne({ method: 'PUT', url: '/api/line-studies' }).request.body.tree);
+    expect(tree).toContain('erster');
+    expect(tree).toContain('zweiter');
+  });
+
+  it('own game: moves, review and lookup as tabs on the right; the comment line is no tab, the last tab is remembered', async () => {
+    localStorage.setItem('rookhub_game_evals', '0');
+    const { fixture, page, el } = await openOwn('ask', {}, {}, doneEvals);
+    const tab = (id: string) => el.querySelector(`[role=tab][data-tab=${id}]`) as HTMLButtonElement;
+    const panel = (id: string) => el.querySelector('#board-panel-' + id) as HTMLElement;
+    const visible = (e: HTMLElement) => getComputedStyle(e).display !== 'none';
+    const chosen = () => ['moves', 'review', 'lookup'].filter(id => tab(id).getAttribute('aria-selected') === 'true' && visible(panel(id)));
+    expect(chosen()).toEqual(['moves']);
+    expect(el.querySelector('app-board-tabs app-calc-annotate-card')).toBeNull();
+    expect(panel('lookup').querySelector('app-similar-games')).not.toBeNull();
+    expect(el.querySelector('app-game-review .review')).withContext('bleibt im DOM').not.toBeNull();
+    page.mistakes.set({ white: [{ ply: 1 } as never], black: [] });
+    tab('review').click();
+    fixture.detectChanges();
+    expect(chosen()).toEqual(['review']);
+    expect(visible(panel('moves'))).toBeFalse();
+    expect((el.querySelector('app-calc-annotate-card textarea') as HTMLElement).offsetParent).withContext('am PC immer da').not.toBeNull();
+    expect(localStorage.getItem('rookhub_game_tab')).toBe('review');
+    expect(getComputedStyle(el.querySelector('app-game-review')!).display).withContext('Bewertungen aus').toBe('none');
+    expect(panel('review').querySelector('button.mistakes')).not.toBeNull();
+    (el.querySelector('.evals-show') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(getComputedStyle(el.querySelector('app-game-review')!).display).not.toBe('none');
+    expect(el.querySelector('app-game-review app-eval-graph')).not.toBeNull();
+    expect(el.querySelector('app-game-review button.title')).toBeNull();
+
+    // → wechselt den Reiter und blättert nicht zusätzlich in der Partie.
+    const at = page.service.currentMoveIndex;
+    tab('review').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
+    fixture.detectChanges();
+    expect([chosen(), page.service.currentMoveIndex]).toEqual([['lookup'], at]);
+    localStorage.removeItem('rookhub_game_tab');
+  });
+
+  it('own game: in a narrow column the tab names stand below their icon instead of breaking inside a word', async () => {
+    const { el } = await openOwn('ask');
+    const tabs = el.querySelector('app-board-tabs') as HTMLElement, button = el.querySelector('[data-tab=lookup]') as HTMLElement;
+    tabs.style.width = '280px';
+    expect(getComputedStyle(button).flexDirection).toBe('column');
+    tabs.style.width = '410px';
+    expect(getComputedStyle(button).flexDirection).toBe('row');
+  });
+
+  it('own game: the comment field takes several lines (Enter is a new line)', async () => {
+    const { el } = await openOwn('ask');
+    const field = el.querySelector('.notes-section app-calc-annotate-card textarea') as HTMLTextAreaElement;
+    const enter = new KeyboardEvent('keydown', { key: 'Enter', cancelable: true, bubbles: true });
+    field.dispatchEvent(enter);
+    expect(enter.defaultPrevented).toBeFalse();
+  });
+
+  it('own game: switches sit below the board, the live engine above the tabs; the head says what is saved', async () => {
+    const { fixture, el } = await openOwn('ask');
+    expect(el.querySelector('.moves-top')).toBeNull();
+    (el.querySelector('.nav button.live-toggle') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(Array.from(el.querySelector('.moves-top')!.children).map(x => x.tagName.toLowerCase())).toEqual(['app-live-engine-panel']);
+    expect(el.querySelector('.side-section > app-live-engine-panel')).toBeNull();
+    expect(el.querySelector('.moves-section > app-game-study-head')!.textContent).toContain('games.study.state.new');
+  });
+
+  const D4 = { from: 'd2', to: 'd4', san: 'd4', fen: 'rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq - 0 1' };
+  const D5 = { from: 'd7', to: 'd5', san: 'd5', fen: 'rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq - 0 2' };
+  const C4 = { from: 'c2', to: 'c4', san: 'c4', fen: 'rnbqkbnr/pppppppp/8/8/2P5/8/PP1PPPPP/RNBQKBNR b KQkq - 0 1' };
+
+  it('own game: the comment field names the move, also above the board', async () => {
+    const { fixture, page, el } = await openOwn('ask');
+    page.service.goToStart();
+    fixture.detectChanges();
+    const field = () => el.querySelector('app-calc-annotate-card textarea') as HTMLTextAreaElement;
+    expect([field().placeholder, el.querySelector('.board-name')!.textContent]).toEqual(['games.study.commentStart', 'gameAnalysis.startPosition']);
+    page.onBoardMove(D4);
+    fixture.detectChanges();
+    expect(el.querySelector('.board-name')!.textContent).toBe('1.d4');
+    expect(field().placeholder).toBe('games.study.commentTo');
+    expect(el.querySelector('.move.active')).toBeNull();   // Ausgangsstellung: kein Partiezug
+    page.backToGame(); page.goToMove(0); page.onBoardMove({ ...D5, fen: 'rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2' });
+    fixture.detectChanges();
+    expect(el.querySelector('.board-name')!.textContent).toBe('1…d5');
+    expect(el.querySelector('.move.active')!.classList).withContext('Partiezug nur blass').toContain('fork');
+  });
+
+  it('own game: second board shows the variation next to the game; a move on the first board starts a new one', async () => {
+    const { fixture, page, el } = await openOwn('ask');
+    page.service.goToStart();
+    page.onBoardMove(D4);
+    fixture.detectChanges();
+    const first = el.querySelector('.board-wrap app-chess-board');
+    (el.querySelector('button.split-toggle') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    const fens = () => fixture.debugElement.queryAll(By.directive(ChessBoardComponent)).map(d => (d.componentInstance as ChessBoardComponent).fen.split(' ')[0]);
+    const start = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR';
+    expect(fens()).toEqual([start, D4.fen.split(' ')[0]]);
+    expect(el.querySelector('.board-wrap app-chess-board')).withContext('bleibt dasselbe Element').toBe(first);
+    page.onBoardMove(D5);
+    fixture.detectChanges();
+    expect(fens()[1]).toBe(D5.fen.split(' ')[0]);
+    page.onFirstBoardMove(C4);
+    fixture.detectChanges();
+    expect(fens()).toEqual([start, C4.fen.split(' ')[0]]);
+    expect(page.study.view()!.variations[0].length).withContext('zweite Variante, die erste bleibt').toBe(2);
+    expect(page.liveOn()).toBeFalse();
+  });
+
+  it('own game: a pinned position stays on the second board while the first one moves on', async () => {
+    const { fixture, page, el } = await openOwn('ask');
+    page.service.goToStart();
+    page.onBoardMove(D4);
+    key('x'); fixture.detectChanges();
+    const second = () => fixture.debugElement.query(By.directive(SecondBoardComponent)).componentInstance as SecondBoardComponent;
+    expect([page.view.split(), second().mode(), second().fen()]).toEqual([true, 'pin', D4.fen]);
+    page.backToGame(); page.service.goToEnd(); fixture.detectChanges();
+    expect(second().fen()).toBe(D4.fen);
+    expect(el.querySelector('app-second-board .name')!.textContent).toBe('1.d4');
+    expect(el.querySelector('.board-name')!.textContent).toBe('2…Nc6');
+    key('z'); fixture.detectChanges();
+    expect(el.querySelector('app-second-board')).toBeNull();
+    key('2'); expect(page.tabs.active()).toBe('review');
+    key('1'); expect(page.tabs.active()).toBe('moves');
+  });
+
+  it('own game: opens the way it was adjusted for this device; that beats the profile setting', async () => {
+    const { page, el } = await openOwn('blind', {}, {}, noEvals, { ownGames: { pc: { evals: true, split: true, tab: 'lookup', splitSize: 300 }, phone: { evals: false } } });
+    expect([page.evalsShown(), page.view.split(), page.tabs.active()]).toEqual([true, true, 'lookup']);
+    expect(localStorage.getItem('rookhub_game_tab')).withContext('keine eigene Wahl').toBeNull();
+    expect((el.querySelector('.viewer') as HTMLElement).style.getPropertyValue('--hand')).toBe('300px');
+  });
+
+  // Partie mit Varianten hochgeladen: die Zugliste zeigte nur die gespielten Züge und einen Weg in die Analyse gab es nur im ⋮
+  it('own analysis: variations in the move list, a click shows them on the board, button opens the analysis at this move', async () => {
+    const { fixture, http } = await setup(true, true);
+    const page = fixture.componentInstance;
+    spyOn(page as never, 'createLiveSession' as never).and.callFake(fakeLive as never);
+    const nav = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    fixture.detectChanges();
+    const pgn = '1. e4 {Gut. 1. d4 d5} e5 2. Nf3 Nc6 *';
+    http.expectOne('/api/games/4').flush({ id: 4, source: 'pgn', white: 'a', black: 'b', result: '*', moveCount: 4, pgn,
+      createdAt: '2026-07-16T00:00:00Z', hasAnalysisTree: true });
+    const tree = parsePgnTree('1. e4 $1 {Gut.} (1. d4 d5 2. c4) 1... e5 2. Nf3 (2. f4 $5 exf4) 2... Nc6 *')!;
+    const req = http.expectOne(r => r.url.startsWith('/api/line-studies'));
+    expect(req.request.method).toBe('GET');
+    expect(req.request.params.get('analyze')).withContext('nur lesen').toBe('false');
+    req.flush({ id: 1, gameKey: 'k', startFen: tree.root.fen, title: null, tree: toDto(tree.root).tree, current: -1, revealed: false, analyzed: 0, total: 0 });
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    const vars = () => Array.from(el.querySelectorAll<HTMLButtonElement>('.moves-section .var-move'));
+    expect(vars().map(v => v.textContent!.trim())).toEqual(['1.d4', 'd5', '2.c4', '2.f4!?', 'exf4']);
+    expect(el.querySelector('.moves-section .comment-row')!.textContent!.trim()).withContext('ohne eingefaltete Variante').toBe('Gut.');
+    expect(el.querySelector('.moves-section .move .note')!.textContent).toBe('!');
+
+    page.service.goToEnd();
+    fixture.detectChanges();
+    vars()[3].click(); fixture.detectChanges(); fixture.detectChanges();
+    expect(page.positionFen()).toContain('PPPP2PP');           // f2-f4 steht auf dem Brett
+    expect(page.service.currentMoveIndex).toBe(1);              // die Partie steht am Abzweig
+    expect(el.querySelector('.engine-line-bar')).withContext('steht in der Zugliste').toBeNull();
+    expect(vars()[3].classList).toContain('active');
+    key('ArrowRight'); fixture.detectChanges();
+    expect(vars().filter(v => v.classList.contains('active')).map(v => v.textContent!.trim())).toEqual(['exf4']);
+    key('Escape'); fixture.detectChanges();
+    expect(vars().some(v => v.classList.contains('active'))).toBeFalse();
+
+    // Der Zug, an dem die Variante abzweigt: die Partie steht schon dort, der Klick muss trotzdem zu ihm führen.
+    vars()[4].click(); fixture.detectChanges(); fixture.detectChanges();
+    expect(page.positionFen()).toContain('4Pp2');
+    el.querySelectorAll<HTMLButtonElement>('.moves-section .move')[page.service.currentMoveIndex].click();
+    fixture.detectChanges(); fixture.detectChanges();
+    expect(vars().some(v => v.classList.contains('active'))).toBeFalse();
+    expect([page.positionFen(), page.service.currentMoveIndex]).toEqual([page.service.currentFen, 1]);
+
+    el.querySelector<HTMLButtonElement>('.to-analysis-btn')!.click();
+    expect(nav).toHaveBeenCalledWith(['/analysis'], jasmine.objectContaining({ state: { pgn, ply: 2 } }));
+  });
+
+  it('own analysis: a loading error keeps the plain game', async () => {
+    const { fixture, http } = await setup(true, true);
+    fixture.detectChanges();
+    http.expectOne('/api/games/4').flush({ id: 4, source: 'pgn', white: 'a', black: 'b', result: '*', moveCount: 2, pgn: '1. e4 e5 *',
+      createdAt: '2026-07-16T00:00:00Z', hasAnalysisTree: true });
+    http.expectOne(r => r.url.startsWith('/api/line-studies')).flush('x', { status: 500, statusText: 'x' });
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelectorAll('.moves-section .move').length).toBe(2);
+    expect(el.querySelector('.var-move')).toBeNull();
   });
 
   it('own mode: a missing game says so (not the „shared link" text) and leads back to my games', async () => {
@@ -1048,6 +1420,8 @@ describe('SharedGameComponent', () => {
       id: 4, source: 'lichess', white: 'a', black: 'b', result: '0-1', shareToken: 'tok4', moveCount: 2,
       pgn: '[White "a"]\n[Black "b"]\n\n1. e4 c5 0-1', createdAt: '2026-07-16T00:00:00Z', ownerSide: 'black',
     });
+    http.expectOne('/api/view-state/analyze.choice').flush({ mode: 'engine' });   // nur mit sichtbaren Bewertungen
+    http.expectOne('/api/view-state/board.view').flush(null);
     fixture.detectChanges();
     const page = fixture.componentInstance;
     http.expectNone('/api/games/4/recap');   // vor der fertigen Analyse gibt es nichts zu erzählen
@@ -1076,6 +1450,8 @@ describe('SharedGameComponent', () => {
       id: 4, source: 'lichess', white: 'a', black: 'b', result: '0-1', shareToken: 'tok4', moveCount: 2,
       pgn: '[White "a"]\n[Black "b"]\n\n1. e4 c5 0-1', createdAt: '2026-07-16T00:00:00Z',
     });
+    http.expectOne('/api/view-state/analyze.choice').flush({ mode: 'engine' });
+    http.expectOne('/api/view-state/board.view').flush(null);
     jasmine.clock().install();
     try {
       fixture.componentInstance.reviewStatus.set('done');
@@ -1301,8 +1677,6 @@ describe('SharedGameComponent Layout', () => {
   it('puts the header actions in one row on phones and moves rare ones to the ⋮', () => {
     expect(mobile).toMatch(/\.header-actions \{ ?grid-column: 1 \/ -1; flex-direction: row;/);
     expect(mobile).toMatch(/\.wide-only \{ ?display: none/);
-    // UI-Sweep 2026-11-10 (d10-rk-partiekopf-fuenf-sekundaerknoepfe): Original/Teilen stehen überall im ⋮ — kein .narrow-only mehr.
-    expect(css).not.toContain('.narrow-only');
     expect(desk).not.toMatch(/\.wide-only \{ ?display: none/);
     // „Kurz erzählt" kürzt seit der Nachrunde gemessen auf drei Zeilen (game-recap.component.spec.ts).
   });

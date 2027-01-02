@@ -43,6 +43,8 @@ export interface SavedGame {
   tags?: string[];
   /** Turnier der Partie (0.954.0, vom Server gelesen: Liga der Vereinspartie, sonst PGN-Kopf), z. B. „TMM Landesliga 2025/2026 · R5“; `null` = keins. */
   event?: string | null;
+  /** Es gibt eine eigene Analyse dazu: Varianten, Symbole oder Kommentare. Nur für den Besitzer. */
+  hasAnalysisTree?: boolean;
   /** Zusammenfassung zur Partie (0.954.0): eigene oder die der verbundenen Vereinspartie; `null` = keine. */
   summary?: SavedGameSummaryState | null;
 }
@@ -96,6 +98,8 @@ export interface PgnImportResult {
   /** Angelegte und schon vorhandene Partien, in Reihenfolge des Textes. */
   ids: number[];
   failed: PgnImportFailure[];
+  /** Partien, deren Varianten und Kommentare nicht als Analyse gespeichert wurden. */
+  analysesNotSaved?: number;
 }
 
 export interface PgnImportFailure {
@@ -128,8 +132,10 @@ export interface SharedGame {
   ownGameId?: number | null;
   /** „Kurz erzählt" (0.541.0): die Partie in zwei, drei Sätzen — dieselbe Zeile steht in der Link-Vorschau. */
   recap?: string | null;
-  /** Vereinspartie (0.653.0): nur das Jahr ist bekannt, kein Datum. */
+  /** Statt eines Datums nur das Jahr (Vereins- und Meisterpartien); `null` = unbekannt. */
   year?: number | null;
+  /** Turnier und Ort einer Meisterpartie. */
+  event?: string | null;
 }
 
 /** Eine Partie der LeagueHub-Vereins-Datenbank, wie `GET /api/league/club/games/{id}` sie liefert (nur, was die Seite braucht). */

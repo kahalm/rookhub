@@ -120,10 +120,12 @@ public sealed partial class AnalysisRoomService
 
     internal static string Hash(string key) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key))).ToLowerInvariant();
 
-    /// <summary>Bearbeiten erlaubt? Konto des Erstellers ODER der richtige Schlüssel (zeitkonstant verglichen).</summary>
+    /// <summary>Bearbeiten erlaubt? Konto des Erstellers, der richtige Schlüssel (zeitkonstant verglichen) oder die Regel „alle
+    /// schreiben“. Was die Schreibregel davon übrig lässt, sagt <see cref="RoomRules.MayWrite"/>.</summary>
     public static bool CanEdit(AnalysisRoom row, int? userId, string? key)
     {
         if (row.OwnerUserId is { } owner && userId == owner) return true;
+        if (row.WriteRule == RoomRules.WriteAll) return true;
         if (string.IsNullOrEmpty(key) || key.Length > 64) return false;
         return CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(Hash(key)), Encoding.ASCII.GetBytes(row.EditKeyHash));
     }
@@ -214,7 +216,7 @@ public sealed partial class AnalysisRoomService
             {
                 Id = RoomNotes.NewId(), Path = RoomTree.Key(RoomTree.PathOf(node)),
                 Text = text.Length > RoomNotes.MaxCommentLength ? text[..RoomNotes.MaxCommentLength] : text,
-                By = req.ParticipantId!, Uid = userId, Name = creator, At = now,
+                By = req.ParticipantId!, Uid = userId, Name = creator, At = now, Seed = true,
             });
         }
         var current = req.Current ?? [];
@@ -235,7 +237,9 @@ public sealed partial class AnalysisRoomService
                 Token = token, OwnerUserId = userId, Title = CleanTitle(req.Title), EditKeyHash = Hash(key), StartFen = fen, TreeJson = treeJson, NotesJson = notesJson,
                 SizeBytes = size,
                 Version = 0, Mode = ModeFree, LeaderId = req.ParticipantId, PositionPath = pos, CreatedAt = now, LastActivityAt = now,
+                SourceLine = req.Study ? RoomTree.Key(tree.Mainline()) : null,
             };
+            RoomRules.TryApply(row, req.Rules, req.Mode, req.Engine);
             _db.AnalysisRooms.Add(row);
             await _db.SaveChangesAsync(ct);
             return (CreateResult.Ok, row, key);
@@ -253,7 +257,8 @@ public sealed partial class AnalysisRoomService
     public static AnalysisRoomDto ToDto(AnalysisRoom row, bool canEdit, bool isOwner, string? key = null) =>
         new(row.Token, row.StartFen, RoomTree.Parse(row.TreeJson).ToDto(), row.Version, row.Mode, row.LeaderId,
             RoomTree.ParseKey(row.PositionPath), row.LastMoveBy, canEdit, isOwner, key, RoomNotes.Parse(row.NotesJson).ToDto(),
-            NormalizeEngine(row.EngineMode), row.Title);
+            NormalizeEngine(row.EngineMode), row.Title, RoomRules.Of(row),
+            isOwner && row.SourceLine is not null ? RoomTree.ParseKey(row.SourceLine) : null, row.OwnerUserId is not null);
 
     /// <summary>Engine-Stufe aus der Spalte (unbekannt/leer = frei).</summary>
     public static string NormalizeEngine(string? engine) => engine is EngineEval or EngineOff ? engine : EngineFree;
@@ -263,6 +268,7 @@ public sealed partial class AnalysisRoomService
         v = row.Version, startFen = row.StartFen, tree = RoomTree.Parse(row.TreeJson).ToDto(), mode = row.Mode,
         leader = row.LeaderId, pos = RoomTree.ParseKey(row.PositionPath), lastMoveBy = row.LastMoveBy,
         notes = RoomNotes.Parse(row.NotesJson).ToDto(), engine = NormalizeEngine(row.EngineMode), title = row.Title,
+        rules = RoomRules.Of(row),
     };
 
     public enum OpResult
@@ -280,7 +286,7 @@ public sealed partial class AnalysisRoomService
     public static readonly IReadOnlySet<string> Ops = new HashSet<string>(StringComparer.Ordinal)
     {
         "addMove", "remove", "promote", "mainline", "goto", "mode", "lead",
-        "glyph", "comment", "editComment", "deleteComment", "shapes", "clearShapes", "engine",
+        "glyph", "comment", "editComment", "deleteComment", "shapes", "clearShapes", "engine", "rules", "giveLead",
     };
 
     /// <summary>Eine Operation anwenden (außer <c>cursor</c>, siehe <see cref="SetCursor"/>); <paramref name="address"/> =
@@ -319,6 +325,7 @@ public sealed partial class AnalysisRoomService
         string? uci = null;
         var pos = RoomTree.ParseKey(row.PositionPath);
         var owner = row.OwnerUserId is { } ownerId && ownerId == userId;
+        if (!RoomRules.MayWrite(row, kind, isLeader, owner)) return (OpResult.Forbidden, null);
         var notes = RoomNotes.Parse(row.NotesJson);
         var sizeBefore = row.SizeBytes > 0 ? row.SizeBytes : AnalysisRoomLimits.SizeOf(row.TreeJson, row.NotesJson);
         var participantsBefore = notes.ParticipantBytes;
@@ -349,7 +356,7 @@ public sealed partial class AnalysisRoomService
                 if (parent.Child(uci) is null)
                 {
                     if (tree.Count >= RoomTree.MaxNodes) return (OpResult.TooLarge, null);
-                    tree.Add(parent, uci);
+                    tree.Add(parent, uci, pid);
                     treeChanged = true;
                 }
                 // Im gemeinsamen Brett zieht der Zug alle mit; im freien Modus nur der des Leiters (ihm folgt, wer „Folgen“ an hat).
@@ -388,23 +395,35 @@ public sealed partial class AnalysisRoomService
             case "mode":
             {
                 if (req.Mode is not (ModeFree or ModeShared)) return (OpResult.BadRequest, null);
-                if (!isLeader && !owner) return (OpResult.NotLeader, null);
+                if (!RoomRules.MayManage(row, isLeader, owner)) return (OpResult.NotLeader, null);
                 row.Mode = req.Mode;
                 break;
             }
             case "lead":
-                // Engine-Sperre: sonst holte sich jeder die Engine über „Brett übernehmen“. Übernehmen darf dann nur das
-                // Besitzer-Konto — oder jeder, wenn der Leiter nicht mehr da ist (sonst bliebe der Raum ohne Leitung).
-                if (engine != EngineFree && !owner && row.LeaderId is { } current && current != pid && AnalysisRoomHub.IsPresent(room, current))
+                if (!isLeader && !RoomRules.MayTakeLead(row, owner, row.LeaderId is { } current && AnalysisRoomHub.IsPresent(room, current)))
                     return (OpResult.NotLeader, null);
                 if (row.LeaderId != pid) stopLines = true;
                 row.LeaderId = pid;
                 AnalysisRoomHub.SetLeader(room, pid);
                 break;
+            case "giveLead":
+                if (!RoomRules.MayManage(row, isLeader, owner)) return (OpResult.NotLeader, null);
+                if (!IsParticipantId(req.To) || !(AnalysisRoomHub.IsEditorPresent(room, req.To!)
+                        || (row.WriteRule == RoomRules.WriteAll && AnalysisRoomHub.IsPresent(room, req.To!))))
+                    return (OpResult.BadRequest, null);
+                stopLines = row.LeaderId != req.To;
+                row.LeaderId = req.To;
+                AnalysisRoomHub.SetLeader(room, req.To);
+                break;
+            case "rules":
+                if (!RoomRules.MayManage(row, isLeader, owner)) return (OpResult.NotLeader, null);
+                if (!RoomRules.TryApply(row, req.Rules, req.Mode, req.Engine)) return (OpResult.BadRequest, null);
+                stopLines = NormalizeEngine(row.EngineMode) != engine;
+                break;
             case "engine":
             {
                 if (req.Engine is not (EngineFree or EngineEval or EngineOff)) return (OpResult.BadRequest, null);
-                if (!isLeader && !owner) return (OpResult.NotLeader, null);
+                if (!RoomRules.MayManage(row, isLeader, owner)) return (OpResult.NotLeader, null);
                 row.EngineMode = req.Engine;
                 // Neue Stufe = geteilte Linien aus: wer trotz Sperre zeigen will, teilt danach ausdrücklich neu.
                 stopLines = true;
@@ -508,7 +527,7 @@ public sealed partial class AnalysisRoomService
             req.ClientOpId is { Length: <= 64 } cid ? cid : null, row.LastMoveBy)
         {
             Glyph = glyph, Comment = comment, CommentId = commentId, Shapes = shapes, Color = eventColor,
-            Engine = NormalizeEngine(row.EngineMode),
+            Engine = NormalizeEngine(row.EngineMode), Rules = RoomRules.Of(row),
         };
         AnalysisRoomHub.Publish(room, row.Version, AnalysisRoomHub.Frame("op", evt, row.Version));
         if (stopLines) AnalysisRoomHub.StopLines(room);
@@ -710,7 +729,7 @@ public sealed partial class AnalysisRoomService
                 if (AnalysisRoomHub.CurrentLinesFrame(handle.Room) is { } lines) first.Add(lines);
                 var sub = AnalysisRoomHub.Subscribe(handle.Room, first);
                 name = AnalysisRoomHub.Shown(handle.Room, participantId, name);
-                AnalysisRoomHub.Join(handle.Room, participantId, name, user && name.Length > 0, row.LeaderId, color);
+                AnalysisRoomHub.Join(handle.Room, participantId, name, user && name.Length > 0, row.LeaderId, color, editor);
                 return new JoinResult(JoinStatus.Ok, handle, sub);
             }
         }
@@ -750,7 +769,7 @@ public sealed partial class AnalysisRoomService
         row.LastActivityAt = Clock();
         await _db.SaveChangesAsync(ct);
         var evt = new AnalysisRoomOpEvent(row.Version, "title", [], null, row.Mode, row.LeaderId, RoomTree.ParseKey(row.PositionPath),
-            null, null, null, row.LastMoveBy) { Title = row.Title ?? "", Engine = NormalizeEngine(row.EngineMode) };
+            null, null, null, row.LastMoveBy) { Title = row.Title ?? "", Engine = NormalizeEngine(row.EngineMode), Rules = RoomRules.Of(row) };
         AnalysisRoomHub.Publish(handle.Room, row.Version, AnalysisRoomHub.Frame("op", evt, row.Version));
         return OwnerResult.Ok;
     }

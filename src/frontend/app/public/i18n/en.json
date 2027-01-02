@@ -1,4 +1,105 @@
 {
+  "present": {
+    "title": "Present",
+    "end": "End presentation",
+    "window": "Second window here",
+    "windowHint": "Drag it onto the projector or share it in a video call",
+    "blocked": "The browser blocked the window. Allow pop-ups for this site and try again.",
+    "screen": "Another screen",
+    "screenHint": "Connect a projector or TV with a code, from your phone too",
+    "screenLogin": "Connect a projector or TV with a code. You need to be logged in for that.",
+    "codeHint": "The code is shown on the other screen. There, open",
+    "code": "Code",
+    "connect": "Connect",
+    "connected": "Screen connected.",
+    "codeUnknown": "This code does not exist or has expired.",
+    "codeTooMany": "Too many attempts. Wait a minute.",
+    "connectFailed": "Could not connect. Please try again.",
+    "connectTitle": "Connect a screen",
+    "next": "Connected. Now open what you want to show:",
+    "sees": "Audience sees:",
+    "show": {
+      "title": "Title and last move",
+      "arrows": "Arrows and highlights",
+      "moves": "Moves",
+      "comment": "Comment",
+      "engine": "Evaluation and engine arrows",
+      "lines": "Engine lines"
+    },
+    "status": {
+      "window": "Presentation is running and follows you",
+      "screen": "Screen is connected and follows you",
+      "frozen": "Frozen: the audience keeps seeing this picture",
+      "frozenMove": "Frozen: the audience keeps seeing {{move}}",
+      "task": "The audience only sees the exercise",
+      "noBoard": "There is no board here. The audience keeps seeing the last one.",
+      "pickBoard": "Open a page with a board and the audience will see it.",
+      "trouble": "No connection to the screen. Still trying."
+    },
+    "release": "Show solution",
+    "freeze": "Freeze",
+    "unfreeze": "Show now",
+    "score": "Count exercises",
+    "scoringOn": "Exercises count as usual.",
+    "scoringOff": "Exercises do not count right now.",
+    "scoringAlways": "Woodpecker exercises always count.",
+    "windowGone": "The second window was closed. The presentation has ended.",
+    "screenGone": "The other screen is no longer connected.",
+    "screenTitle": "RookHub presentation",
+    "waiting": "Starting in a moment.",
+    "ended": "The presentation has ended. You can close this window.",
+    "paired": "Connected. Starting in a moment.",
+    "scan": "Scan the code with your phone.",
+    "enter": "Or in RookHub: menu, Present, Another screen",
+    "offline": "No connection to RookHub. Still trying."
+  },
+  "boardView": {
+    "title": "Adjust the view",
+    "scope": {
+      "pc": "Applies to {{area}} on a PC. It can differ on your phone.",
+      "phone": "Applies to {{area}} on your phone. It can differ on a PC."
+    },
+    "area": {
+      "ownGames": "your own games",
+      "otherGames": "other people’s games",
+      "positions": "free positions",
+      "repertoires": "repertoires",
+      "courses": "courses"
+    },
+    "evals": "Show evaluations when opening",
+    "evalsHint": "Set here, every game opens this way. The button below the board then only affects the open game.",
+    "save": {
+      "title": "Your moves in your own repertoire",
+      "supplement": "Save to the additions right away",
+      "direct": "Save straight into the repertoire",
+      "directHint": "Only for repertoires that are entirely your own. For courses they go to the additions.",
+      "inRepertoire": "In the repertoire",
+      "ask": "Save only when I add them"
+    },
+    "split": "Second board",
+    "splitHint": "Shows the variation next to the game, or a pinned position.",
+    "tab": "Tab when opening",
+    "tabLast": "Last one used",
+    "tabSetup": "Position",
+    "tabRoom": "Room",
+    "size": "Board size: drag the line between board and moves. Double-click resets it.",
+    "resize": "Drag to resize the board, double-click resets",
+    "changed": "Changed",
+    "reset": "Reset to default",
+    "notSaved": "The server cannot be reached. The change only applies on this device.",
+    "deviceOnly": "Unless you log in, the change only applies on this device.",
+    "pin": "Pin the position",
+    "game": "Game: {{move}}",
+    "main": "Main line: {{move}}",
+    "backToMain": "Back to the main line",
+    "line": "Variation: {{move}}",
+    "lineEmpty": "The variation runs here",
+    "second": {
+      "what": "Content of the second board",
+      "line": "Variation",
+      "pin": "Pinned"
+    }
+  },
   "repertoireTrainer": {
     "resetProgress": "Reset progress",
     "train": "Train",
@@ -180,6 +281,8 @@
     }
   },
   "apiErrors": {
+    "line_study_limit": "You already have 5,000 games with your own analysis. This analysis was not saved; nothing was deleted.",
+    "line_study_too_large": "The analysis would have more than 1,500 moves and was not saved. One you saved earlier stays as it is.",
     "write_target_prep": "Opponent preparations cannot be a write target.",
     "repertoire_color": "This repertoire is set to the other colour and cannot be the target here.",
     "not_write_target": "This repertoire is not (or no longer) the write target for this colour. Please choose the target again.",
@@ -1179,9 +1282,9 @@
     },
     "displayNameHint": "Shown to others instead of “{{username}}”.",
     "analyzeChoice": {
-      "title": "Analyse game",
-      "ask": "Ask every time",
-      "hint": "What “Analyse game” does – ask, always with or always without engine. Applies on all your devices."
+      "title": "Evaluations when opening",
+      "ask": "Depends on the game",
+      "hint": "Whether games open with or without visible evaluations. “Depends on the game”: your own as you last left them on this device, others with. Applies on all your devices."
     },
     "summaryLanguage": {
       "title": "Language of game summaries",
@@ -2955,14 +3058,12 @@
     "browse": {
       "title": "Browse",
       "backToCourse": "Back to the course",
-      "allChapters": "All chapters",
       "noChapter": "Without chapter",
       "lineCount": "{{count}} lines",
       "lineCountOne": "{{count}} line",
       "empty": "This course has no lines.",
       "line": "Line",
       "infoLine": "Explanation line (no quiz)",
-      "selectHint": "Pick a line on the left to view it.",
       "play": "Auto-play",
       "pause": "Pause",
       "prevLine": "Previous line",
@@ -3060,6 +3161,7 @@
     }
   },
   "calc": {
+    "moreSymbols": "More symbols",
     "annotate": "Annotations",
     "clearAnnotations": "Remove symbols",
     "comment": "Comment",
@@ -4615,7 +4717,7 @@
     "notFound": "This game doesn't exist or was removed.",
     "clubNoAccess": "Only members of the club can see this club game.",
     "toMyGames": "To my games",
-    "deleteConfirm": "Delete this saved game?",
+    "deleteConfirm": "Delete the game “{{name}}”? Its saved analysis is deleted with it.",
     "deleteError": "Could not delete the game.",
     "shared": {
       "notFound": "This shared game does not exist or was removed."
@@ -4830,7 +4932,32 @@
     },
     "engineLine": {
       "label": "Variation: engine line",
-      "show": "Show the position after this move"
+      "show": "Show the position after this move",
+      "own": "Your variation (not saved)"
+    },
+    "study": {
+      "commentTo": "Comment on {{move}}",
+      "commentStart": "Comment on the starting position",
+      "evals": "Evaluations",
+      "evalsHidden": "Evaluations are hidden.",
+      "evalsShow": "Show evaluations",
+      "noneHint": "Start “Analyse game” – the graph, move classes, accuracy and your mistakes then appear here.",
+      "noneClub": "This game has not been analysed yet. The club has it analysed automatically; the graph, move classes and accuracy then appear here.",
+      "removed": "Variation deleted",
+      "foreignLine": "This line is not part of your analysis yet. Play a move of your own in it to annotate it.",
+      "tab": {
+        "label": "Game sections",
+        "moves": "Moves",
+        "lookup": "Look up"
+      },
+      "state": {
+        "new": "Your moves are saved",
+        "loading": "Loading …",
+        "saving": "Saving …",
+        "saved": "Saved",
+        "failed": "Not saved – try again",
+        "loadFailed": "Not loaded – try again"
+      }
     },
     "live": {
       "toggle": "Live engine – try your own moves",
@@ -4840,6 +4967,8 @@
       "undo": "Take back",
       "backToGame": "Back to the game",
       "redo": "Forward",
+      "allLines": "Show all lines",
+      "bestLine": "Show best line only",
       "engineMenu": "Live engine",
       "nodes": "{{nodes}} nodes",
       "unreachable": "{{name}} is not answering – running in the browser"
@@ -4909,6 +5038,9 @@
       "clubLinked": "This game is a copy from the club database. If you correct moves and uploaded it (or are a manager), the correction also applies there and to all copies – otherwise your copy becomes a version of its own.",
       "sheetStateFailed": "The saved scoresheet state could not be loaded. Saving only changes the moves and details; the scoresheet reading stays unchanged."
     },
+    "pgnWithAnalysis": "Download PGN with analysis",
+    "ownAnalysis": "My analysis",
+    "ownAnalysisHint": "Your own variations, symbols or comments are saved with this game",
     "pgnCopy": "Copy PGN",
     "pgnCopied": "PGN copied",
     "pgnCopyFailed": "Could not copy the PGN",
@@ -4916,12 +5048,13 @@
       "short": "Upload",
       "button": "Upload PGN",
       "title": "Upload PGN",
-      "hint": "Pick a file or paste the PGN – several games at once work too.",
+      "hint": "Pick a file or paste the PGN – several games at once work too. Variations, symbols and comments become your analysis of the game.",
       "file": "Choose file",
       "paste": "Paste PGN",
       "import": "Upload",
       "summary": "{{imported}} new, {{duplicates}} already there, {{failed}} not imported",
       "truncated": "Only the first 200 games were imported.",
+      "analysesNotSaved": "Saved without variations and comments: {{count}} (too many moves, or no room left for analyses).",
       "failedTitle": "Not imported",
       "reason": {
         "illegal": "a move of the main line is not legal",
@@ -4938,12 +5071,8 @@
     },
     "clubImport": "Add to the club database (LeagueHub)",
     "analyzeChoice": {
-      "title": "Analyse game",
       "engine": "With engine",
-      "engineDesc": "Evaluation graph, move classes and your mistakes – as before.",
-      "blind": "Without engine",
-      "blindDesc": "Click through the game and your own lines with no evaluation. They are saved for you and analysed in the background (not in the game’s accuracy); switch the engine on and off at any time.",
-      "remember": "Remember my choice (change it in your profile)"
+      "blind": "Without engine"
     },
     "summary": {
       "title": "Game summary",
@@ -5000,7 +5129,7 @@
     "masterGame": {
       "title": "Master game",
       "notFound": "This master game does not exist in the explorer.",
-      "lichessTitle": "Lichess game",
+      "guessReady": "Already analysed: with “Guess the move” you guess the game move by move.",
       "guessRunning": "Still being analysed – you can start already.",
       "guessQueued": "Requested, waiting for the engine",
       "guessFailed": "Analysing this game failed.",
@@ -5084,6 +5213,9 @@
       "needMoves": "Play at least one move first.",
       "needClub": "Choose a club first.",
       "needNames": "Enter White and Black first.",
+      "analysisHint": "Variations, symbols and comments are saved as your analysis of this game.",
+      "analysisLost": "The game was saved, but your analysis was not.",
+      "analysisFailed": "Please try again.",
       "mainlineHint": "Only the main line is kept here, variations are left out.",
       "white": "White",
       "black": "Black",
@@ -5245,8 +5377,6 @@
       "loadFailed": "Your saved lines for this game could not be loaded. Nothing is saved until a retry succeeds.",
       "saveFailed": "Your lines could not be saved – the next move tries again."
     },
-    "withoutEngine": "Without engine",
-    "withEngine": "With engine",
     "liveLoadFailed": "The live game could not be loaded.",
     "from": {
       "puzzle": "Puzzle #{{id}}",
@@ -9236,7 +9366,6 @@
   "analysisRoom": {
     "deletedAccount": "Deleted account",
     "start": "Analyse together",
-    "applyPositionFirst": "Apply the position first.",
     "title": "Analyse together",
     "createFailed": "Could not create the room.",
     "opFailed": "That did not work – the board shows the current state again.",
@@ -9276,8 +9405,7 @@
       "free": "Free",
       "follow": "Follow",
       "freeHint": "Free: you move through the shared tree on your own. Follow: your board shows what the leader shows.",
-      "viewerHint": "To change the shared tree you need the link to join in.",
-      "sharedToggle": "Shared board for everyone"
+      "viewerHint": "To change the shared tree you need the link to join in."
     },
     "movedBy": "{{name}} moved",
     "youLead": "You are leading",
@@ -9312,11 +9440,6 @@
     },
     "creating": "Creating the room …",
     "engine": {
-      "level": "Engine for the others",
-      "free": "Free",
-      "eval": "Evaluation only",
-      "off": "Off",
-      "levelHint": "For training: think first. “Off” hides the engine card, arrows, lines and “Show evaluation” from everyone except the leader; “Evaluation only” still allows “Show evaluation”. This is a display rule, not protection against cheating.",
       "lockedOff": "The leader has switched the engine off for this room – think for yourself first.",
       "lockedEval": "The leader allows only “Show evaluation” in this room.",
       "share": "Show my engine",
@@ -9380,6 +9503,74 @@
       "deleteConfirm": "Delete the room “{{name}}” for everyone? The tree, comments and arrows are lost.",
       "leaveConfirm": "Remove “{{name}}” from your list? The room itself stays.",
       "deleteFailed": "That did not work."
+    },
+    "addedHere": "Added in the room",
+    "rules": {
+      "change": "Change rules",
+      "changeHint": "Applies to everyone in the room at once.",
+      "person": "Person",
+      "personLater": "Once they are in the room, you hand them the lead there. Until then you lead.",
+      "nobody": "Nobody who may take part is here yet.",
+      "passOn": "The lead may be passed on",
+      "give": "Give {{name}} the lead",
+      "mustFollow": "Everyone follows the leader.",
+      "lead": {
+        "question": "Who leads?",
+        "me": "Only me",
+        "person": "One particular person",
+        "all": "Everyone"
+      },
+      "follow": {
+        "question": "Do the others have to follow?",
+        "fixed": "Yes, always",
+        "loose": "Yes, but they may break away",
+        "free": "No, everyone moves freely"
+      },
+      "engine": {
+        "question": "Engine",
+        "off": "Off",
+        "eval": "Evaluations only",
+        "free": "Free for everyone"
+      },
+      "write": {
+        "question": "Writing and drawing",
+        "leader": "Only me",
+        "link": "Anyone with the join-in link",
+        "all": "Everyone"
+      }
+    },
+    "bar": {
+      "openOne": "Room open · 1 person",
+      "open": "Room open · {{count}} people",
+      "lead": {
+        "all": "Everyone leads"
+      },
+      "follow": {
+        "fixed": "Everyone follows",
+        "loose": "May break away",
+        "free": "Everyone moves freely"
+      },
+      "engine": {
+        "off": "Engine off",
+        "eval": "Evaluations only",
+        "free": "Engine free"
+      },
+      "write": {
+        "leader": "Only the leader writes",
+        "link": "Writing with the join-in link",
+        "all": "Everyone writes"
+      }
+    },
+    "end": {
+      "button": "End",
+      "title": "End room",
+      "study": "What should go into your analysis of this game?",
+      "history": "What do you want to keep? It is added to your history as a new analysis.",
+      "nothing": "Nothing new came up in the room.",
+      "stays": "After that only you can write in the room. It stays under “My rooms”.",
+      "stay": "Stay in the room",
+      "takeOver": "Take over and end",
+      "done": "Added to your analysis"
     }
   },
   "moveNotation": {
@@ -9678,6 +9869,12 @@
       "other": "Other"
     },
     "action": {
+      "split": "Second board on/off",
+      "pin": "Pin the position",
+      "tabMoves": "“Moves” tab",
+      "tabReview": "Second tab (“Game review”, “Position”, “Lines” or “Room”)",
+      "tabLookup": "“Look up” tab",
+      "customize": "Adjust the view",
       "previous": "Move back",
       "next": "Move forward",
       "first": "To the start",
@@ -9687,6 +9884,7 @@
       "variantDown": "Into the variations, next variation",
       "variantUp": "Previous variation, back to the line",
       "out": "Back to the line",
+      "removeLine": "Delete own line from here",
       "advance": "Continue (flashcard: flip)",
       "hint": "Hint",
       "solution": "Show solution",
@@ -9695,18 +9893,23 @@
       "pause": "Pause line",
       "comments": "Comments on/off",
       "engine": "Engine on/off",
+      "evals": "Evaluations on/off",
       "analysis": "Open in the analysis board",
       "tree": "Show position in the tree",
       "reading": "Reading view on/off",
       "star": "Star on/off (analysis)",
+      "present": "Present",
+      "freeze": "Freeze the presentation",
       "privateTry": "Try privately (analysis room)",
       "photo": "Other photo (scoresheet)",
       "help": "This overview",
+      "room": "Open an analysis room",
       "note": "Write a comment"
     },
     "key": {
       "Shift": "Shift",
       "Home": "Home",
+      "Delete": "Del",
       "End": "End",
       "PageUp": "Page Up",
       "PageDown": "Page Down",

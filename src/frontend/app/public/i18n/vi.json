@@ -916,11 +916,6 @@
       "uiScaleDiag": "Kiểm tra thiết bị: phương thức {{mode}}, bố cục {{layout}} px trên màn hình {{screen}} px, phóng to có hiệu lực: {{ok}}"
     },
     "displayNameHint": "Hiển thị cho người khác thay cho “{{username}}”.",
-    "analyzeChoice": {
-      "title": "Phân tích ván cờ",
-      "ask": "Luôn hỏi",
-      "hint": "“Phân tích ván cờ” làm gì – hỏi, luôn dùng hoặc luôn không dùng công cụ. Áp dụng trên mọi thiết bị của bạn."
-    },
     "summaryLanguage": {
       "title": "Ngôn ngữ tóm tắt ván cờ",
       "sameAsUi": "Giống ngôn ngữ giao diện",
@@ -2101,14 +2096,12 @@
     "calculate": "Tính toán",
     "browse": {
       "title": "Duyệt",
-      "allChapters": "Tất cả chương",
       "noChapter": "Không có chương",
       "lineCount": "{{count}} biến",
       "lineCountOne": "{{count}} biến",
       "empty": "Khóa học này không có biến nào.",
       "line": "Biến",
       "infoLine": "Biến giải thích (không hỏi)",
-      "selectHint": "Chọn một biến bên trái để xem.",
       "play": "Tự chạy",
       "pause": "Tạm dừng",
       "prevLine": "Biến trước",
@@ -3462,7 +3455,7 @@
     "notFound": "Ván này không tồn tại hoặc đã bị xóa.",
     "clubNoAccess": "Chỉ thành viên câu lạc bộ mới xem được ván câu lạc bộ này.",
     "toMyGames": "Đến ván của tôi",
-    "deleteConfirm": "Xóa ván đã lưu này?",
+    "deleteConfirm": "Xóa ván “{{name}}”? Phân tích đã lưu cũng bị xóa.",
     "deleteError": "Không thể xóa ván.",
     "shared": {
       "notFound": "Ván được chia sẻ này không tồn tại hoặc đã bị xóa."
@@ -3769,12 +3762,8 @@
     },
     "clubImport": "Thêm vào cơ sở dữ liệu câu lạc bộ (LeagueHub)",
     "analyzeChoice": {
-      "title": "Phân tích ván cờ",
       "engine": "Có công cụ",
-      "engineDesc": "Biểu đồ đánh giá, phân loại nước đi và lỗi của bạn – như trước.",
-      "blind": "Không có công cụ",
-      "blindDesc": "Bấm xem ván và các biến của riêng bạn mà không có đánh giá. Chúng được lưu cho bạn và phân tích ở chế độ nền (không tính vào độ chính xác của ván); bật tắt công cụ bất cứ lúc nào.",
-      "remember": "Ghi nhớ lựa chọn (đổi trong hồ sơ)"
+      "blind": "Không có công cụ"
     },
     "summary": {
       "title": "Tóm tắt ván cờ",
@@ -4018,8 +4007,6 @@
       "progressShort": "Đã phân tích {{done}}/{{total}}",
       "bestShort": "{{best}}/{{rated}} tốt nhất"
     },
-    "withoutEngine": "Không có công cụ",
-    "withEngine": "Có công cụ",
     "liveLoadFailed": "Không tải được ván đang diễn ra.",
     "nodesProgress": "{{nodes}}/{{goal}} nút",
     "nodes": "Nút"

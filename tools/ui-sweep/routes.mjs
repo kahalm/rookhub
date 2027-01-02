@@ -91,7 +91,7 @@ const TG_TAB = ['.tg-tabs .mat-mdc-tab-body-active .tab-body > *', '.tg-containe
 const LIVE_BOARDS = ['.board-grid app-live-board-card', 'section.live-hint', 'app-share-unavailable', 'app-load-error', 'p.muted'];
 // Fertig, sobald der erste Schnappschuss des Stroms gezeichnet ist (oder ein Hinweis/Fehler steht).
 const LIVE_READY = ':is(.board-grid app-live-board-card, section.live-hint, app-share-unavailable, app-load-error, .live-page p.muted)';
-const COURSE_BROWSE = ['.browse-container .board-pane app-puzzle-board', '.browse-container .line-list .line-row', '.browse-container .empty-state', '.browse-container app-loading-spinner'];
+const COURSE_BROWSE = ['app-line-view app-chess-board', 'app-course-browse .empty-state', 'app-course-browse app-loading-spinner'];
 
 export const ROUTES = [
   // ---------------------------------------------------------------- RookHub
@@ -206,13 +206,13 @@ export const ROUTES = [
   // Turm + Springer gegen Turm: Endspiel-Datenbank statt Browser-Tabelle, dazu „Trotzdem gewinnen" mit Stärkewahl und Maia-Schalter.
   r('rookhub', '/endgames/duel/rook-knight', 'any', { main: ['app-endgame-duel .board-section app-puzzle-board'] }),
   r('rookhub', '/guess/{guessId}', 'any', { main: ['.board-col app-chess-board', '.gb-container mat-card'] }),
-  r('rookhub', '/analysis', 'any', { main: ['.board-wrap app-analysis-board', '.board-col app-position-setup.editor-full'] }),
+  r('rookhub', '/analysis', 'any', { main: ['.board-wrap app-analysis-board', '.board-section app-position-setup.editor-full'] }),
   // „Analysieren“ an einem Live-Brett der Turnierseite (1.026.0): PGN der Live-Partie samt Zügen, Kopf und Uhren.
   r('rookhub', '/analysis?live={liveGameKey}', 'any', { label: 'analysis-live', main: ['.board-wrap app-analysis-board'],
     // „Ohne Engine analysieren“: noch kein eigener Zugbaum zu dieser Partie = 404 (line-study-session.ts fängt es ab).
     expectedFailures: [/^GET \/api\/line-studies\?key=[^ ]+ → 404$/] }),
   // „Ohne Engine analysieren“ (0.855.0/0.895.0): eigene Linien, keine Bewertung — so öffnet `?blind=1` von jeder Partieseite.
-  r('rookhub', '/analysis?blind=1&moves=e2e4,e7e5,g1f3,b8c6,f1b5', 'any', { label: 'analysis-ohne-engine', main: ['.board-wrap app-analysis-board', '.board-col app-position-setup.editor-full'] }),
+  r('rookhub', '/analysis?blind=1&moves=e2e4,e7e5,g1f3,b8c6,f1b5', 'any', { label: 'analysis-ohne-engine', main: ['.board-wrap app-analysis-board', '.board-section app-position-setup.editor-full'] }),
   // „Gemeinsam analysieren“ (1.079.0): Raum über den Link (auch ohne Konto); ungültig → „gibt es nicht (mehr)“-Karte.
   r('rookhub', '/analysis/room/{analysisRoomToken}', 'any', { label: 'analysis-room', main: ['.board-wrap app-analysis-board', '.gone-card'] }),
   // Endspiel-Datenbank unter der Engine (höchstens 7 Steine): Urteil und Zugliste; Antwort kommt über den Server von Lichess.
@@ -224,6 +224,8 @@ export const ROUTES = [
     expectedFailures: [/^GET \/api\/line-studies\?key=[^ ]+ → 404$/, /^PUT \/api\/line-studies → 409$/] }),
   // „Meine Analyseräume“ (1.103.0): eigene und beigetretene Räume; Raum eröffnen mit Namensfeld.
   r('rookhub', '/analysis/rooms', 'user', { main: ['ul.room-list > li', '.rooms-page .empty'] }),
+  r('rookhub', '/present', 'any', { label: 'present', main: ['.wait .code', '.stage'] }),
+  r('rookhub', '/present/connect', 'user', { label: 'present-connect', main: ['app-present-code-form'] }),
   r('rookhub', '/analysis/room/new', 'any', { label: 'analysis-room-new', main: ['mat-card.name-card'] }),
   r('rookhub', '/analysis/room/ungueltig1', 'any', { label: 'analysis-room-invalid', main: ['.gone-card'],
     expectedFailures: [/^GET \/api\/analysis-rooms\/ungueltig1 → 404$/] }),
@@ -350,9 +352,9 @@ export const ROUTES = [
   r('rookhub', '/courses/{studyBookId}/browse', 'user', { label: 'courses-study-browse', main: COURSE_BROWSE }),
   r('rookhub', '/courses/{calcBookId}', 'user', { label: 'courses-calc-detail', main: ['.detail-page .head-card .actions button', '.detail-page .head-card', '.detail-page .center', '.detail-page > mat-card'] }),
   // Kurz-URL öffentlicher Kurse (/{slug}) leitet weiter; ein unbekannter einteiliger Alias zeigt „Seite nicht gefunden" (zweiteilig: not-found unten).
-  r('rookhub', '/{courseSlug}', 'any', { label: 'course-slug', main: PUZZLE_BOARD.concat(['.detail-page .head-card', '.browse-container']) }),
+  r('rookhub', '/{courseSlug}', 'any', { label: 'course-slug', main: PUZZLE_BOARD.concat(['.detail-page .head-card', 'app-course-browse app-line-view']) }),
   // Kapitel-Kurzlink /{slug}/{kapitel} (z. B. /noel/KW46): erstes Kapitel mit Aufgaben (Name aus seed.mjs).
-  r('rookhub', '/{courseSlug}/{courseSlugChapter}', 'any', { label: 'course-slug-chapter', main: PUZZLE_BOARD.concat(['.detail-page .head-card', '.browse-container']) }),
+  r('rookhub', '/{courseSlug}/{courseSlugChapter}', 'any', { label: 'course-slug-chapter', main: PUZZLE_BOARD.concat(['.detail-page .head-card', 'app-course-browse app-line-view']) }),
   r('rookhub', '/ui-sweep-gibt-es-nicht', 'any', { label: 'slug-not-found', main: ['section.not-found .nf-actions', 'section.not-found'], expectedFailures: [/^GET \/api\/courses\/by-slug\/[^ ]+ → 404$/] }),
   r('rookhub', '/chessable', 'user', { main: ['.extension-note .store-links', '.extension-note'] }),
   r('rookhub', '/admin', 'user', { main: ['.admin-container table.users-table tr.mat-mdc-row', '.admin-container .users-table-wrap', '.admin-container mat-tab-group'] }),

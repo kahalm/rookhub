@@ -38,7 +38,7 @@
   line-height: 1.2;
   cursor: pointer;
 
-  &:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
+  &:hover:not(.calc-sym--on) { background: color-mix(in srgb, currentColor 10%, transparent); }
 
   mat-icon { font-size: 16px; width: 16px; height: 16px; vertical-align: middle; }
 }
@@ -56,8 +56,13 @@
   align-items: center;
   margin-top: 0.35rem;
 
-  input {
+  /* Eine Zeile, wächst mit dem Text (DESIGN 8, Analyse). */
+  textarea {
     flex: 1;
+    field-sizing: content;
+    max-height: 9em;
+    resize: vertical;
+    box-sizing: border-box;
     min-width: 6rem;
     padding: 5px 7px;
     border-radius: 4px;
@@ -68,10 +73,35 @@
   }
 }
 
+.calc-tail { display: flex; }
+.calc-tail:empty { display: none; }
+
+/* Leiste unter dem Brett der Partieseite: Zug-Symbole, Feld (wächst bis etwa acht Zeilen) und Knöpfe in EINER Reihe, die
+   Einschätzungen aufgeklappt darunter. */
+.strip {
+  box-shadow: none; background: none; border: 1px solid color-mix(in srgb, currentColor 12%, transparent); border-radius: 10px;
+  mat-card-content { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 6px; padding: 6px; }
+  .calc-symbols { flex: none; flex-wrap: nowrap; gap: 2px; margin: 0; }
+  .calc-evals { flex: 1 1 100%; flex-wrap: wrap; gap: 4px; order: 3; }
+  .calc-sym { min-width: 28px; min-height: 36px; padding: 0 3px; }
+  .calc-sym:not(.calc-sym--on):not(:hover) { border-color: transparent; }
+  .calc-comment-row { flex: 1 1 110px; min-width: 0; margin: 0; textarea { width: 0; min-width: 0; min-height: 36px; max-height: 12.5em; line-height: 1.4; overflow: auto; &::placeholder { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } } }
+}
+
 /* d12-rk-live-bewertung-tippziele-klein: am Touch-Gerät Symbolknöpfe und Kommentarfeld mindestens 44 × 44 px (DESIGN 2/7) —
    vorher ≈ 30 × 26 px mit 4 px Abstand. Gilt für Analysebrett und Kalkulieren (eine Karte). */
 @media (pointer: coarse) {
   .calc-symbols { gap: 6px; }
   .calc-sym { min-width: 44px; min-height: 44px; }
-  .calc-comment-row input { min-height: 44px; box-sizing: border-box; }
+  .calc-comment-row textarea { min-height: 44px; }
+  .strip .calc-symbols { gap: 2px; }
+  .strip .calc-sym { min-width: 40px; }
+}
+
+/* Am Handy das Feld über die volle Breite, darunter die Symbole. */
+@media (max-width: 768px) {
+  .strip { border: 0; border-radius: 0; }
+  .strip mat-card-content { padding: 6px 0; }
+  .strip .calc-sym { min-width: 34px; }
+  .strip .calc-comment-row { flex: 1 1 100%; order: -1; }
 }

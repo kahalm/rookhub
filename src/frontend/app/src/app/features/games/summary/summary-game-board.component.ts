@@ -194,11 +194,9 @@ export class SummaryGameBoardComponent implements OnInit {
   readonly flipped = input(false);
   /** Im Blatt am Handy: nicht kleben, nicht scrollen, Tasten im eigenen Dialog. */
   readonly inSheet = input(false);
-  /** Einspaltige Seite: nicht kleben, Zugliste ohne eigenen Rollkasten. */
-  readonly flow = input(false);
   private readonly narrow = mediaSignal('(max-width: 899.98px)');
   /** Die Zugliste läuft mit der Seite: einspaltige Seite, oder unter 900 px, wo das Brett unter dem Text steht. */
-  readonly pageFlow = computed(() => this.flow() || (!this.inSheet() && this.narrow()));
+  readonly pageFlow = computed(() => !this.inSheet() && this.narrow());
   /** Startstellung (Blatt am Handy), wie `showPly` bzw. `showLine`. */
   readonly jump = input<SummaryJump | null>(null);
   /** Engine schon beim Start an (Blatt am Handy). */

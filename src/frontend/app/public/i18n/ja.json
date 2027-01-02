@@ -916,11 +916,6 @@
       "uiScaleDiag": "端末チェック: 方式 {{mode}}、レイアウト {{layout}} px / 画面 {{screen}} px、拡大の反映: {{ok}}"
     },
     "displayNameHint": "「{{username}}」の代わりに他の人に表示されます。",
-    "analyzeChoice": {
-      "title": "対局を解析",
-      "ask": "毎回確認する",
-      "hint": "「対局を解析」の動作 – 確認する、常にエンジンあり、常にエンジンなし。すべての端末に適用されます。"
-    },
     "summaryLanguage": {
       "title": "対局要約の言語",
       "sameAsUi": "インターフェースと同じ",
@@ -2101,14 +2096,12 @@
     "calculate": "計算",
     "browse": {
       "title": "閲覧",
-      "allChapters": "すべての章",
       "noChapter": "章なし",
       "lineCount": "{{count}} 件のライン",
       "lineCountOne": "{{count}} 件のライン",
       "empty": "このコースにはラインがありません。",
       "line": "ライン",
       "infoLine": "解説ライン（出題なし）",
-      "selectHint": "左側からラインを選んで表示します。",
       "play": "自動再生",
       "pause": "一時停止",
       "prevLine": "前のライン",
@@ -3462,7 +3455,7 @@
     "notFound": "この対局は存在しないか、削除されました。",
     "clubNoAccess": "このクラブ対局はクラブのメンバーのみ閲覧できます。",
     "toMyGames": "自分の対局へ",
-    "deleteConfirm": "この保存した対局を削除しますか？",
+    "deleteConfirm": "対局「{{name}}」を削除しますか？保存した解析も削除されます。",
     "deleteError": "対局を削除できませんでした。",
     "shared": {
       "notFound": "この共有された対局は存在しないか、削除されました。"
@@ -3769,12 +3762,8 @@
     },
     "clubImport": "クラブデータベースに追加（LeagueHub）",
     "analyzeChoice": {
-      "title": "対局を解析",
       "engine": "エンジンあり",
-      "engineDesc": "評価グラフ、手の分類、あなたのミス。これまでどおりです。",
-      "blind": "エンジンなし",
-      "blindDesc": "評価なしで対局と自分のラインをクリックして確認します。ラインは保存され、バックグラウンドで解析されます（対局の精度には含まれません）。エンジンはいつでもオン/オフできます。",
-      "remember": "選択を記憶する（プロフィールで変更可能）"
+      "blind": "エンジンなし"
     },
     "summary": {
       "title": "対局のまとめ",
@@ -4018,8 +4007,6 @@
       "progressShort": "{{done}}/{{total}} 解析済み",
       "bestShort": "{{best}}/{{rated}} が最善"
     },
-    "withoutEngine": "エンジンなし",
-    "withEngine": "エンジンあり",
     "liveLoadFailed": "ライブ対局を読み込めませんでした。",
     "nodesProgress": "{{nodes}}/{{goal}} ノード",
     "nodes": "ノード数"

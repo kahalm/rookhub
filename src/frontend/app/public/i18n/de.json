@@ -1,4 +1,105 @@
 {
+  "present": {
+    "title": "Präsentieren",
+    "end": "Präsentation beenden",
+    "window": "Zweites Fenster hier",
+    "windowHint": "Auf den Beamer ziehen oder im Videoanruf teilen",
+    "blocked": "Der Browser hat das Fenster verhindert. Erlaube Pop-ups für diese Seite und versuch es noch einmal.",
+    "screen": "Anderer Bildschirm",
+    "screenHint": "Beamer oder Fernseher über einen Code verbinden, auch vom Handy aus",
+    "screenLogin": "Beamer oder Fernseher über einen Code verbinden. Dafür musst du angemeldet sein.",
+    "codeHint": "Der Code steht auf dem anderen Bildschirm. Öffne dort",
+    "code": "Code",
+    "connect": "Verbinden",
+    "connected": "Bildschirm verbunden.",
+    "codeUnknown": "Diesen Code gibt es nicht, oder er ist abgelaufen.",
+    "codeTooMany": "Zu viele Versuche. Warte eine Minute.",
+    "connectFailed": "Verbinden hat nicht geklappt. Versuch es noch einmal.",
+    "connectTitle": "Bildschirm verbinden",
+    "next": "Verbunden. Öffne jetzt, was du zeigen möchtest:",
+    "sees": "Publikum sieht:",
+    "show": {
+      "title": "Titel und letzter Zug",
+      "arrows": "Pfeile und Markierungen",
+      "moves": "Züge",
+      "comment": "Kommentar",
+      "engine": "Bewertung und Engine-Pfeile",
+      "lines": "Engine-Linien"
+    },
+    "status": {
+      "window": "Präsentation läuft und folgt dir",
+      "screen": "Bildschirm verbunden und folgt dir",
+      "frozen": "Eingefroren: Das Publikum sieht weiter dieses Bild",
+      "frozenMove": "Eingefroren: Das Publikum sieht weiter {{move}}",
+      "task": "Das Publikum sieht nur die Aufgabe",
+      "noBoard": "Hier gibt es kein Brett. Das Publikum sieht weiter das letzte.",
+      "pickBoard": "Öffne eine Seite mit Brett, dann sieht es das Publikum.",
+      "trouble": "Keine Verbindung zum Bildschirm. Es wird weiter versucht."
+    },
+    "release": "Lösung zeigen",
+    "freeze": "Einfrieren",
+    "unfreeze": "Jetzt zeigen",
+    "score": "Aufgaben werten",
+    "scoringOn": "Aufgaben zählen wie sonst.",
+    "scoringOff": "Aufgaben zählen gerade nicht.",
+    "scoringAlways": "Woodpecker-Aufgaben zählen immer.",
+    "windowGone": "Das zweite Fenster ist zu. Die Präsentation ist beendet.",
+    "screenGone": "Der andere Bildschirm ist nicht mehr verbunden.",
+    "screenTitle": "RookHub-Präsentation",
+    "waiting": "Gleich geht es los.",
+    "ended": "Die Präsentation ist beendet. Du kannst das Fenster schließen.",
+    "paired": "Verbunden. Gleich geht es los.",
+    "scan": "Scanne den Code mit dem Handy.",
+    "enter": "Oder in RookHub: Menü, Präsentieren, Anderer Bildschirm",
+    "offline": "Keine Verbindung zu RookHub. Es wird weiter versucht."
+  },
+  "boardView": {
+    "title": "Ansicht anpassen",
+    "scope": {
+      "pc": "Gilt für {{area}} am PC. Am Handy kann es anders sein.",
+      "phone": "Gilt für {{area}} am Handy. Am PC kann es anders sein."
+    },
+    "area": {
+      "ownGames": "eigene Partien",
+      "otherGames": "fremde Partien",
+      "positions": "freie Stellungen",
+      "repertoires": "Repertoires",
+      "courses": "Kurse"
+    },
+    "evals": "Bewertungen beim Öffnen zeigen",
+    "evalsHint": "Hier eingestellt öffnet jede Partie so. Der Knopf unter dem Brett gilt dann nur für die offene Partie.",
+    "save": {
+      "title": "Eigene Züge im eigenen Repertoire",
+      "supplement": "Gleich in den Ergänzungen speichern",
+      "direct": "Direkt ins Repertoire speichern",
+      "directHint": "Nur bei komplett eigenen Repertoires. Bei Kursen gehen sie in die Ergänzungen.",
+      "inRepertoire": "Im Repertoire",
+      "ask": "Erst speichern, wenn ich sie übernehme"
+    },
+    "split": "Zweites Brett",
+    "splitHint": "Zeigt die Variante neben der Partie oder eine festgehaltene Stellung.",
+    "tab": "Reiter beim Öffnen",
+    "tabLast": "Zuletzt gewählter",
+    "tabSetup": "Stellung",
+    "tabRoom": "Raum",
+    "size": "Brettgröße: Zieh die Linie zwischen Brett und Zügen. Ein Doppelklick setzt sie zurück.",
+    "resize": "Brettgröße ziehen, Doppelklick setzt zurück",
+    "changed": "Geändert",
+    "reset": "Auf Vorgabe zurücksetzen",
+    "notSaved": "Der Server ist nicht erreichbar. Die Änderung gilt nur auf diesem Gerät.",
+    "deviceOnly": "Ohne Anmeldung gilt die Änderung nur auf diesem Gerät.",
+    "pin": "Stellung festhalten",
+    "game": "Partie: {{move}}",
+    "main": "Hauptvariante: {{move}}",
+    "backToMain": "Zurück zur Hauptvariante",
+    "line": "Variante: {{move}}",
+    "lineEmpty": "Hier läuft die Variante",
+    "second": {
+      "what": "Inhalt des zweiten Bretts",
+      "line": "Variante",
+      "pin": "Festgehalten"
+    }
+  },
   "repertoireTrainer": {
     "resetProgress": "Fortschritt zurücksetzen",
     "train": "Trainieren",
@@ -180,6 +281,8 @@
     }
   },
   "apiErrors": {
+    "line_study_limit": "Du hast schon 5.000 Partien mit eigener Analyse. Diese Analyse wurde nicht gespeichert, gelöscht wurde nichts.",
+    "line_study_too_large": "Die Analyse hätte mehr als 1.500 Züge und wurde nicht gespeichert. Eine schon gespeicherte bleibt, wie sie ist.",
     "write_target_prep": "Vorbereitungen auf Gegner können kein Schreibziel sein.",
     "repertoire_color": "Dieses Repertoire ist auf die andere Farbe festgelegt und kann hier nicht Schreibziel sein.",
     "not_write_target": "Dieses Repertoire ist nicht (mehr) das Schreibziel für diese Farbe. Bitte das Ziel neu wählen.",
@@ -1179,9 +1282,9 @@
     },
     "displayNameHint": "Wird anderen statt „{{username}}“ angezeigt.",
     "analyzeChoice": {
-      "title": "Partie analysieren",
-      "ask": "Jedes Mal fragen",
-      "hint": "Was „Partie analysieren“ tut – fragen, immer mit oder immer ohne Engine. Gilt auf allen deinen Geräten."
+      "title": "Bewertungen beim Öffnen",
+      "ask": "Je nach Partie",
+      "hint": "Ob Partien mit oder ohne sichtbare Bewertungen öffnen. „Je nach Partie“: eigene wie zuletzt an diesem Gerät, fremde mit. Gilt auf allen deinen Geräten."
     },
     "summaryLanguage": {
       "title": "Sprache der Partie-Zusammenfassung",
@@ -2955,14 +3058,12 @@
     "browse": {
       "title": "Durchsehen",
       "backToCourse": "Zurück zum Kurs",
-      "allChapters": "Alle Kapitel",
       "noChapter": "Ohne Kapitel",
       "lineCount": "{{count}} Linien",
       "lineCountOne": "{{count}} Linie",
       "empty": "Dieser Kurs hat keine Linien.",
       "line": "Linie",
       "infoLine": "Info-Linie (kein Quiz)",
-      "selectHint": "Wähle links eine Linie, um sie anzusehen.",
       "play": "Automatisch abspielen",
       "pause": "Pause",
       "prevLine": "Vorige Linie",
@@ -3060,6 +3161,7 @@
     }
   },
   "calc": {
+    "moreSymbols": "Weitere Zeichen",
     "annotate": "Anmerkungen",
     "clearAnnotations": "Symbole entfernen",
     "comment": "Kommentar",
@@ -4615,7 +4717,7 @@
     "notFound": "Diese Partie gibt es nicht oder nicht mehr.",
     "clubNoAccess": "Diese Vereinspartie sehen nur Mitglieder des Vereins.",
     "toMyGames": "Zu meinen Partien",
-    "deleteConfirm": "Diese gespeicherte Partie löschen?",
+    "deleteConfirm": "Partie „{{name}}“ löschen? Eine dazu gespeicherte Analyse wird mitgelöscht.",
     "deleteError": "Partie konnte nicht gelöscht werden.",
     "shared": {
       "notFound": "Diese geteilte Partie existiert nicht oder wurde entfernt."
@@ -4830,7 +4932,32 @@
     },
     "engineLine": {
       "label": "Variante: Engine-Linie",
-      "show": "Stellung nach diesem Zug zeigen"
+      "show": "Stellung nach diesem Zug zeigen",
+      "own": "Eigene Variante (nicht gespeichert)"
+    },
+    "study": {
+      "commentTo": "Kommentar zu {{move}}",
+      "commentStart": "Kommentar zur Ausgangsstellung",
+      "evals": "Bewertungen",
+      "evalsHidden": "Die Bewertungen sind ausgeblendet.",
+      "evalsShow": "Bewertungen einblenden",
+      "noneHint": "Starte „Partie analysieren“ – danach stehen hier Kurve, Zug-Klassen, Genauigkeit und deine Fehler.",
+      "noneClub": "Diese Partie ist noch nicht analysiert. Der Verein lässt sie von selbst rechnen, dann stehen hier Kurve, Zug-Klassen und Genauigkeit.",
+      "removed": "Variante gelöscht",
+      "foreignLine": "Diese Linie gehört noch nicht zu deiner Analyse. Zieh darin einen eigenen Zug, dann kannst du sie anmerken.",
+      "tab": {
+        "label": "Bereiche zur Partie",
+        "moves": "Züge",
+        "lookup": "Nachschlagen"
+      },
+      "state": {
+        "new": "Eigene Züge werden gespeichert",
+        "loading": "Lädt …",
+        "saving": "Speichert …",
+        "saved": "Gespeichert",
+        "failed": "Nicht gespeichert – erneut versuchen",
+        "loadFailed": "Nicht geladen – erneut versuchen"
+      }
     },
     "live": {
       "toggle": "Live-Engine – eigene Züge ausprobieren",
@@ -4840,6 +4967,8 @@
       "undo": "Zug zurück",
       "backToGame": "Zurück zur Partie",
       "redo": "Zug vor",
+      "allLines": "Alle Linien zeigen",
+      "bestLine": "Nur die beste Linie zeigen",
       "engineMenu": "Live-Engine",
       "nodes": "{{nodes}} Knoten",
       "unreachable": "{{name}} antwortet nicht – gerechnet wird im Browser"
@@ -4909,6 +5038,9 @@
       "clubLinked": "Diese Partie ist eine Kopie aus der Vereins-Datenbank. Korrigierst du Züge und hast sie hochgeladen (oder bist Verwalter), gilt das auch dort und in allen Kopien – sonst wird deine Kopie zu einer eigenen Fassung.",
       "sheetStateFailed": "Der gespeicherte Stand des Formulars konnte nicht geladen werden. Speichern ändert nur die Züge und Angaben, die Formular-Lesung bleibt unverändert."
     },
+    "pgnWithAnalysis": "PGN mit Analyse herunterladen",
+    "ownAnalysis": "Eigene Analyse",
+    "ownAnalysisHint": "Zu dieser Partie sind eigene Varianten, Symbole oder Kommentare gespeichert",
     "pgnCopy": "PGN kopieren",
     "pgnCopied": "PGN kopiert",
     "pgnCopyFailed": "PGN konnte nicht kopiert werden",
@@ -4916,12 +5048,13 @@
       "short": "Hochladen",
       "button": "PGN hochladen",
       "title": "PGN hochladen",
-      "hint": "Eine Datei wählen oder das PGN einfügen – auch mehrere Partien auf einmal.",
+      "hint": "Eine Datei wählen oder das PGN einfügen – auch mehrere Partien auf einmal. Varianten, Symbole und Kommentare werden deine Analyse zur Partie.",
       "file": "Datei wählen",
       "paste": "PGN einfügen",
       "import": "Hochladen",
       "summary": "{{imported}} neu, {{duplicates}} schon vorhanden, {{failed}} nicht übernommen",
       "truncated": "Nur die ersten 200 Partien wurden übernommen.",
+      "analysesNotSaved": "Ohne Varianten und Kommentare gespeichert: {{count}} (zu viele Züge oder kein Platz mehr für Analysen).",
       "failedTitle": "Nicht übernommen",
       "reason": {
         "illegal": "ein Zug der Hauptvariante ist nicht legal",
@@ -4938,12 +5071,8 @@
     },
     "clubImport": "In die Vereins-Datenbank (LeagueHub)",
     "analyzeChoice": {
-      "title": "Partie analysieren",
       "engine": "Mit Engine",
-      "engineDesc": "Bewertungskurve, Zug-Klassen und deine Fehler – wie bisher.",
-      "blind": "Ohne Engine",
-      "blindDesc": "Partie und eigene Linien ohne jede Bewertung durchklicken. Sie werden für dich gespeichert und im Hintergrund bewertet (nicht in der Genauigkeit der Partie); die Engine schaltest du jederzeit ein und wieder aus.",
-      "remember": "Entscheidung merken (im Profil änderbar)"
+      "blind": "Ohne Engine"
     },
     "summary": {
       "title": "Zusammenfassung der Partie",
@@ -5000,7 +5129,7 @@
     "masterGame": {
       "title": "Meisterpartie",
       "notFound": "Diese Meisterpartie gibt es im Explorer nicht.",
-      "lichessTitle": "Lichess-Partie",
+      "guessReady": "Schon gerechnet: Mit „Zug raten“ errätst du die Partie Zug für Zug.",
       "guessRunning": "Wird noch gerechnet – du kannst schon anfangen.",
       "guessQueued": "Angefordert, wartet auf die Engine",
       "guessFailed": "Das Rechnen dieser Partie ist fehlgeschlagen.",
@@ -5084,6 +5213,9 @@
       "needMoves": "Erst mindestens einen Zug spielen.",
       "needClub": "Erst einen Verein wählen.",
       "needNames": "Erst Weiß und Schwarz eintragen.",
+      "analysisHint": "Varianten, Symbole und Kommentare werden als deine Analyse zu dieser Partie gespeichert.",
+      "analysisLost": "Die Partie ist gespeichert, deine Analyse dazu nicht.",
+      "analysisFailed": "Bitte versuche es noch einmal.",
       "mainlineHint": "Übernommen wird nur die Hauptlinie, Varianten fallen weg.",
       "white": "Weiß",
       "black": "Schwarz",
@@ -5245,8 +5377,6 @@
       "loadFailed": "Deine gespeicherten Linien zu dieser Partie konnten nicht geladen werden. Bis zum erfolgreichen Neuversuch wird nichts gespeichert.",
       "saveFailed": "Deine Linien konnten nicht gespeichert werden – der nächste Zug versucht es erneut."
     },
-    "withoutEngine": "Ohne Engine",
-    "withEngine": "Mit Engine",
     "liveLoadFailed": "Die Live-Partie konnte nicht geladen werden.",
     "from": {
       "puzzle": "Puzzle #{{id}}",
@@ -9236,7 +9366,6 @@
   "analysisRoom": {
     "deletedAccount": "Gelöschtes Konto",
     "start": "Gemeinsam analysieren",
-    "applyPositionFirst": "Erst die Stellung übernehmen.",
     "title": "Gemeinsam analysieren",
     "createFailed": "Der Raum konnte nicht angelegt werden.",
     "opFailed": "Das hat nicht geklappt – das Brett zeigt wieder den aktuellen Stand.",
@@ -9276,8 +9405,7 @@
       "free": "Frei",
       "follow": "Folgen",
       "freeHint": "Frei: du bewegst dich selbst im gemeinsamen Baum. Folgen: dein Brett zeigt, was die Leitung zeigt.",
-      "viewerHint": "Um den gemeinsamen Baum zu ändern, brauchst du den Link zum Mitmachen.",
-      "sharedToggle": "Gemeinsames Brett für alle"
+      "viewerHint": "Um den gemeinsamen Baum zu ändern, brauchst du den Link zum Mitmachen."
     },
     "movedBy": "{{name}} hat gezogen",
     "youLead": "Du leitest",
@@ -9312,11 +9440,6 @@
     },
     "creating": "Raum wird angelegt …",
     "engine": {
-      "level": "Engine für die anderen",
-      "free": "Frei",
-      "eval": "Nur Bewertung",
-      "off": "Aus",
-      "levelHint": "Fürs Training: erst selbst denken. „Aus“ blendet Engine-Karte, Pfeile, Linien und „Bewertung zeigen“ bei allen außer der Leitung aus; „Nur Bewertung“ erlaubt noch „Bewertung zeigen“. Eine Anzeigeregel, kein Schutz gegen Schummeln.",
       "lockedOff": "Die Leitung hat die Engine für diesen Raum ausgeschaltet – erst selbst denken.",
       "lockedEval": "Die Leitung erlaubt in diesem Raum nur „Bewertung zeigen“.",
       "share": "Meine Engine zeigen",
@@ -9380,6 +9503,74 @@
       "deleteConfirm": "Den Raum „{{name}}“ für alle löschen? Zugbaum, Kommentare und Pfeile gehen verloren.",
       "leaveConfirm": "„{{name}}“ aus deiner Liste nehmen? Der Raum selbst bleibt.",
       "deleteFailed": "Das hat nicht geklappt."
+    },
+    "addedHere": "Im Raum hinzugefügt",
+    "rules": {
+      "change": "Regeln ändern",
+      "changeHint": "Gilt sofort für alle im Raum.",
+      "person": "Person",
+      "personLater": "Sobald die Person im Raum ist, gibst du ihr dort die Leitung. Bis dahin führst du.",
+      "nobody": "Noch ist niemand da, der mitmachen darf.",
+      "passOn": "Führung darf weitergegeben werden",
+      "give": "{{name}} die Leitung geben",
+      "mustFollow": "Alle folgen der Leitung.",
+      "lead": {
+        "question": "Wer führt?",
+        "me": "Nur ich",
+        "person": "Eine bestimmte Person",
+        "all": "Alle"
+      },
+      "follow": {
+        "question": "Müssen die anderen folgen?",
+        "fixed": "Ja, immer",
+        "loose": "Ja, dürfen sich aber lösen",
+        "free": "Nein, jeder zieht frei"
+      },
+      "engine": {
+        "question": "Engine",
+        "off": "Aus",
+        "eval": "Nur Bewertungen",
+        "free": "Frei für alle"
+      },
+      "write": {
+        "question": "Schreiben und zeichnen",
+        "leader": "Nur ich",
+        "link": "Wer den Mitmach-Link hat",
+        "all": "Alle"
+      }
+    },
+    "bar": {
+      "openOne": "Raum offen · 1 Person",
+      "open": "Raum offen · {{count}} Personen",
+      "lead": {
+        "all": "Alle führen"
+      },
+      "follow": {
+        "fixed": "Alle folgen",
+        "loose": "Lösen erlaubt",
+        "free": "Jeder zieht frei"
+      },
+      "engine": {
+        "off": "Engine aus",
+        "eval": "Nur Bewertungen",
+        "free": "Engine frei"
+      },
+      "write": {
+        "leader": "Nur die Leitung schreibt",
+        "link": "Schreiben mit Mitmach-Link",
+        "all": "Alle schreiben"
+      }
+    },
+    "end": {
+      "button": "Beenden",
+      "title": "Raum beenden",
+      "study": "Was soll in deine Analyse dieser Partie?",
+      "history": "Was willst du behalten? Es kommt als neue Analyse in deinen Verlauf.",
+      "nothing": "Im Raum ist nichts Neues entstanden.",
+      "stays": "Danach kannst nur noch du im Raum schreiben. Er bleibt unter „Meine Räume“.",
+      "stay": "Weiter im Raum",
+      "takeOver": "Übernehmen und beenden",
+      "done": "In deine Analyse übernommen"
     }
   },
   "moveNotation": {
@@ -9678,6 +9869,12 @@
       "other": "Sonstiges"
     },
     "action": {
+      "split": "Zweites Brett an/aus",
+      "pin": "Stellung festhalten",
+      "tabMoves": "Reiter „Züge“",
+      "tabReview": "Zweiter Reiter („Auswertung“, „Stellung“, „Linien“ oder „Raum“)",
+      "tabLookup": "Reiter „Nachschlagen“",
+      "customize": "Ansicht anpassen",
       "previous": "Zug zurück",
       "next": "Zug vor",
       "first": "An den Anfang",
@@ -9687,6 +9884,7 @@
       "variantDown": "In die Varianten, nächste Variante",
       "variantUp": "Vorige Variante, zurück in die Linie",
       "out": "Zurück in die Linie",
+      "removeLine": "Eigene Variante ab hier löschen",
       "advance": "Weiter (Karteikarte: umdrehen)",
       "hint": "Tipp",
       "solution": "Lösung zeigen",
@@ -9695,18 +9893,23 @@
       "pause": "Linie pausieren",
       "comments": "Kommentare an/aus",
       "engine": "Engine an/aus",
+      "evals": "Bewertungen ein/aus",
       "analysis": "Im Analysebrett öffnen",
       "tree": "Stellung im Baum zeigen",
       "reading": "Leseansicht an/aus",
       "star": "Stern an/aus (Analyse)",
+      "present": "Präsentieren",
+      "freeze": "Präsentation einfrieren",
       "privateTry": "Privat ausprobieren (Analyseraum)",
       "photo": "Anderes Foto (Partieformular)",
       "help": "Diese Übersicht",
+      "room": "Analyseraum eröffnen",
       "note": "Kommentar schreiben"
     },
     "key": {
       "Shift": "Umschalt",
       "Home": "Pos1",
+      "Delete": "Entf",
       "End": "Ende",
       "PageUp": "Bild↑",
       "PageDown": "Bild↓",

@@ -916,11 +916,6 @@
       "uiScaleDiag": "Enhetskontroll: metod {{mode}}, layout {{layout}} px av {{screen}} px skärm, förstoringen slog igenom: {{ok}}"
     },
     "displayNameHint": "Visas för andra i stället för ”{{username}}”.",
-    "analyzeChoice": {
-      "title": "Analysera parti",
-      "ask": "Fråga varje gång",
-      "hint": "Vad ”Analysera parti” gör – fråga, alltid med eller alltid utan motor. Gäller på alla dina enheter."
-    },
     "summaryLanguage": {
       "title": "Språk för partisammanfattningar",
       "sameAsUi": "Samma som gränssnittet",
@@ -2101,14 +2096,12 @@
     "calculate": "Räkna",
     "browse": {
       "title": "Bläddra",
-      "allChapters": "Alla kapitel",
       "noChapter": "Utan kapitel",
       "lineCount": "{{count}} linjer",
       "lineCountOne": "{{count}} linje",
       "empty": "Den här kursen har inga linjer.",
       "line": "Linje",
       "infoLine": "Förklaringslinje (inget förhör)",
-      "selectHint": "Välj en linje till vänster för att visa den.",
       "play": "Spela automatiskt",
       "pause": "Paus",
       "prevLine": "Föregående linje",
@@ -3462,7 +3455,7 @@
     "notFound": "Det här partiet finns inte eller har tagits bort.",
     "clubNoAccess": "Bara klubbens medlemmar kan se det här klubbpartiet.",
     "toMyGames": "Till mina partier",
-    "deleteConfirm": "Ta bort det här sparade partiet?",
+    "deleteConfirm": "Ta bort partiet ”{{name}}”? Den sparade analysen tas också bort.",
     "deleteError": "Kunde inte ta bort partiet.",
     "shared": {
       "notFound": "Det här delade partiet finns inte eller har tagits bort."
@@ -3769,12 +3762,8 @@
     },
     "clubImport": "Lägg till i klubbdatabasen (LeagueHub)",
     "analyzeChoice": {
-      "title": "Analysera parti",
       "engine": "Med motor",
-      "engineDesc": "Värderingskurva, dragklasser och dina misstag – som tidigare.",
-      "blind": "Utan motor",
-      "blindDesc": "Klicka igenom partiet och dina egna linjer utan värdering. De sparas åt dig och analyseras i bakgrunden (inte i partiets precision); slå på och av motorn när du vill.",
-      "remember": "Kom ihåg mitt val (ändra det i din profil)"
+      "blind": "Utan motor"
     },
     "summary": {
       "title": "Partisammanfattning",
@@ -4018,8 +4007,6 @@
       "progressShort": "{{done}}/{{total}} analyserade",
       "bestShort": "{{best}}/{{rated}} bäst"
     },
-    "withoutEngine": "Utan motor",
-    "withEngine": "Med motor",
     "liveLoadFailed": "Livepartiet kunde inte läsas in.",
     "nodesProgress": "{{nodes}}/{{goal}} noder",
     "nodes": "Noder"

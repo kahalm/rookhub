@@ -916,11 +916,6 @@
       "uiScaleDiag": "Vérification de l'appareil : méthode {{mode}}, mise en page {{layout}} px sur un écran de {{screen}} px, agrandissement effectif : {{ok}}"
     },
     "displayNameHint": "Affiché aux autres à la place de « {{username}} ».",
-    "analyzeChoice": {
-      "title": "Analyser la partie",
-      "ask": "Demander à chaque fois",
-      "hint": "Ce que fait « Analyser la partie » – demander, toujours avec ou toujours sans moteur. S'applique sur tous vos appareils."
-    },
     "summaryLanguage": {
       "title": "Langue des résumés de partie",
       "sameAsUi": "Comme l'interface",
@@ -2101,14 +2096,12 @@
     "calculate": "Calculer",
     "browse": {
       "title": "Parcourir",
-      "allChapters": "Tous les chapitres",
       "noChapter": "Sans chapitre",
       "lineCount": "{{count}} lignes",
       "lineCountOne": "{{count}} ligne",
       "empty": "Ce cours n'a pas de lignes.",
       "line": "Ligne",
       "infoLine": "Ligne d'explication (pas de quiz)",
-      "selectHint": "Choisissez une ligne à gauche pour l'afficher.",
       "play": "Lecture auto",
       "pause": "Pause",
       "prevLine": "Ligne précédente",
@@ -3462,7 +3455,7 @@
     "notFound": "Cette partie n'existe pas ou a été supprimée.",
     "clubNoAccess": "Seuls les membres du club peuvent voir cette partie de club.",
     "toMyGames": "Vers mes parties",
-    "deleteConfirm": "Supprimer cette partie enregistrée ?",
+    "deleteConfirm": "Supprimer la partie « {{name}} » ? Son analyse enregistrée est aussi supprimée.",
     "deleteError": "Impossible de supprimer la partie.",
     "shared": {
       "notFound": "Cette partie partagée n'existe pas ou a été supprimée."
@@ -3769,12 +3762,8 @@
     },
     "clubImport": "Ajouter à la base de données du club (LeagueHub)",
     "analyzeChoice": {
-      "title": "Analyser la partie",
       "engine": "Avec moteur",
-      "engineDesc": "Courbe d'évaluation, classes de coups et vos erreurs – comme avant.",
-      "blind": "Sans moteur",
-      "blindDesc": "Parcourez la partie et vos propres lignes sans évaluation. Elles sont enregistrées pour vous et analysées en arrière-plan (pas dans la précision de la partie) ; activez et désactivez le moteur à tout moment.",
-      "remember": "Mémoriser mon choix (modifiable dans votre profil)"
+      "blind": "Sans moteur"
     },
     "summary": {
       "title": "Résumé de la partie",
@@ -4018,8 +4007,6 @@
       "progressShort": "{{done}}/{{total}} analysées",
       "bestShort": "{{best}}/{{rated}} meilleurs"
     },
-    "withoutEngine": "Sans moteur",
-    "withEngine": "Avec moteur",
     "liveLoadFailed": "Impossible de charger la partie en direct.",
     "nodesProgress": "{{nodes}}/{{goal}} nœuds",
     "nodes": "Nœuds"

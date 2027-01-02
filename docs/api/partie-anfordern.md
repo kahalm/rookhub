@@ -82,7 +82,7 @@ eingeworfen worden.
 ## Explorer- und Lichess-Partien zum Raten anfordern (1.137.0)
 
 Wunsch 11.12.: Bacrot–Pujos 2003 stand im Meister-Explorer, aber nicht als Punktepartie (Prod: 130 572 Partien im
-Rohbestand, 28 davon spielbar). Seither hat jede Partieseite des Explorers oben „Zug raten“.
+Rohbestand, 28 davon spielbar). Seither hat jede Partieseite des Explorers oben „Zug raten“; sonst ist es dieselbe Ansicht wie bei jeder Partie.
 
 | Methode | Endpoint | Auth | Zweck |
 |---|---|---|---|

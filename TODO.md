@@ -114,9 +114,6 @@ _Nutzen mittel_
       Soll der Import Varianten nicht mehr flach in den Kommentar legen (`PgnParser.ExtractMoveComments`,
       `foldAllVariations`)? Nur so sind Fälle wie 112971 und 98186 lösbar. **Empfehlung:** für neue Importe ja, den
       Altbestand nicht anfassen.
-- [ ] **E14 · Analysebrett: Kommentare eines geladenen PGN zeigen**
-      Sollen sie sichtbar sein? `parsePgnTree` (`analysis-tree.ts`) behält nur `[%cal]`/`[%csl]`, ein Test schreibt
-      das fest. **Empfehlung:** ja, als Kommentar am Knoten, Länge begrenzt, Uhr-Angaben weiter herausfiltern.
 - [ ] **E15 · Themenwahl im Standard-Löser**
       Soll er dieselben Themen-Chips bekommen wie Endless (`PUZZLE_THEME_PRESETS`)? Die API kann ODER über
       `themesAny`. **Empfehlung:** ja, in den Puzzle-Einstellungen, ausschließend zu „schwächste Themen“.

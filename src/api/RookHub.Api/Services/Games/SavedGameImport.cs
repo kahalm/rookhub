@@ -4,7 +4,9 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using RookHub.Api.Data;
 using RookHub.Api.DTOs;
+using RookHub.Api.Exceptions;
 using RookHub.Api.Models;
+using RookHub.Api.Services.Engines;
 using RookHub.Api.Services.Repertoires;
 using RookHub.Api.Services.Scoresheet;
 using RookHub.Api.Services.Accounts;
@@ -28,17 +30,19 @@ internal sealed class SavedGameImport
     private readonly SavedGameService _owner;
     private readonly SavedGameAnalysisLink _link;
     private readonly SavedGameCorrection _correction;
+    private readonly LineStudyService _studies;
     private readonly ILogger<SavedGameService> _logger;
     private readonly ILichessGameHeaders? _lichess;
 
     internal SavedGameImport(AppDbContext db, SavedGameService owner, SavedGameAnalysisLink link, SavedGameCorrection correction,
-        ILogger<SavedGameService> logger, ILichessGameHeaders? lichess = null)
+        LineStudyService studies, ILogger<SavedGameService> logger, ILichessGameHeaders? lichess = null)
     {
         _lichess = lichess;
         _db = db;
         _owner = owner;
         _link = link;
         _correction = correction;
+        _studies = studies;
         _logger = logger;
     }
 
@@ -233,8 +237,8 @@ internal sealed class SavedGameImport
 
     /// <summary>
     /// PGN-Upload (Datei oder eingefügt): jede Partie des Textes wird eine eigene Partie mit Quelle <c>pgn</c>.
-    /// Übernommen werden die HAUPTVARIANTE mit ihren Kommentaren (Varianten fallen weg — Analyse, Kurve und
-    /// Fehler-Training arbeiten auf einer Zugfolge) und alle Kopfdaten (Elo, Bedenkzeit, FEN …). Eine Partie, deren
+    /// Übernommen werden die HAUPTVARIANTE mit ihren Kommentaren (Analyse, Kurve und Fehler-Training arbeiten auf einer
+    /// Zugfolge); Varianten, Symbole und Kommentare gehen als Baum in die Analyse der Partie (<see cref="KeepAnalysisAsync"/>) und alle Kopfdaten (Elo, Bedenkzeit, FEN …). Eine Partie, deren
     /// Hauptvariante nicht bis zum Ende legal ist, wird NICHT gekürzt angelegt, sondern gemeldet — eine halbe Partie
     /// sähe vollständig aus.
     ///
@@ -294,7 +298,13 @@ internal sealed class SavedGameImport
             var existing = await _db.SavedGames.AsNoTracking()
                 .Where(g => g.UserId == userId && g.Source == SavedGameService.ImportSource && g.ExternalId == externalId)
                 .Select(g => (int?)g.Id).FirstOrDefaultAsync(ct);
-            if (existing is int id) { result.Duplicates++; result.Ids.Add(id); continue; }
+            if (existing is int id)
+            {
+                result.Duplicates++;
+                result.Ids.Add(id);
+                await KeepAnalysisAsync(userId, startFen, moveText, H("White"), H("Black"), result, ct);
+                continue;
+            }
 
             var kept = new Dictionary<string, string>(headers.Where(kv => !string.IsNullOrWhiteSpace(kv.Value))
                 .ToDictionary(kv => kv.Key, kv => kv.Value.Trim()), StringComparer.Ordinal);
@@ -340,8 +350,22 @@ internal sealed class SavedGameImport
             ownChars += gamePgn.Length;
             result.Imported++;
             result.Ids.Add(entity.Id);
+            await KeepAnalysisAsync(userId, startFen, moveText, H("White"), H("Black"), result, ct);
         }
         return result;
+    }
+
+    /// <summary>Was das PGN über die Hauptvariante hinaus enthält, zur Analyse der Partie dazu. Passt es nicht mehr hinein, bleibt die
+    /// Partie trotzdem gespeichert, und das Ergebnis zählt es.</summary>
+    private async Task KeepAnalysisAsync(int userId, string? startFen, string moveText, string? white, string? black, PgnImportResultDto result, CancellationToken ct)
+    {
+        var fen = startFen ?? GamePlies.StartFen();
+        if (AnalysisTreePgn.Read(fen, moveText) is not { } tree) return;
+        try
+        {
+            await _studies.MergeAsync(userId, new() { StartFen = fen, Title = $"{white ?? "?"} – {black ?? "?"}", Tree = tree }, ct, analyze: false);
+        }
+        catch (Exception ex) when (ex is ArgumentException or DomainValidationException) { result.AnalysesNotSaved++; }
     }
 
     /// <summary>Ergänzt eine bereits gespeicherte Partie beim Re-Save, wenn die neue Version mehr Züge hat oder etwas

@@ -45,6 +45,8 @@ export interface EndlessRunSnapshot {
 
 /** Spielstand eines offenen Laufs, wie er lokal und am Server liegt (`activeGameState`). */
 export interface EndlessActiveGame extends EndlessRunSnapshot {
+  /** Siehe {@link EndlessSessionRecorder.unscored}. */
+  unscored?: boolean;
   mistakes: number[];
   puzzleAttempts: Omit<EndlessPuzzleAttempt, 'themes'>[];
 }
@@ -129,6 +131,8 @@ export class EndlessSessionRecorder {
   /** Der laufende/zuletzt beendete Lauf wurde bereits aufgezeichnet. Verhindert Doppel-Posts, wenn mehrere
    *  Pfade (Game-Over → „Weiter“, Analyse-Absprung, Verlassen der Seite) dieselbe Session aufzeichnen wollen. */
   recorded = false;
+  /** Der Lauf wurde (auch nur teilweise) präsentiert: er kommt weder in die History noch zählt er als Rekord. */
+  unscored = false;
 
   constructor(private readonly storage: EndlessStorageService) {}
 
@@ -137,15 +141,16 @@ export class EndlessSessionRecorder {
     this.mistakes = [];
     this.puzzles = [];
     this.unfinished = null;
-    this.recorded = false;
+    this.recorded = this.unscored = false;
   }
 
   /** Fortgesetzter Lauf: Protokoll aus dem gespeicherten Spielstand; läuft weiter → noch nicht aufgezeichnet. */
-  resumeFrom(game: { mistakes?: number[]; puzzleAttempts?: SavedPuzzleAttempt[] }): void {
+  resumeFrom(game: { mistakes?: number[]; puzzleAttempts?: SavedPuzzleAttempt[]; unscored?: boolean }): void {
     this.mistakes = game.mistakes ?? [];
     this.puzzles = restoreSessionPuzzles(game.puzzleAttempts);
     this.unfinished = null;
     this.recorded = false;
+    this.unscored = !!game.unscored;
   }
 
   /** Abgeschlossener Lauf aus der History: Protokoll aus dem Server-Detail; nie (neu) aufzeichnen. */
@@ -208,6 +213,7 @@ export class EndlessSessionRecorder {
                                    timeIncrementSeconds: run.timeIncrementSeconds ?? 0,
                                    ...(run.timeIncrementMode === 'delay'
                                      ? { timeIncrementMode: 'delay' as const, timeCreditSeconds: run.timeCreditSeconds ?? 0 } : {}) } : {}),
+      ...(this.unscored ? { unscored: true } : {}),
       mistakes: this.mistakes,
       puzzleAttempts: this.puzzles.map(p => ({
         puzzleNumber: p.puzzleNumber,
@@ -235,6 +241,7 @@ export class EndlessSessionRecorder {
   recordOnce(makeSession: () => EndlessSession, history: EndlessSession[], onServerId: (id: number) => void): EndlessSession[] | null {
     if (this.recorded) return null;
     this.recorded = true;
+    if (this.unscored) return null;
     const session = makeSession();
     if (this.unfinished) session.unfinishedPuzzleId = this.unfinished.puzzleId;
     // Läufe auf Zeit nicht in die lokale (klassische) Historie — sie bestimmt die adaptive Kurve und „erster Lauf“.

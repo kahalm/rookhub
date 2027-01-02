@@ -916,11 +916,6 @@
       "uiScaleDiag": "Verificare dispozitiv: metoda {{mode}}, layout {{layout}} px din ecran de {{screen}} px, mărirea a avut efect: {{ok}}"
     },
     "displayNameHint": "Afișat celorlalți în loc de „{{username}}”.",
-    "analyzeChoice": {
-      "title": "Analizează partida",
-      "ask": "Întreabă de fiecare dată",
-      "hint": "Ce face „Analizează partida” – întreabă, mereu cu motor sau mereu fără. Se aplică pe toate dispozitivele tale."
-    },
     "summaryLanguage": {
       "title": "Limba rezumatelor de partidă",
       "sameAsUi": "La fel ca interfața",
@@ -2101,14 +2096,12 @@
     "calculate": "Calculează",
     "browse": {
       "title": "Răsfoiește",
-      "allChapters": "Toate capitolele",
       "noChapter": "Fără capitol",
       "lineCount": "{{count}} variante",
       "lineCountOne": "{{count}} variantă",
       "empty": "Acest curs nu are variante.",
       "line": "Variantă",
       "infoLine": "Variantă explicativă (fără test)",
-      "selectHint": "Alege o variantă din stânga ca s-o vezi.",
       "play": "Redare automată",
       "pause": "Pauză",
       "prevLine": "Varianta anterioară",
@@ -3462,7 +3455,7 @@
     "notFound": "Această partidă nu există sau a fost eliminată.",
     "clubNoAccess": "Doar membrii clubului pot vedea această partidă de club.",
     "toMyGames": "La partidele mele",
-    "deleteConfirm": "Ștergi această partidă salvată?",
+    "deleteConfirm": "Ștergi partida „{{name}}”? Se șterge și analiza salvată.",
     "deleteError": "Partida nu a putut fi ștearsă.",
     "shared": {
       "notFound": "Această partidă partajată nu există sau a fost eliminată."
@@ -3769,12 +3762,8 @@
     },
     "clubImport": "Adaugă în baza de date a clubului (LeagueHub)",
     "analyzeChoice": {
-      "title": "Analizează partida",
       "engine": "Cu motor",
-      "engineDesc": "Graficul de evaluare, clasele de mutări și greșelile tale – ca până acum.",
-      "blind": "Fără motor",
-      "blindDesc": "Parcurge partida și propriile variante fără evaluare. Sunt salvate pentru tine și analizate în fundal (nu intră în precizia partidei); pornești și oprești motorul oricând.",
-      "remember": "Reține alegerea mea (o schimbi în profil)"
+      "blind": "Fără motor"
     },
     "summary": {
       "title": "Rezumatul partidei",
@@ -4018,8 +4007,6 @@
       "progressShort": "{{done}}/{{total}} analizate",
       "bestShort": "{{best}}/{{rated}} cele mai bune"
     },
-    "withoutEngine": "Fără motor",
-    "withEngine": "Cu motor",
     "liveLoadFailed": "Partida live nu a putut fi încărcată.",
     "nodesProgress": "{{nodes}}/{{goal}} noduri",
     "nodes": "Noduri"

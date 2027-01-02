@@ -21,6 +21,14 @@ function blockOf(css: string, query: string): string {
   return '';
 }
 
+/** Alle Handy-Regeln: erst die des Rahmens, danach die der Partieseite. */
+function phoneRules(css: string): string {
+  const query = '@media (max-width: 768px) {';
+  let out = '';
+  for (let i = css.indexOf(query); i >= 0; i = css.indexOf(query, i + 1)) out += blockOf(css.slice(i), query);
+  return out;
+}
+
 /** Regeln außerhalb aller @media-Blöcke. */
 function baseOf(css: string): string {
   let out = css;
@@ -64,40 +72,10 @@ describe('SharedGameComponent Layout (UI-Sweep a1)', () => {
   it('a1-rk-shared-kopf-grund: Knopf + Grund in einer schmalen Hülle, der Grund ist keine 100-%-Zeile mehr', () => {
     expect(base).toMatch(/\.analyze-wrap \{ ?display: flex; flex-direction: column; align-items: flex-end;[^}]*max-width: 280px/);
     expect(base).not.toMatch(/\.analyze-no-engine \{[^}]*flex: 1 1 100%/);
-    const mobile = blockOf(css, '@media (max-width: 768px)');
+    const mobile = phoneRules(css);
     expect(mobile).toContain('.header-actions > .analyze-wrap');
     // Nur das ⋮: die Hülle zählt als Knopf (sonst rückte die Zeile fälschlich hoch).
     expect(mobile).toContain(':has(> .analyze-wrap,');
-  });
-
-  it('a1-rk-partie-kopf-tablet: 769–1439 px Knöpfe in eigener Zeile, Abzeichen brechen nicht in sich', () => {
-    const tablet = blockOf(css, '@media (min-width: 769px) and (max-width: 1439.98px)');
-    expect(tablet).withContext('Tablet-Media-Query fehlt').not.toBe('');
-    expect(tablet).toMatch(/\.header \{ ?grid-template-columns: auto minmax\(0, ?1fr\);/);
-    expect(tablet).toMatch(/\.header-actions \{ ?grid-column: 1 \/ -1; justify-content: flex-start/);
-    expect(base).toMatch(/\.meta > span \{ ?white-space: nowrap;/);
-  });
-
-  it('d12-rk-analyse-kopfzeile-menue-allein-in-zeile: am Tablet steht das ⋮ fest oben rechts neben dem Titel', async () => {
-    const tablet = blockOf(css, '@media (min-width: 769px) and (max-width: 1439.98px)');
-    expect(tablet).toMatch(/\.header \{ ?position: relative; padding-right: 52px; ?\}/);
-    expect(tablet).toMatch(/\.header \.game-menu \{ ?position: absolute; top: 0; right: 0; ?\}/);
-    const inner = tablet.slice(tablet.indexOf('{') + 1, -1);
-    const style = document.createElement('style');
-    style.textContent = base + inner;
-    const host = document.createElement('div');
-    host.style.width = '820px';
-    host.innerHTML = `<div class="header"><div class="title"><h1 style="margin:0;font-size:20px">A – B</h1></div>
-      <div class="header-actions" style="display:flex;flex-wrap:wrap;gap:8px">
-        <button style="width:160px">Ohne Engine</button><span style="white-space:nowrap;width:330px;display:inline-block">Zusammenfassung angefordert … 48:45</span>
-        <button style="width:240px">Eigene Fehler nachspielen (1)</button><button class="game-menu" style="width:40px;height:40px">⋮</button></div></div>`;
-    document.head.appendChild(style);
-    document.body.appendChild(host);
-    try {
-      const title = (host.querySelector('h1') as HTMLElement).getBoundingClientRect();
-      const menu = (host.querySelector('.game-menu') as HTMLElement).getBoundingClientRect();
-      expect(Math.abs(menu.top - title.top)).toBeLessThan(16);
-    } finally { host.remove(); style.remove(); }
   });
 
   it('a1-rk-elo-verwaist: Name und Elo als Einheit, „(Elo n)" ohne Umbruch', () => {
@@ -105,28 +83,19 @@ describe('SharedGameComponent Layout (UI-Sweep a1)', () => {
     expect(base).toMatch(/\.players \.elo \{[^}]*white-space: nowrap/);
   });
 
-  it('a1-rk-partie-tablet-brett: Brett rechnet mit 400 px Abzug, Brettleiste nie breiter als das Brett', () => {
-    expect(base).toContain('calc(100vw - 400px)');
-    expect(base).not.toContain('100vw - 440px');
+  it('a1-rk-partie-tablet-brett: Brettleiste nie breiter als das Brett', () => {
     expect(base).toMatch(/\.board-section \{[^}]*min-width: 0/);
     expect(base).toMatch(/\.nav \{[^}]*max-width: 100%; box-sizing: border-box/);
-    expect(base).toMatch(/\.nav \.nav-prev, \.nav \.nav-next \{ ?flex: 0 1 64px; width: 64px; min-width: 44px/);
+    expect(base).toMatch(/\.nav \.nav-prev, \.nav \.nav-next \{ ?flex: 0 1 64px;[^}]* width: 64px; min-width: 44px/);
     expect(base).toContain('margin-right: clamp(6px, calc(var(--board-size) / 10 - 30px), 20px)');
   });
 
   it('a1-rk-brettleiste-plus: am Handy Nebenknöpfe 36 px, Sprung-Abstände 6 px', () => {
     const phone = blockOf(css, '@media (max-width: 480px)');
     expect(phone).toMatch(/\.nav \.mat-mdc-icon-button:not\(\.nav-prev\):not\(\.nav-next\) \{ ?width: 36px; height: 36px/);
-    const mobile = blockOf(css, '@media (max-width: 768px)');
+    const mobile = phoneRules(css);
     expect(mobile).toContain('.nav .nav-start { margin-right: 6px; }');
     expect(mobile).toContain('.nav .nav-end { margin-left: 6px; }');
-  });
-
-  it('a1-rk-ultrawide-seitenspalten: ab 2400 px zweite Rasterzeile flexibel (Meisterpartien direkt unter Repertoires)', () => {
-    const wide = blockOf(css, '@media (min-width: 2400px)');
-    expect(wide).toContain('grid-template-rows: min-content 1fr');
-    expect(wide).not.toContain('grid-auto-rows: min-content');
-    expect(baseOf(css.replace(wide, ''))).not.toContain('grid-template-rows: min-content 1fr');
   });
 
   describe('Kopf im echten Fenster (d15)', () => {
@@ -173,32 +142,13 @@ describe('SharedGameComponent Layout (UI-Sweep a1)', () => {
       expect(Math.abs((m.b.top + m.b.bottom) / 2 - (m.w.top + m.w.bottom) / 2)).toBeLessThanOrEqual(1);
     });
 
-    it('390 px: steht nur „Zusammenfassung anfordern“ im Kopf, rückt das Symbol neben das ⋮; mit weiterem Knopf bleibt es darunter', () => {
-      const SUM = '<app-club-summary-link style="display:contents"><button class="summary-request compact" style="width:44px;height:44px;padding:0;border:0">✦</button></app-club-summary-link>';
-      const at = (actions: string, width = 390) => measure(width, actions, (q, root) => {
-        // Der Knopf gehört einer Kind-Komponente und trägt deren Kennung, nicht die der Partieseite.
-        const sum = root.querySelector('.summary-request')!;
-        sum.getAttributeNames().filter(n => n.startsWith('_ngcontent')).forEach(n => sum.removeAttribute(n));
-        return { sum: q('.summary-request'), menu: q('.game-menu'), title: q('.players'), main: q('.header-main'), header: q('.header') };
-      });
-      const mid = (r: DOMRect) => (r.top + r.bottom) / 2;
-      const alone = at(btn('blind wide-only', 148) + SUM);
-      expect(Math.abs(mid(alone.sum) - mid(alone.menu))).toBeLessThanOrEqual(5);
-      expect(alone.main.right).toBeLessThanOrEqual(alone.sum.left);
-      expect(alone.header.bottom - alone.main.bottom).withContext('keine 44-px-Zeile unter dem Titel').toBeLessThanOrEqual(20);
-      const withMore = at(SUM + btn('mistakes', 200));
-      expect(withMore.sum.top).toBeGreaterThanOrEqual(withMore.main.bottom);
-      expect(at(SUM, 300).sum.top).withContext('unter 320 px').toBeGreaterThanOrEqual(at(SUM, 300).main.bottom - 8);
-    });
-
-    it('1366 px, vier Knöpfe: Titel einzeilig, ⋮ auf seiner Höhe, alle Knöpfe in einer Zeile', () => {
-      const m = measure(1366, btn('b1', 148) + btn('b2', 220) + btn('b3', 230) + btn('b4', 254),
+    it('1366 px: Titel, Symbole, „Partie analysieren“ und ⋮ stehen in einer Zeile', () => {
+      const m = measure(1366, btn('b1', 48) + btn('b2', 48) + btn('b3', 48) + `<div class="analyze-wrap">${btn('b4', 181)}</div>`,
         (q, root) => ({ title: q('.players'), menu: q('.game-menu'),
-          tops: ['.b1', '.b2', '.b3', '.b4'].map(s => Math.round(root.querySelector(s)!.getBoundingClientRect().top)) }));
+          mids: ['.b1', '.b2', '.b3', '.b4', '.game-menu'].map(s => { const r = root.querySelector(s)!.getBoundingClientRect(); return Math.round((r.top + r.bottom) / 2); }) }));
       expect(m.title.height).toBeLessThan(40);
       expect(m.menu.top).toBeLessThan(m.title.bottom);
-      expect(new Set(m.tops).size).toBe(1);
-      expect(m.tops[0]).toBeGreaterThanOrEqual(m.title.bottom);
+      expect(new Set(m.mids).size).toBe(1);
     });
 
     it('1366 × 768, zwei Knöpfe: Kopf, Brett und Blätterleiste passen unter der Kopfleiste (64 px) ins Fenster', () => {
@@ -229,102 +179,6 @@ describe('SharedGameComponent Layout (UI-Sweep a1)', () => {
     }
   });
 
-  describe('Brett, Zugliste und Kästen im echten Fenster (d16)', () => {
-    /** Seite mit Brettspalte (Werkzeugzeile 24 px + Brett + Leiste 44 px), langer Zugliste und drei Kästen. */
-    function page<T>(width: number, read: (q: (s: string) => DOMRect, root: HTMLElement) => T, o: { training?: boolean; finger?: boolean } = {}): T {
-      const main = o.training ? '<div class="train-section"><app-mistakes-trainer style="display:block;height:200px"></app-mistakes-trainer></div>'
-        : '<div class="moves-section"><app-move-list><div class="last" style="height:1800px"></div></app-move-list></div>';
-      const cleanup = mountWithComponentStyles(SharedGameComponent, `<div class="shared-page"><div class="viewer"><div class="header"><a class="back" style="display:block;width:48px;height:48px"></a><div class="header-main"><span class="players">A – B</span></div>
-        <div class="header-actions"><app-club-summary-link><button class="summary-request compact" style="width:44px;height:44px"></button></app-club-summary-link>
-          ${o.training ? '' : '<button class="mistakes" style="height:40px">Fehler</button>'}<button class="game-menu" style="width:48px;height:48px"></button></div></div>
-        <div class="recap" style="height:60px"></div>
-        <div class="body${o.training ? ' training' : ''}">
-          <div class="board-section"><div class="board-wrap"><div style="height:calc(var(--board-size) + 24px)"></div></div><div class="nav" style="height:44px"></div></div>${main}
-          <div class="side-section"><div class="review-slot" style="height:900px">a</div><div class="pr-slot" style="height:60px">b</div><div class="similar-slot" style="height:60px">c</div></div>
-        </div></div></div>`);
-      try {
-        const host = document.querySelector('.shared-page')!.parentElement as HTMLElement;
-        return inFrame(host, width, root => {
-          root.ownerDocument.body.style.margin = '0';
-          return read(s => root.querySelector(s)!.getBoundingClientRect(), root);
-        }, 900, o.finger);
-      } finally { cleanup(); }
-    }
-
-    for (const width of [820, 1366, 1920, 2560]) {
-      it(`${width} px: die Zugliste reicht bis zur Unterkante der Brettspalte und rollt in sich`, () => {
-        const m = page(width, (q, root) => ({ moves: q('.moves-section'), board: q('.board-section'),
-          rolls: root.querySelector('.moves-section')!.scrollHeight > root.querySelector('.moves-section')!.clientHeight }));
-        expect(m.moves.top).toBeCloseTo(m.board.top, 0);
-        expect(Math.abs(m.moves.bottom - m.board.bottom)).toBeLessThanOrEqual(1);
-        expect(m.rolls).toBeTrue();
-      });
-    }
-
-    it('820 px: die Zugliste endet an der Kante der Kästen darunter', () => {
-      const m = page(820, q => ({ moves: q('.moves-section'), box: q('.similar-slot') }));
-      expect(Math.abs(m.moves.right - m.box.right)).toBeLessThanOrEqual(2);
-    });
-
-    for (const [width, last] of [[1366, '.review-slot'], [1920, '.review-slot'], [2560, '.similar-slot']] as const) {
-      for (const finger of [false, true]) {
-        it(`${width} px, ${finger ? 'überlagerter' : 'klassischer'} Rollbalken: die Kästen enden an der Inhaltskante`, () => {
-          const m = page(width, (q, root) => ({ box: q(last), recap: q('.recap'), viewer: q('.viewer'), side: q('.side-section'),
-            over: root.querySelector('.side-section')!.scrollWidth - root.querySelector('.side-section')!.clientWidth }), { finger });
-          expect(Math.abs(m.box.right - m.recap.right)).toBeLessThanOrEqual(2);
-          expect(m.side.right).toBeLessThanOrEqual(m.viewer.right);
-          expect(m.over).toBeLessThanOrEqual(0);
-        });
-      }
-    }
-
-    it('390 px: Kästen fluchten mit dem Hauptknopf, unter dem letzten Zug bleiben 16 px, kein eigener Rollkasten', () => {
-      const m = page(390, (q, root) => ({ box: q('.review-slot'), btn: q('.mistakes'), sum: q('.summary-request'), last: q('.last'), moves: q('.moves-section'), viewer: q('.viewer'),
-        overflow: getComputedStyle(root.querySelector('.moves-section')!).overflowY, width: root.ownerDocument.documentElement.scrollWidth }));
-      expect(m.box.left).toBeCloseTo(m.sum.left, 0);
-      expect(m.box.right).toBeCloseTo(m.btn.right, 0);
-      expect(m.viewer.bottom - m.last.bottom).toBeGreaterThanOrEqual(16);
-      expect(m.moves.height).toBeGreaterThanOrEqual(1800);
-      expect(m.overflow).toBe('visible');
-      expect(m.width).toBe(390);
-    });
-
-    it('390 px im Training: Trainer mit Abstand zum Kartenrand, „Zusammenfassung anfordern“ erst nach dem Beenden wieder da', () => {
-      const m = page(390, q => ({ trainer: q('app-mistakes-trainer'), viewer: q('.viewer'), sum: q('.summary-request'), header: q('.header'), main: q('.header-main') }), { training: true });
-      expect(m.trainer.left - m.viewer.left).toBeGreaterThanOrEqual(12);
-      expect(m.viewer.right - m.trainer.right).toBeGreaterThanOrEqual(12);
-      expect(m.viewer.bottom - m.trainer.bottom).toBeGreaterThanOrEqual(12);
-      expect(m.sum.width).toBe(0);
-      expect(m.header.right - m.main.right).withContext('kein Platz für den ausgeblendeten Knopf').toBeCloseTo(52, 0);
-      expect(page(390, q => q('.summary-request').width)).toBe(44);
-      expect(page(1366, q => q('.summary-request').width, { training: true })).withContext('breit bleibt er').toBe(44);
-    });
-
-    it('Zugleiste: Anfang, zurück, vor, Ende, Engine, „+“, ⋮ — am Handy nicht breiter als das Brett', () => {
-      const names = ['start', 'prev', 'next', 'end'].map(n => `<button class="mat-mdc-icon-button nav-${n}" style="height:40px"></button>`).join('')
-        + '<button class="mat-mdc-icon-button live-toggle" style="width:40px;height:40px"></button><app-mark-position-button class="nav-mark"><button style="width:36px;height:40px"></button></app-mark-position-button>'
-        + '<app-position-menu class="nav-menu"><button style="width:36px;height:40px"></button></app-position-menu>';
-      const cleanup = mountWithComponentStyles(SharedGameComponent, `<div class="viewer"><div class="board-section"><div class="nav">${names}</div></div></div>`);
-      try {
-        const host = document.querySelector('.viewer')!.parentElement as HTMLElement;
-        for (const width of [390, 1366]) {
-          const m = inFrame(host, width, root => {
-            const nav = root.querySelector('.nav')!;
-            return { order: Array.from(nav.children).sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left)
-              .map(e => e.className.replace('mat-mdc-icon-button ', '')), over: nav.scrollWidth - nav.clientWidth };
-          });
-          expect(m.order).toEqual(['nav-start', 'nav-prev', 'nav-next', 'nav-end', 'live-toggle', 'nav-mark', 'nav-menu']);
-          expect(m.over).toBeLessThanOrEqual(0);
-        }
-      } finally { cleanup(); }
-    });
-  });
-
-  it('d15-rk-partieseite-seitenspalte-ohne-scrollhinweis: Schatten in Kartenfarbe ab 1280 px, darunter keiner', () => {
-    expect(blockOf(css, '@media (min-width: 1280px)')).toMatch(/\.side-section \{[^}]*--rh-scroll-bg: ?var\(--mat-sys-surface-container-low\)/);
-    expect(blockOf(css, '@media (max-width: 1279.98px)')).toMatch(/\.side-section \{ ?background: none/);
-  });
-
   it('d14-rk-partiekopf-knopfluecke: ohne Grund ist die Hülle so breit wie der Knopf, mit Grund mindestens 220 px', () => {
     const style = document.createElement('style');
     style.textContent = base;
@@ -345,7 +199,7 @@ describe('SharedGameComponent Layout (UI-Sweep a1)', () => {
   });
 
   it('d5-rk-mobile-karte-randabstand: am Handy behält die Sperr-/Fehlerkarte 16 px Polster, die Partieansicht bleibt randlos', () => {
-    const mobile = blockOf(css, '@media (max-width: 768px)');
+    const mobile = phoneRules(css);
     expect(mobile).toContain('.shared-page { padding: 0; }');
     expect(mobile).toMatch(/\.shared-page:has\(> ?app-share-unavailable, ?> ?\.load-card\) \{ ?max-width: none; padding: 16px; ?\}/);
     // Nach der randlosen Regel, damit sie gewinnt.
@@ -384,7 +238,7 @@ describe('SharedGameComponent Layout (UI-Sweep a1)', () => {
   });
 
   it('d10-rk-partie-handy-ohne-engine-eigene-zeile: am Handy ist „Ohne Engine“ (.wide-only) ausgeblendet', () => {
-    const mobile = blockOf(css, '@media (max-width: 768px)');
+    const mobile = phoneRules(css);
     expect(mobile).toMatch(/\.wide-only \{ ?display: none; ?\}/);
     expect(base).not.toMatch(/\.wide-only \{ ?display: none/);
   });
@@ -392,15 +246,9 @@ describe('SharedGameComponent Layout (UI-Sweep a1)', () => {
   it('Fehler nachspielen (0.969.0): Auswertungsspalte versteckt, Trainer am PC als zweite Spalte, am Handy unter dem Brett', () => {
     expect(base).toMatch(/\.body\.training > \.side-section \{ ?display: none; ?\}/);
     expect(base).toMatch(/\.train-section \{[^}]*flex: 1 1 260px; min-width: 0; max-width: 680px/);
-    const pc = blockOf(css, '@media (min-width: 1280px)');
-    expect(pc).toContain('.body.training { grid-template-columns: var(--board-size) calc(var(--moves-width) + var(--side-width) + 20px); }');
-    expect(pc).toMatch(/\.train-section \{ ?max-height: var\(--board-size\); overflow-y: auto/);
-    // Nach der Drei-Spalten-Regel, damit sie gewinnt.
-    expect(pc.indexOf('.body.training {')).toBeGreaterThan(pc.indexOf('.body {'));
-    const wide = blockOf(css, '@media (min-width: 2400px)');
-    expect(wide).toContain('.body.training { grid-template-columns: var(--board-size) calc(var(--moves-width) + 2 * var(--side-width) + 40px); }');
-    expect(wide.indexOf('.body.training {')).toBeGreaterThan(wide.indexOf('.body {'));
-    const mobile = blockOf(css, '@media (max-width: 768px)');
+    expect(css).toMatch(/\.train-section \{ ?grid-column: 2; grid-row: 1 \/ -1/);
+    expect(blockOf(css, '@media (min-width: 1280px)')).toMatch(/\.train-section \{ ?max-height: var\(--board-size\); overflow-y: auto/);
+    const mobile = phoneRules(css);
     expect(mobile).toMatch(/\.train-section \{ ?flex: 0 0 auto; max-width: none; padding: 0 16px; ?\}/);
   });
 

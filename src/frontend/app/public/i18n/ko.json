@@ -916,11 +916,6 @@
       "uiScaleDiag": "기기 확인: 방식 {{mode}}, 레이아웃 {{layout}} px / 화면 {{screen}} px, 확대 적용: {{ok}}"
     },
     "displayNameHint": "\"{{username}}\" 대신 다른 사람에게 표시됩니다.",
-    "analyzeChoice": {
-      "title": "게임 분석",
-      "ask": "매번 묻기",
-      "hint": "\"게임 분석\"의 동작 – 묻기, 항상 엔진 사용, 항상 엔진 없이. 모든 기기에 적용됩니다."
-    },
     "summaryLanguage": {
       "title": "대국 요약 언어",
       "sameAsUi": "인터페이스와 동일",
@@ -2101,14 +2096,12 @@
     "calculate": "계산",
     "browse": {
       "title": "둘러보기",
-      "allChapters": "모든 챕터",
       "noChapter": "챕터 없음",
       "lineCount": "라인 {{count}}개",
       "lineCountOne": "라인 {{count}}개",
       "empty": "이 코스에는 라인이 없습니다.",
       "line": "라인",
       "infoLine": "설명 라인(출제 안 함)",
-      "selectHint": "왼쪽에서 라인을 선택해 보세요.",
       "play": "자동 재생",
       "pause": "일시 정지",
       "prevLine": "이전 라인",
@@ -3462,7 +3455,7 @@
     "notFound": "이 게임은 존재하지 않거나 삭제되었습니다.",
     "clubNoAccess": "이 클럽 대국은 클럽 회원만 볼 수 있습니다.",
     "toMyGames": "내 게임으로",
-    "deleteConfirm": "이 저장된 게임을 삭제할까요?",
+    "deleteConfirm": "‘{{name}}’ 게임을 삭제할까요? 저장된 분석도 함께 삭제됩니다.",
     "deleteError": "게임을 삭제할 수 없습니다.",
     "shared": {
       "notFound": "이 공유된 게임은 존재하지 않거나 삭제되었습니다."
@@ -3769,12 +3762,8 @@
     },
     "clubImport": "클럽 데이터베이스에 추가(LeagueHub)",
     "analyzeChoice": {
-      "title": "게임 분석",
       "engine": "엔진 사용",
-      "engineDesc": "평가 그래프, 수 분류, 내 실수. 이전과 같습니다.",
-      "blind": "엔진 없이",
-      "blindDesc": "평가 없이 게임과 자신의 라인을 클릭해 살펴봅니다. 라인은 저장되어 백그라운드에서 분석됩니다(게임 정확도에는 포함되지 않음). 엔진은 언제든 켜고 끌 수 있습니다.",
-      "remember": "내 선택 기억(프로필에서 변경)"
+      "blind": "엔진 없이"
     },
     "summary": {
       "title": "게임 요약",
@@ -4018,8 +4007,6 @@
       "progressShort": "{{done}}/{{total}} 분석됨",
       "bestShort": "{{best}}/{{rated}} 최선"
     },
-    "withoutEngine": "엔진 없이",
-    "withEngine": "엔진 사용",
     "liveLoadFailed": "라이브 대국을 불러올 수 없습니다.",
     "nodesProgress": "{{nodes}}/{{goal}} 노드",
     "nodes": "노드"

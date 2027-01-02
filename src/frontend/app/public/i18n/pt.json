@@ -916,11 +916,6 @@
       "uiScaleDiag": "Verificação do dispositivo: método {{mode}}, layout {{layout}} px de {{screen}} px de ecrã, ampliação aplicada: {{ok}}"
     },
     "displayNameHint": "Mostrado aos outros em vez de “{{username}}”.",
-    "analyzeChoice": {
-      "title": "Analisar partida",
-      "ask": "Perguntar sempre",
-      "hint": "O que faz “Analisar partida” – perguntar, sempre com ou sempre sem motor. Aplica-se a todos os seus dispositivos."
-    },
     "summaryLanguage": {
       "title": "Idioma dos resumos de partida",
       "sameAsUi": "Igual à interface",
@@ -2101,14 +2096,12 @@
     "calculate": "Calcular",
     "browse": {
       "title": "Percorrer",
-      "allChapters": "Todos os capítulos",
       "noChapter": "Sem capítulo",
       "lineCount": "{{count}} linhas",
       "lineCountOne": "{{count}} linha",
       "empty": "Este curso não tem linhas.",
       "line": "Linha",
       "infoLine": "Linha explicativa (sem pergunta)",
-      "selectHint": "Escolha uma linha à esquerda para a ver.",
       "play": "Reprodução automática",
       "pause": "Pausa",
       "prevLine": "Linha anterior",
@@ -3462,7 +3455,7 @@
     "notFound": "Esta partida não existe ou foi removida.",
     "clubNoAccess": "Só os membros do clube podem ver esta partida do clube.",
     "toMyGames": "Para as minhas partidas",
-    "deleteConfirm": "Eliminar esta partida guardada?",
+    "deleteConfirm": "Eliminar a partida «{{name}}»? A análise guardada também é eliminada.",
     "deleteError": "Não foi possível eliminar a partida.",
     "shared": {
       "notFound": "Esta partida partilhada não existe ou foi removida."
@@ -3769,12 +3762,8 @@
     },
     "clubImport": "Adicionar à base de dados do clube (LeagueHub)",
     "analyzeChoice": {
-      "title": "Analisar partida",
       "engine": "Com motor",
-      "engineDesc": "Gráfico de avaliação, classes de lances e os seus erros – como antes.",
-      "blind": "Sem motor",
-      "blindDesc": "Percorra a partida e as suas próprias linhas sem avaliação. Ficam guardadas para si e são analisadas em segundo plano (não contam para a precisão da partida); ligue e desligue o motor a qualquer momento.",
-      "remember": "Lembrar a minha escolha (altere-a no seu perfil)"
+      "blind": "Sem motor"
     },
     "summary": {
       "title": "Resumo da partida",
@@ -4018,8 +4007,6 @@
       "progressShort": "{{done}}/{{total}} analisadas",
       "bestShort": "{{best}}/{{rated}} melhores"
     },
-    "withoutEngine": "Sem motor",
-    "withEngine": "Com motor",
     "liveLoadFailed": "Não foi possível carregar a partida em direto.",
     "nodesProgress": "{{nodes}}/{{goal}} nós",
     "nodes": "Nós"

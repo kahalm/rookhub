@@ -202,8 +202,8 @@ describe('RepertoireDetailComponent Linie lesen', () => {
     comp.viewerService.loadPgn('[Event "Rep"]\n[White "2.Nf3"]\n[Black "Kapitel A"]\n\n1. e4 e6 *\n');
     comp.onLineSelected(0);
     refresh();
-    expect(el.querySelector('.line-title')!.textContent).toContain('2.');
-    expect(el.querySelector('.line-title')!.textContent).not.toContain('Kapitel A');
+    expect(el.querySelector('app-line-view h1')!.textContent).toContain('2.');
+    expect(el.querySelector('app-line-view h1')!.textContent).not.toContain('Kapitel A');
   });
 
   it('eine gewählte Linie öffnet die Leseansicht statt Brett und Liste, die Liste behält ihren Zustand', async () => {
@@ -214,13 +214,13 @@ describe('RepertoireDetailComponent Linie lesen', () => {
     comp.viewerService.goToMove(2);
     refresh();
     expect(el.querySelectorAll('app-chess-board').length).toBe(1);
-    expect(el.querySelector('app-reading-view .comment-box')!.textContent).toContain('Ruhig.');
-    expect(el.querySelector('.line-title')!.textContent).toContain('Kapitel 1');
+    expect(el.querySelector('app-line-view')!.textContent).toContain('Ruhig.');
+    expect(el.querySelector('app-line-view h1')!.textContent).toContain('Kapitel 1');
     expect(getComputedStyle(el.querySelector('.viewer-layout')!).display).toBe('none');
 
     el.querySelector<HTMLElement>('.all-lines')!.click();
     refresh();
-    expect(el.querySelector('app-reading-view')).toBeNull();
+    expect(el.querySelector('app-line-view')).toBeNull();
     expect(el.querySelector('app-repertoire-lines')).toBe(list);
     expect(getComputedStyle(el.querySelector('.viewer-layout')!).display).toBe('flex');
   });
@@ -230,7 +230,7 @@ describe('RepertoireDetailComponent Linie lesen', () => {
     comp.onLineSelected(0);
     comp.mode = 'tree';
     refresh();
-    expect(el.querySelector('app-reading-view')).toBeNull();
+    expect(el.querySelector('app-line-view')).toBeNull();
     expect(el.querySelectorAll('app-chess-board').length).toBe(1);
   });
 });

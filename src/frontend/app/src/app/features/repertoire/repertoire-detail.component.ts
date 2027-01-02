@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, HostListener, OnDestroy, OnInit, ChangeDetectionStrategy, inject, viewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, HostListener, OnDestroy, OnInit, ChangeDetectionStrategy, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { RepertoireService } from '../../core/repertoire.service';
@@ -9,6 +9,8 @@ import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { MatDialog } from '@angular/material/dialog';
 import { SnackbarService } from '../../core/snackbar.service';
+import { apiErrorText } from '../../core/api-error';
+import { AuthService } from '../../core/auth.service';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { LoadingSpinnerComponent } from '../../shared/loading-spinner/loading-spinner.component';
 import { BoardArrow, ChessBoardComponent, UserBoardMove } from '../../shared/pgn-viewer/chess-board.component';
@@ -39,11 +41,17 @@ import { downloadBlob } from '../../shared/download.util';
 import { pgnFileName, repertoireDownloadPgn } from '../../shared/pgn-export.util';
 import { isBoardHotkey } from '../../shared/keyboard.util';
 import { ShortcutId, available, shortcutOf, LaterShortcuts } from '../../shared/shortcuts/shortcuts';
-import { ReadingViewComponent } from '../../shared/reading/reading-view.component';
-import { ReadingEngineDirective } from '../games/reading-engine.directive';
+import { BoardViewService } from '../../shared/board-view/board-view.service';
+import { injectLineStores } from '../lines/line-stores';
+import { LineViewComponent } from '../lines/line-view.component';
 import { RepertoireSupplementsComponent } from './supplements/supplements.component';
 import { TakeHome, injectMoveTaker } from './take/move-taker';
+import { AskSupplementStore, SupplementHome, SupplementStore } from './take/supplement-store';
+import { RepertoireTrainingService } from './repertoire-training.service';
+import { HasPresentation, PresentView } from '../../shared/present/present-frame';
 import { mainPath, pathInReading } from './shown-path';
+import { OwnMoves, pathOfCursor, placeOf } from '../../shared/reading/own-moves';
+import { LineStore, OfflineLines } from '../lines/line-store';
 import { formatResult } from '../../shared/format/result';
 import { splitLineComment } from './reading-comment.util';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
@@ -66,7 +74,7 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
     CommonModule, RouterLink, MatCardModule, MatButtonModule, MatIconModule, MatButtonToggleModule,
     TranslatePipe, SanPipe, LoadingSpinnerComponent, LoadErrorComponent, ChessBoardComponent,
     RepertoireLinesComponent, RepertoireTreeComponent, RepertoireEditComponent, RepertoireHolesComponent,
-    RepertoireShareButtonComponent, UserVideosPanelComponent, ReadingEngineDirective, RepertoireSupplementsComponent, ReadingViewComponent,
+    RepertoireShareButtonComponent, UserVideosPanelComponent, RepertoireSupplementsComponent, LineViewComponent,
   ],
   // Komponenten-bezogen (nicht providedIn:'root') — jede Instanz hat ihren eigenen
   // Viewer-/Tree-Zustand; per DI statt `new` für Testbarkeit.
@@ -204,15 +212,11 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
           <!-- a1-rk-holes-handy-brett-vor-werkzeug: im Lochfinder ohne gewähltes Loch zeigt das Brett nur die
                Grundstellung — am Handy steht dann das Werkzeug zuerst (.holes-idle, CSS unter 900 px). -->
           @if (reading) {
-            <div class="line-head">
-              <button mat-button type="button" class="all-lines" (click)="showAllLines()">
-                <mat-icon>arrow_back</mat-icon> {{ 'repertoire.lines.allLines' | translate }}
-              </button>
-              <span class="line-title">{{ (lineTitle | san:'text') || ('repertoire.lines.lineN' | translate:{ n: viewerService.selectedLineIndex + 1 }) }}</span>
-              @if (viewerService.lines[viewerService.selectedLineIndex].own) { <span class="own-line" [attr.title]="'repertoire.tree.ownTip' | translate">{{ 'repertoire.tree.own' | translate }}</span> }
-              <span class="line-result">{{ formatResult(viewerService.lines[viewerService.selectedLineIndex].result) }}</span>
-            </div>
-            <app-reading-view appReadingEngine [taker]="offline ? null : taker" [cursor]="viewerService.reading" [flipped]="boardFlipped" [split]="splitComment" />
+            <app-line-view area="repertoires" [cursor]="viewerService.reading" [store]="store()!" [title]="(lineTitle || ('repertoire.lines.lineN' | translate:{ n: viewerService.selectedLineIndex + 1 }))"
+                           [chips]="lineChips" [flipped]="boardFlipped" [split]="splitComment" [taker]="offline ? null : taker">
+              <button mat-icon-button type="button" class="back all-lines" (click)="showAllLines()" [appIconLabel]="'repertoire.lines.allLines' | translate"><mat-icon>arrow_back</mat-icon></button>
+              @if (!offline) { <span line-actions class="beside-menu"><app-repertoire-share-button kind="icon" [target]="shareTarget" /></span> }
+            </app-line-view>
           }
           <!-- Beim Lesen nur ausgeblendet: „Alle Linien“ kommt auf dieselben offenen Kapitel zurück. -->
           <div class="viewer-layout" [class.off]="reading" [class.holes-idle]="mode === 'holes' && !holeView" [class.viewer-layout--tree]="mode === 'tree'">
@@ -346,14 +350,7 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
     .viewer-layout.off { display: none; }
     /* Beim Lesen einer Linie gehört das Fenster Brett und Text; „Alle Linien“ bringt den Kopf zurück. */
     .detail-header.reading-hide { display: none; }
-    @media (max-width: 2399.98px) { .detail-container:has(app-reading-view.columns) { max-width: min(var(--page-max-width-columns), 96vw); } }
-    :host { --reading-around: 300px; }
-    :host-context(.app-fullscreen) { --reading-around: 210px; }
-    app-reading-view { --reading-board: clamp(400px, calc(100vh - var(--reading-around)), 640px); }
-    .line-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
-    .all-lines { flex: none; }
-    .line-title { flex: 1; min-width: 0; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .line-result { color: var(--rh-accent); font-weight: 600; }
+    .detail-container:has(> app-line-view) { max-width: none; padding: 0; }
     .board-section {
       width: var(--board-size);
       flex-shrink: 0;
@@ -409,7 +406,6 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
 
     @media (max-width: 899.98px) {
       .detail-header { flex-wrap: wrap; }
-      app-reading-view { --reading-board: min(640px, max(300px, calc(100vh - 400px))); }
       /* Moduswahl (und in Baum/Lochfinder der Abfragen-Knopf) rechtsbündig in EINER Zeile — in allen Modi an derselben
          Stelle und gleich hoch (v1-rk-repertoire-abfragen-knopf-wandert, Nachrunde). */
       .header-actions { flex-wrap: wrap; margin-left: auto; }
@@ -440,11 +436,6 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
       .viewer-layout--tree .board-section { width: min(56%, calc(100vh - 300px)); max-width: none; flex-shrink: 0; }
       .viewer-layout--tree .side-panel { flex: 1 1 0; width: auto; min-width: 0; height: max(400px, calc(100vh - 300px)); }
     }
-    /* Leseansicht am Handy randlos wie die geteilte Linie (PHONE_QUERY). */
-    @media (max-width: 768px) and (min-height: 560px) {
-      .detail-container:has(> app-reading-view) { padding: 0; }
-      .line-head { margin: 0; padding: 0 12px 0 0; }
-    }
     /* Niedrige Fenster (DESIGN 4.6, d4-rk-repertoire-brett-winzig): Brett ≈ Fensterhöhe − 300 px (Boox 480 × 640 →
        340 px), der Baum beginnt darunter; nie unter 300 px. */
     @media (max-width: 768px) and (max-height: 720px) {
@@ -464,10 +455,8 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
     @media (min-width: 2400px) {
       .detail-container { max-width: min(var(--page-max-width-wide, 1880px), 96vw); }
       .viewer-layout { --board-size: clamp(400px, calc(100vh - 300px), 1040px); }
-      app-reading-view { --reading-board: clamp(400px, calc(100vh - var(--reading-around)), 1040px); }
       .side-panel { min-width: 480px; }
     }
-    .own-line { flex: none; padding: 1px 8px; border: 1px solid color-mix(in srgb, currentColor 40%, transparent); border-radius: 999px; font-size: 0.75rem; }
     /* Abfragen ist am Handy ein Symbolknopf; der Name steht im aria-label. */
     .train-label { margin-left: 4px; }
     @media (max-width: 599.98px) {
@@ -484,7 +473,7 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
     app-user-videos-panel { margin-top: 1rem; }
   `]
 })
-export class RepertoireDetailComponent implements OnInit, OnDestroy {
+export class RepertoireDetailComponent implements HasPresentation, OnInit, OnDestroy {
   repertoire: RepertoireDetail | null = null;
   loading = true;
   /** Fehler beim Laden des Repertoires (F1-005): `app-load-error` statt leerer Seite. */
@@ -534,7 +523,7 @@ export class RepertoireDetailComponent implements OnInit, OnDestroy {
   }
 
   /** Eine Linie ist offen: die Leseansicht ersetzt Brett und Liste. */
-  get reading(): boolean { return this.mode === 'lines' && this.viewerService.selectedLineIndex >= 0; }
+  get reading(): boolean { return this.mode === 'lines' && this.viewerService.selectedLineIndex >= 0 && !!this.store(); }
   readonly splitComment = splitLineComment;
   protected readonly formatResult = formatResult;
   get lineTitle(): string { return lineTitle(this.viewerService.lines[this.viewerService.selectedLineIndex]); }
@@ -661,6 +650,7 @@ export class RepertoireDetailComponent implements OnInit, OnDestroy {
     const crumbs = this.treeService.breadcrumbs;
     if (!crumbs.length) return;
     // Filterbrett gilt nur ohne gewählte Linie; ein alter Deep-Link (?line=&ply=) fliegt in DERSELBEN Navigation mit raus.
+    this.closeLine();
     this.viewerService.deselectLine();
     this.filterStack = crumbs.map(c => ({ san: c.san, fen: c.node.fen, lastMove: [c.node.from, c.node.to] as [string, string] }));
     this.mode = 'lines';
@@ -691,8 +681,9 @@ export class RepertoireDetailComponent implements OnInit, OnDestroy {
   /** „Alle Linien“: zurück in die Linienliste. Ein Deep-Link `?line=…&ply=…` fliegt aus der Adresse, sonst öffnete ein
    *  Neuladen wieder die eben verlassene Linie; Filter und übrige Parameter (mode) bleiben. */
   showAllLines(): void {
-    if (this.takenHere) { this.takenHere = false; this.refreshContent(); }
+    this.closeLine();
     this.viewerService.deselectLine();
+    if (this.takenHere) { this.takenHere = false; this.refreshContent(); }
     const q = this.route.snapshot.queryParamMap;
     if (q?.has('line') || q?.has('ply')) {
       this.router.navigate([], { queryParams: { line: null, ply: null }, queryParamsHandling: 'merge', replaceUrl: true });
@@ -701,7 +692,7 @@ export class RepertoireDetailComponent implements OnInit, OnDestroy {
 
   /** Linie aus der (ggf. gefilterten) Liste öffnen — bei aktivem Filter direkt zur Trefferstellung. */
   onLineSelected(index: number): void {
-    this.viewerService.selectLine(index);
+    this.openLine(index);
     if (!this.filterStack.length) return;
     const gameIndex = this.viewerService.lines[index]?.gameIndex ?? -1;
     const at = this.filterPlyByGame.get(gameIndex);
@@ -917,7 +908,70 @@ export class RepertoireDetailComponent implements OnInit, OnDestroy {
     });
   }
 
-  /** In der offenen Linie wurde etwas übernommen: „Alle Linien“ lädt nach. */
+  // ---- Offene Linie ----
+  readonly store = signal<LineStore | null>(null);
+  private readonly lineStores = injectLineStores(inject(RepertoireViewerService).reading);
+  private readonly training = inject(RepertoireTrainingService);
+  private readonly auth = inject(AuthService);
+  private readonly boardView = inject(BoardViewService);
+  /** Eigene Züge gleich speichern oder erst auf Knopfdruck. */
+  private readonly saveTo = computed(() => this.boardView.settings('repertoires').save ?? 'supplement');
+  private readonly saveToChanged = effect(() => {
+    this.saveTo();
+    untracked(() => { if (this.store()) this.openLine(this.viewerService.selectedLineIndex, true); });
+  });
+
+  private openLine(index: number, stay = false): void {
+    const v = this.viewerService, line = v.lines[index];
+    if (!line) return;
+    const place = stay ? pathOfCursor(v.reading) : null, own = this.store()?.own();
+    this.closeLine();
+    if (!stay) v.selectLine(index);
+    const store = this.storeFor(line, own);
+    v.reading.load(store.lines());
+    const at = place && placeOf(store.lines(), place);
+    if (at) v.reading.goTo(at.line, at.index);
+    this.store.set(store);
+  }
+
+  private closeLine(): void {
+    const store = this.store();
+    this.store.set(null);
+    store?.destroy();
+  }
+
+  /** Eigenes Repertoire: Ergänzungen. Geteilte, gesperrte, „Prep: …“ und Linien aus einer freien Stellung kennen keine. */
+  private storeFor(line: RepertoireLine, own?: OwnMoves): LineStore {
+    const v = this.viewerService, r = this.repertoire, base = v.baseOf(line);
+    const locked = !!r?.ownEditsLocked && !r.ownLinesAllowed, fromStart = normalizeFen(line.startFen) === normalizeFen(START_FEN);
+    if (!r || this.offline || !this.auth.isLoggedIn) return new OfflineLines(base, own ?? v.ownOf(line));
+    if (r.isOwner === false || locked || r.name.startsWith('Prep: ') || !fromStart) return this.lineStores(base, this.lineTitle || r.name);
+    const home: SupplementHome = {
+      repertoireId: this.id, color: this.boardFlipped ? 'b' : 'w', direct: this.saveTo() === 'direct' && !!r.directAllowed,
+      content: () => ({ lines: this.trainableGames, colorOf: this.lineColor }),
+      saved: () => {
+        // Kam die Antwort erst, als die Liste schon wieder dastand, ist sie veraltet.
+        if (this.store() || this.left) this.takenHere = true; else this.refreshContent();
+      },
+      failed: err => { if (!this.store() || (err as { status?: number }).status! >= 400) this.snackbar.warn(apiErrorText(err, this.translate, 'analysis.lineStudy.saveFailed')); },
+    };
+    return new (this.saveTo() === 'ask' ? AskSupplementStore : SupplementStore)(base, own ?? v.ownOf(line), this.repertoireService, this.training, home);
+  }
+
+  get lineChips(): string[] {
+    const line = this.viewerService.lines[this.viewerService.selectedLineIndex];
+    return [this.repertoire?.name ?? '', line.own ? this.translate.instant('repertoire.tree.own') : '', line.result === '*' ? '' : formatResult(line.result)].filter(Boolean);
+  }
+
+  private readonly lineView = viewChild(LineViewComponent);
+  presentView(): PresentView | null {
+    const line = this.lineView();
+    if (line) return line.presentView();
+    const board = this.board();
+    return !board ? null : { fen: this.boardFen, lastMove: this.boardLastMove, flipped: board.viewColor === 'black', title: this.repertoire?.name ?? '', move: null, arrows: [] };
+  }
+
+  /** In der offenen Linie wurde etwas gespeichert: „Alle Linien“ lädt nach. */
   takenHere = false;
   private homeOf: { game: ParsedGame; home: TakeHome } | null = null;
   get takeHome(): TakeHome | null {
@@ -931,8 +985,14 @@ export class RepertoireDetailComponent implements OnInit, OnDestroy {
     home: () => this.takeHome,
     shared: () => this.repertoire?.isOwner === false,
     path: onLine => (onLine ? mainPath : pathInReading)(this.viewerService.reading),
-    taken: result => this.takenHere = result.repertoireId === this.id || this.takenHere,
-    noted: (moves, notes) => { this.takenHere = true; this.viewerService.noted(moves, notes); },
+    taken: result => {
+      if (result.repertoireId !== this.id) return;
+      this.takenHere = true;
+      const store = this.store();
+      if (store instanceof AskSupplementStore) store.taken(result.moves);
+    },
+    noteAt: moves => this.store()?.note(moves) ?? null,
+    noted: () => { this.takenHere = true; },
   });
 
   /** Linien und Dateien neu holen, ohne die Seite abzubauen. */
@@ -958,7 +1018,8 @@ export class RepertoireDetailComponent implements OnInit, OnDestroy {
     }
   }
 
-  ngOnDestroy(): void { this.cancelLoad(); }
+  private left = false;
+  ngOnDestroy(): void { this.left = true; this.cancelLoad(); this.closeLine(); }
 
   private cancelLoad(): void {
     this.detailSub?.unsubscribe();
@@ -1053,6 +1114,13 @@ export class RepertoireDetailComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** Beim Nachladen bleibt die offene Linie offen. */
+  private keepOpen(): void {
+    if (!this.reading || this.focusLineKey) return;
+    this.focusLineKey = this.viewerService.lines[this.viewerService.selectedLineIndex].lineKey;
+    this.focusPly = this.viewerService.currentMoveIndex + 1;
+  }
+
   private async showPgn(pgn: string): Promise<void> {
     const seq = ++this.pgnSeq;
     // In Portionen (0.712.0): ein großes Chessable-Repertoire braucht am Stück Sekunden; die Seite bleibt bedienbar
@@ -1064,12 +1132,14 @@ export class RepertoireDetailComponent implements OnInit, OnDestroy {
         if (seq !== this.pgnSeq) return;
         this.parseProgress = { done, total };
         this.cdr.markForCheck();
-      }, () => seq === this.pgnSeq);
+      }, () => { if (seq === this.pgnSeq) this.keepOpen(); return seq === this.pgnSeq; });
       if (!loaded) return;
       this.parseProgress = null;
     } else {
+      this.keepOpen();
       this.viewerService.loadPgn(pgn);
     }
+    this.closeLine();
     this.treeService.buildTreeFromGames(this.viewerService.games);
     this.cdr.markForCheck();
     this.trainableGames = this.viewerService.games.filter((_, i) => !isInfoLineGame(this.viewerService.rawGames[i]));
@@ -1112,7 +1182,7 @@ export class RepertoireDetailComponent implements OnInit, OnDestroy {
     const index = this.viewerService.lines.findIndex(l => l.lineKey === key);
     if (index < 0) return;
     this.mode = 'lines';
-    this.viewerService.selectLine(index);
+    this.openLine(index);
     if (ply != null && ply > 0) this.viewerService.goToMove(ply - 1);
   }
 }

@@ -37,11 +37,22 @@ Repertoires laufen weiter.
 - **Züge übernehmen** (`features/repertoire/take/`): Knopf unter den ausprobierten Zügen (Trainer, Leseansicht) und in der Zugkarte des Analysebretts
   (`?rep=` nennt das Repertoire, aus dem man kommt). Weicht zuerst ein eigener Zug ab und steht dort schon einer (`departure`), fragt das Fenster:
   als Alternative merken, beide lernen, künftig diesen spielen. Das ist eine Entscheidung (`choiceFor`), im PGN steht davon nichts.
+- **Linienansicht** (`features/lines/`, `take/supplement-store.ts`): gezogene Züge gehen von selbst als Ergänzung hinaus (gesammelt, nach kurzer Pause `POST own-lines`,
+  Notizen per `PUT … /note`, Löschen per `DELETE`). Weicht ein eigener Zug vom Repertoire ab, hält `PATCH … /decisions` den bisherigen Zug als den zu lernenden fest.
+  Mit `save: "ask"` in der Ansichtseinstellung erst über „Züge übernehmen“, mit `save: "direct"` direkt in die hochgeladene Datei (siehe unten). Nur geteilte, gesperrte und „Prep: …“-Repertoires sowie Linien aus eigener
+  Startstellung schreiben stattdessen in die eigene Analyse (`/api/line-studies`), ebenso Kurse und geteilte Linien.
 - **Kommentare** (`take/move-taker.ts`, im Gesamtbaum `merged-tree/move-notes.service.ts`): an bekannten Zügen sofort per `PUT … /note`, an ausprobierten als Entwurf, der als `notes` mit dem Übernehmen mitgeht.
 - **Ergänzungen (n)** über der Linienliste der Repertoire-Seite (`features/repertoire/supplements/`): ansehen, einzeln entfernen, Original, Ergänzungen oder
   beides laden. Hinweise, wenn der Kurs eine eigene Linie inzwischen selbst enthält oder ein gewählter Zug nicht mehr im Repertoire steht.
 - **Teilen**: `ownLinesPrivate` hält die eigene Datei zurück (PGN, Baum, Suche, Training der Empfänger). Vorgabe: sie geht mit.
 - Die eigene Datei steht in PGN und Index immer zuletzt. `[RookHubOwn "1"]` steht nie in der Datenbank und wird beim Herunterladen entfernt (`own-line-tag.ts`).
+
+## Direkt hinein
+
+`POST …/own-lines` mit `supplement: true, direct: true` hängt die Züge als eigene Partie an die hochgeladene Datei an (`DirectLines`), bei mehreren an die mit der ähnlichsten Linie. Das Original
+bleibt wörtlich: verlängert, kommentiert und entfernt werden nur Partien mit `[RookHubOwn "direct"]`; Notizen an Zügen des Originals gehen in die Ergänzungen. Nur komplett eigene Repertoires (`directAllowed`
+im Detail): keine Kurse (`RepertoireCourse.IsAsync`, ein erneutes Holen ersetzte die Datei), keine „Prep: …“, nicht gesperrt. Sonst wird daraus still eine Ergänzung. `DELETE` und `PUT … /note` mit
+`supplement` finden beide Ablagen selbst, `undo` ist für direkt Geschriebenes `null`. Das Kennzeichen sieht nur der Besitzer in der Anzeige, Downloads und Empfänger bekommen es nicht.
 
 ## Schreibziel
 

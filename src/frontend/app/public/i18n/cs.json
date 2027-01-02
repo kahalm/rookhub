@@ -916,11 +916,6 @@
       "uiScaleDiag": "Kontrola zařízení: metoda {{mode}}, rozvržení {{layout}} px z {{screen}} px obrazovky, zvětšení se projevilo: {{ok}}"
     },
     "displayNameHint": "Zobrazuje se ostatním místo „{{username}}“.",
-    "analyzeChoice": {
-      "title": "Analyzovat partii",
-      "ask": "Pokaždé se zeptat",
-      "hint": "Co dělá „Analyzovat partii“ – zeptá se, vždy s enginem nebo vždy bez. Platí na všech vašich zařízeních."
-    },
     "summaryLanguage": {
       "title": "Jazyk shrnutí partie",
       "sameAsUi": "Stejně jako rozhraní",
@@ -2101,14 +2096,12 @@
     "calculate": "Počítat",
     "browse": {
       "title": "Procházet",
-      "allChapters": "Všechny kapitoly",
       "noChapter": "Bez kapitoly",
       "lineCount": "Varianty: {{count}}",
       "lineCountOne": "{{count}} varianta",
       "empty": "Tento kurz nemá žádné varianty.",
       "line": "Varianta",
       "infoLine": "Vysvětlující varianta (bez zkoušení)",
-      "selectHint": "Vyberte variantu vlevo a zobrazte ji.",
       "play": "Automatické přehrávání",
       "pause": "Pauza",
       "prevLine": "Předchozí varianta",
@@ -3462,7 +3455,7 @@
     "notFound": "Tato partie neexistuje nebo byla odstraněna.",
     "clubNoAccess": "Tuto oddílovou partii vidí jen členové oddílu.",
     "toMyGames": "Do mých partií",
-    "deleteConfirm": "Smazat tuto uloženou partii?",
+    "deleteConfirm": "Smazat partii „{{name}}“? Smaže se i její uložená analýza.",
     "deleteError": "Partii se nepodařilo smazat.",
     "shared": {
       "notFound": "Tato sdílená partie neexistuje nebo byla odstraněna."
@@ -3769,12 +3762,8 @@
     },
     "clubImport": "Přidat do oddílové databáze (LeagueHub)",
     "analyzeChoice": {
-      "title": "Analyzovat partii",
       "engine": "S enginem",
-      "engineDesc": "Graf hodnocení, třídy tahů a vaše chyby – jako dosud.",
-      "blind": "Bez enginu",
-      "blindDesc": "Proklikejte partii a vlastní varianty bez hodnocení. Ukládají se pro vás a analyzují na pozadí (nezapočítávají se do přesnosti partie); engine kdykoli zapnete a vypnete.",
-      "remember": "Zapamatovat mou volbu (změníte ji v profilu)"
+      "blind": "Bez enginu"
     },
     "summary": {
       "title": "Shrnutí partie",
@@ -4018,8 +4007,6 @@
       "progressShort": "{{done}}/{{total}} analyzováno",
       "bestShort": "{{best}}/{{rated}} nejlepší"
     },
-    "withoutEngine": "Bez enginu",
-    "withEngine": "S enginem",
     "liveLoadFailed": "Živou partii se nepodařilo načíst.",
     "nodesProgress": "{{nodes}}/{{goal}} uzlů",
     "nodes": "Uzly"

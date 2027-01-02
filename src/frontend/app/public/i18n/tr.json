@@ -916,11 +916,6 @@
       "uiScaleDiag": "Cihaz kontrolü: yöntem {{mode}}, {{screen}} px ekranın {{layout}} px düzeni, büyütme etkili oldu: {{ok}}"
     },
     "displayNameHint": "Başkalarına “{{username}}” yerine gösterilir.",
-    "analyzeChoice": {
-      "title": "Oyunu analiz et",
-      "ask": "Her seferinde sor",
-      "hint": "“Oyunu analiz et”in ne yapacağı – sor, her zaman motorlu veya her zaman motorsuz. Tüm cihazlarınızda geçerlidir."
-    },
     "summaryLanguage": {
       "title": "Oyun özetlerinin dili",
       "sameAsUi": "Arayüz diliyle aynı",
@@ -2101,14 +2096,12 @@
     "calculate": "Hesapla",
     "browse": {
       "title": "Göz at",
-      "allChapters": "Tüm bölümler",
       "noChapter": "Bölümsüz",
       "lineCount": "{{count}} varyant",
       "lineCountOne": "{{count}} varyant",
       "empty": "Bu kursta varyant yok.",
       "line": "Varyant",
       "infoLine": "Açıklama varyantı (soru yok)",
-      "selectHint": "Görüntülemek için soldan bir varyant seçin.",
       "play": "Otomatik oynat",
       "pause": "Duraklat",
       "prevLine": "Önceki varyant",
@@ -3462,7 +3455,7 @@
     "notFound": "Bu oyun mevcut değil veya kaldırıldı.",
     "clubNoAccess": "Bu kulüp oyununu yalnızca kulüp üyeleri görebilir.",
     "toMyGames": "Oyunlarıma",
-    "deleteConfirm": "Bu kayıtlı oyun silinsin mi?",
+    "deleteConfirm": "“{{name}}” oyunu silinsin mi? Kayıtlı analizi de silinir.",
     "deleteError": "Oyun silinemedi.",
     "shared": {
       "notFound": "Bu paylaşılan oyun mevcut değil veya kaldırıldı."
@@ -3769,12 +3762,8 @@
     },
     "clubImport": "Kulüp veritabanına ekle (LeagueHub)",
     "analyzeChoice": {
-      "title": "Oyunu analiz et",
       "engine": "Motorla",
-      "engineDesc": "Değerlendirme grafiği, hamle sınıfları ve hatalarınız – eskisi gibi.",
-      "blind": "Motorsuz",
-      "blindDesc": "Oyunda ve kendi varyantlarınızda değerlendirme olmadan gezinin. Bunlar sizin için kaydedilir ve arka planda analiz edilir (oyunun isabetine dahil değil); motoru istediğiniz zaman açıp kapatın.",
-      "remember": "Seçimimi hatırla (profilinizde değiştirin)"
+      "blind": "Motorsuz"
     },
     "summary": {
       "title": "Oyun özeti",
@@ -4018,8 +4007,6 @@
       "progressShort": "{{done}}/{{total}} analiz edildi",
       "bestShort": "{{best}}/{{rated}} en iyi"
     },
-    "withoutEngine": "Motorsuz",
-    "withEngine": "Motorla",
     "liveLoadFailed": "Canlı oyun yüklenemedi.",
     "nodesProgress": "{{nodes}}/{{goal}} düğüm",
     "nodes": "Düğüm"

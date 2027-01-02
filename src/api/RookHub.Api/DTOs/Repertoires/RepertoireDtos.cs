@@ -117,6 +117,9 @@ public class RepertoireDetailDto
     /// <c>false</c> = das Repertoire ist ihm nur geteilt (nur ansehen/herunterladen/trainieren).</summary>
     public bool IsOwner { get; set; }
 
+    /// <summary>Komplett eigenes Repertoire: eigene Züge dürfen direkt in die hochgeladene Datei (<see cref="SaveOwnLineDto.Direct"/>).</summary>
+    public bool DirectAllowed { get; set; }
+
     /// <summary>Gespeicherter Gegner eines „Prep: …"-Trainings-Repertoires (<see cref="Repertoire.OpponentJson"/>), sonst <c>null</c>.
     /// Der Trainer nimmt ihn, wenn die Adresse kein <c>?opponent=</c> hat.</summary>
     public RepertoireOpponentDto? Opponent { get; set; }

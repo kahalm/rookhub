@@ -517,7 +517,7 @@ export class RepertoireService {
   }
 
   /** Speichert eine eigene Linie ab der Grundstellung. */
-  saveOwnLine(id: number, body: OwnLine & { chapter?: string; notes?: readonly OwnLineNoteAt[] }): Observable<OwnLineResult> {
+  saveOwnLine(id: number, body: OwnLine & { chapter?: string; notes?: readonly OwnLineNoteAt[]; direct?: boolean }): Observable<OwnLineResult> {
     return this.http.post<OwnLineResult>(`${this.apiUrl}/${id}/own-lines`, body);
   }
 

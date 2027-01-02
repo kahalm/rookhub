@@ -1,7 +1,6 @@
 import { Type } from '@angular/core';
 import { CourseListComponent } from './courses/course-list.component';
 import { CourseDetailComponent } from './courses/course-detail.component';
-import { CourseBrowseComponent } from './courses/course-browse.component';
 import { RepertoireListComponent } from './repertoire/repertoire-list.component';
 import { RepertoireDetailComponent } from './repertoire/repertoire-detail.component';
 import { RepertoireTrainerComponent } from './repertoire/repertoire-trainer.component';
@@ -40,7 +39,6 @@ import { TrainingDrillComponent } from './training-videos/training-drill.compone
 const PAGES: [string, Type<unknown>, string][] = [
   ['Kursliste', CourseListComponent, 'courses-container'],
   ['Kursdetail', CourseDetailComponent, 'detail-page'],
-  ['Durchsehen', CourseBrowseComponent, 'browse-container'],
   ['Repertoireliste', RepertoireListComponent, 'repertoire-container'],
   ['Repertoire-Detail', RepertoireDetailComponent, 'detail-container'],
   ['Repertoire-Trainer', RepertoireTrainerComponent, 'trainer'],
@@ -102,8 +100,6 @@ const WIDE_PAGES: [string, Type<unknown>, string][] = [
   // a1-rk-analyse-unterseiten-ultrawide: Brettseiten Partie-Analyse und „Züge vergleichen".
   ['Partie-Analyse', GameAnalysisDetailComponent, 'gad-container'],
   ['Züge vergleichen', MoveComparisonComponent, 'cmp-page'],
-  // a1-rk-browse-breitstufe: Linien durchsehen (Gesamt, Kapitel, Studienbuch) ist eine Brettseite.
-  ['Durchsehen', CourseBrowseComponent, 'browse-container'],
   // a1-rk-games-ultrawide-schmal / a1-rk-guess-brett-ultrawide / a1-rk-prep-ultrawide.
   ['Gespeicherte Partien', GamesListComponent, 'games-page'],
   ['Punktepartie-Brett', GuessBoardComponent, 'gb-container'],

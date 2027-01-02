@@ -7,6 +7,7 @@ using RookHub.Api.Exceptions;
 using RookHub.Api.Models;
 using RookHub.Api.Services.Chessable;
 using RookHub.Api.Services.Courses;
+using RookHub.Api.Services.Prep;
 using RookHub.Api.Services.Social;
 using RookHub.Api.DTOs.Repertoires;
 
@@ -221,6 +222,9 @@ public class RepertoireService
             })
             .ToListAsync();
 
+        var direct = rep.UserId == userId && !rep.OwnEditsLocked && !PrepHistoryService.IsPreparation(rep.Name, rep.OpponentJson)
+            && files.Any(f => !f.IsOwnLines) && !await RepertoireCourse.IsAsync(_db, rep, files.Select(f => f.FileName), default);
+
         return new RepertoireDetailDto
         {
             Id = rep.Id,
@@ -234,6 +238,7 @@ public class RepertoireService
             UseForExtension = rep.UseForExtension,
             ChessableCourseId = rep.ChessableCourseId,
             IsOwner = rep.UserId == userId,
+            DirectAllowed = direct,
             OwnEditsLocked = rep.UserId == userId && rep.OwnEditsLocked,
             OwnLinesAllowed = rep.UserId == userId && rep.OwnLinesAllowed,
             OwnLinesPrivate = rep.UserId == userId && rep.OwnLinesPrivate,
@@ -661,7 +666,7 @@ public class RepertoireService
             throw new NotFoundException("File not found.");
 
         // Download: interne Marker raus, Info-Linien mit „Info | " im White-Header (wie der Gesamt-Download).
-        return (file.FileName, PgnParser.ForDownload(RepertoirePgnCleanup.WithoutHidden(file.PgnContent)));
+        return (file.FileName, PgnParser.ForDownload(DirectLines.WithoutTag(RepertoirePgnCleanup.WithoutHidden(file.PgnContent))));
     }
 
     public async Task DeleteFileAsync(int repertoireId, int fileId, int userId)
@@ -696,14 +701,17 @@ public class RepertoireService
             .Where(f => f.RepertoireId == repertoireId && !(withoutOwnLines && f.IsOwnLines) && !(onlyOwnLines && !f.IsOwnLines)
                 && (!f.IsOwnLines || f.Repertoire.UserId == userId || !f.Repertoire.OwnLinesPrivate))
             .OrderBy(f => f.IsOwnLines).ThenBy(f => f.Id)
-            .Select(f => new { f.PgnContent, Mine = f.IsOwnLines && f.Repertoire.UserId == userId })
+            .Select(f => new { f.PgnContent, f.IsOwnLines, Mine = f.Repertoire.UserId == userId })
             .ToListAsync();
 
         // Ausgeblendete Altlasten (RepertoirePgnCleanup) nie ausliefern — gleich gefiltert und in derselben
         // Reihenfolge (File.Id, eigene zuletzt) wie RepertoireLineSource, damit gameIndex zwischen Server und Client dieselbe Linie meint.
-        return string.Join("\n\n", pgns.Select(f => tagOwn && f.Mine
-            ? OwnGameStart.Replace(RepertoirePgnCleanup.WithoutHidden(f.PgnContent), "$0\n" + OwnLineTag)
-            : RepertoirePgnCleanup.WithoutHidden(f.PgnContent)));
+        return string.Join("\n\n", pgns.Select(f =>
+        {
+            var pgn = RepertoirePgnCleanup.WithoutHidden(f.PgnContent);
+            if (!tagOwn || !f.Mine) return DirectLines.WithoutTag(pgn);
+            return f.IsOwnLines ? OwnGameStart.Replace(pgn, "$0\n" + OwnLineTag) : pgn;
+        }));
     }
 
     /// <summary>

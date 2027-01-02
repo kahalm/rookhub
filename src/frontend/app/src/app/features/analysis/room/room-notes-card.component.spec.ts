@@ -21,13 +21,13 @@ describe('RoomNotesCardComponent', () => {
   }
 
   it('Kommentar ohne Namen: neutrale Angabe statt des Namens', () => {
-    const { el } = make({ label: '1.e4', glyph: '', comments: [{ ...mine, name: '' }], canEdit: false, mayEdit: () => false });
+    const { el } = make({ glyph: '', comments: [{ ...mine, name: '' }], canEdit: false, mayEdit: () => false });
     expect(el.querySelector('.author')!.textContent).toBe('analysisRoom.deletedAccount');
   });
 
   it('Bearbeiter: Symbol umschalten (nochmal = löschen), Kommentar schicken, nur eigene ändern', () => {
     const { fixture, c, el } = make({
-      label: '1.e4', glyph: '!', comments: [mine, theirs], canEdit: true, mayEdit: (x: RoomComment) => x.by === 'me',
+      glyph: '!', comments: [mine, theirs], canEdit: true, mayEdit: (x: RoomComment) => x.by === 'me',
     });
     const glyphs: string[] = [];
     c.glyphPicked.subscribe(g => glyphs.push(g));
@@ -65,7 +65,7 @@ describe('RoomNotesCardComponent', () => {
   });
 
   it('Zuschauer: keine Symbole, kein Eingabefeld, nur lesen', () => {
-    const { el } = make({ label: '1.e4', comments: [theirs], canEdit: false });
+    const { el } = make({ comments: [theirs], canEdit: false });
     expect(el.querySelector('button.glyph')).toBeNull();
     expect(el.querySelector('input')).toBeNull();
     expect(el.textContent).toContain('fremd');
