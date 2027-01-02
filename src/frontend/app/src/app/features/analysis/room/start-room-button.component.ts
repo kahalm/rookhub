@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, Injector, inject, input } from '@an
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe } from '@ngx-translate/core';
+import { ShortcutKeyPipe } from '../../../shared/shortcuts/shortcut-key.pipe';
 import { AnalysisNode } from '../analysis-tree';
 import { RoomLauncherService } from './room-launcher.service';
 
@@ -14,9 +15,9 @@ import { RoomLauncherService } from './room-launcher.service';
   selector: 'app-start-room-button',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatIconModule, TranslatePipe],
+  imports: [MatButtonModule, MatIconModule, TranslatePipe, ShortcutKeyPipe],
   template: `
-    <button mat-stroked-button type="button" class="room-btn" (click)="start()" [disabled]="disabled()">
+    <button mat-stroked-button type="button" class="room-btn" [attr.aria-keyshortcuts]="'room' | shortcutKey: true" (click)="start()" [disabled]="disabled()">
       <mat-icon>groups</mat-icon> {{ 'analysisRoom.start' | translate }}
     </button>
     @if (disabled() && disabledReason(); as reason) { <span class="reason">{{ reason }}</span> }

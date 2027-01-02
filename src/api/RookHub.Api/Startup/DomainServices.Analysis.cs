@@ -45,6 +45,7 @@ public static partial class DomainServicesSetup
         services.AddScoped<LineStudyService>();   // „ohne Engine analysieren" (0.855.0)
         // „Gemeinsam analysieren“ (1.079.0): Räume im Speicher (Schleuse, Ströme, Anwesende) + eigener SSE-Topf je Adresse.
         services.AddSingleton<RookHub.Api.Services.Engines.AnalysisRooms.AnalysisRoomHub>();
+        services.AddSingleton(_ => new RookHub.Api.Services.Engines.Presentations.PresentationHub(TimeProvider.System));
         services.AddSingleton<RookHub.Api.Services.Engines.AnalysisRooms.AnalysisRoomGuard>();
         services.AddSingleton(_ => new RookHub.Api.Services.Engines.AnalysisRooms.AnalysisRoomStreamLimiter(
             Math.Clamp(configuration.GetValue<int?>("AnalysisRooms:MaxStreamsPerIp")

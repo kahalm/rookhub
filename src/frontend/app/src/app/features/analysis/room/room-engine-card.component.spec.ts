@@ -35,13 +35,9 @@ describe('RoomEngineCardComponent (Engine im Raum, Phase 3)', () => {
     expect((f.nativeElement as HTMLElement).querySelector('mat-card')).toBeNull();
   });
 
-  it('Leitung: Stufe wählen, „Meine Engine zeigen“ erst mit eigener Engine', async () => {
-    const f = await make({ canSetLevel: true, canShare: true, ownEngineOn: false });
+  it('Leitung: „Meine Engine zeigen“ erst mit eigener Engine', async () => {
+    const f = await make({ canShare: true, ownEngineOn: false });
     const el = f.nativeElement as HTMLElement;
-    const levels: string[] = [];
-    f.componentInstance.levelChange.subscribe(l => levels.push(l));
-    (el.querySelectorAll('mat-button-toggle button')[2] as HTMLButtonElement).click();
-    expect(levels).toEqual(['off']);
     expect(el.querySelector('.share-toggle input, .share-toggle button')!.hasAttribute('disabled')).toBeTrue();
     expect(el.textContent).toContain('analysisRoom.engine.shareNeedsEngine');
   });

@@ -93,7 +93,7 @@ describe('_eink.scss an den Stilen der Seiten', () => {
     { id: 'd16-rk-eink-markierdialog-chips-felder-haarlinie (Explorer)', cmp: OpeningExplorerComponent,
       html: '<app-opening-explorer><button data-t class="chip" aria-pressed="false">2000</button></app-opening-explorer>' },
     { id: 'd16-rk-eink-anmerkungen-haarlinie', cmp: CalcAnnotateCardComponent,
-      html: '<button data-t class="calc-sym">!</button><div class="calc-comment-row"><input data-t></div>' },
+      html: '<button data-t class="calc-sym">!</button><div class="calc-comment-row"><textarea data-t></textarea></div>' },
     { id: 'd16-rk-eink-anmerkungen-haarlinie (Analyseraum)', cmp: RoomNotesCardComponent,
       html: '<app-room-notes-card><button data-t class="glyph">!</button><div class="write"><input data-t></div></app-room-notes-card>' },
     { id: 'd16-rk-eink-linienleiste-haarlinie', cmp: LineStudyCardComponent,

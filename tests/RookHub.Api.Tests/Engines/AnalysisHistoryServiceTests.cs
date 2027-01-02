@@ -49,7 +49,7 @@ public class AnalysisHistoryServiceTests : IDisposable
     {
         var tree = AnalysisHistoryService.CheckTree("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", new AnalysisTreeDto
         {
-            N = [new() { P = -1, U = "e2e4", G = "!?", V = "±", C = "  Druck  " }, new() { P = 0, U = "e7e5", G = "!!!", V = "x", C = new string('a', 600) }],
+            N = [new() { P = -1, U = "e2e4", G = "!?", V = "±", C = "  Druck  " }, new() { P = 0, U = "e7e5", G = "!!!", V = "x", C = new string('a', AnalysisHistoryService.MaxCommentLength + 100) }],
         }, -1);
         Assert.Equal(("!?", "±", "Druck"), (tree.Tree.N![0].G, tree.Tree.N[0].V, tree.Tree.N[0].C));
         Assert.Null(tree.Tree.N[1].G);

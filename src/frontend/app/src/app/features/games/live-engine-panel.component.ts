@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { localStore, readRaw, writeRaw } from '../../core/local-json-store';
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -8,7 +9,11 @@ import { LiveEngineSession } from './live-engine-session';
 import { TablebasePanelComponent } from '../analysis/tablebase-panel.component';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { EngineLineComponent, EngineLinePick } from './engine-line.component';
+import { UserBoardMove } from '../../shared/pgn-viewer/chess-board.component';
 import { SanPipe } from '../../shared/chess/san.pipe';
+
+/** Nur die beste Linie zeigen? */
+const FOLD_KEY = 'rookhub_game_live_folded';
 
 /**
  * Leiste der Live-Engine unter dem Brett der Partieseite: welche Engine rechnet und wie tief, die eigene
@@ -32,12 +37,17 @@ import { SanPipe } from '../../shared/chess/san.pipe';
         } @else {
           <span class="engine">{{ s.engineName() ?? ('games.live.browser' | translate) }}</span>
         }
+        @if (foldable() && s.lines()[0]; as best) { <span class="line-eval" [class.white]="best.positive">{{ best.evalText }}</span> }
         @if (s.depth() > 0) { <span class="depth">{{ 'games.live.depth' | translate: { depth: s.depth() } }}</span> }
         <!-- Lc0: Knoten daneben — seine Tiefe allein sagt wenig, die Knoten zeigen, wie weit er ist. -->
         @if (s.isLc0() && s.nodes() > 0) {
           <span class="nodes">{{ 'games.live.nodes' | translate: { nodes: (s.nodes() | number:'1.0-0') } }}</span>
         }
         <span class="spacer"></span>
+        @if (foldable()) {
+          <button mat-icon-button type="button" class="close fold" [attr.aria-expanded]="!folded()" (click)="toggleFold()"
+                  [appIconLabel]="(folded() ? 'games.live.allLines' : 'games.live.bestLine') | translate"><mat-icon>{{ folded() ? 'expand_more' : 'expand_less' }}</mat-icon></button>
+        }
         <button mat-icon-button type="button" class="close" (click)="closed.emit()"
                 [appIconLabel]="'common.close' | translate">
           <mat-icon>close</mat-icon>
@@ -62,7 +72,7 @@ import { SanPipe } from '../../shared/chess/san.pipe';
             <mat-icon>replay</mat-icon> {{ 'games.live.backToGame' | translate }}
           </button>
         </div>
-      } @else {
+      } @else if (!foldable()) {
         <div class="hint">{{ 'games.live.hint' | translate }}</div>
       }
       <ol class="lines">
@@ -101,6 +111,7 @@ import { SanPipe } from '../../shared/chess/san.pipe';
     .fallback { color: var(--rh-warn); font-size: 0.8rem; }
     .spacer { flex: 1 1 auto; }
     .close { --mat-icon-button-state-layer-size: 30px; width: 30px; height: 30px; padding: 3px; }
+    @media (pointer: coarse) { .fold, .fold + .close { --mat-icon-button-state-layer-size: 44px; width: 44px; height: 44px; padding: 10px; } }
     .close mat-icon { font-size: 20px; width: 20px; height: 20px; }
     .variation { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 0.85rem; }
     .variation-san { font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
@@ -130,10 +141,20 @@ export class LiveEnginePanelComponent {
   readonly external = input(false);
   /** Mit {@link external}: die Züge (SAN) ab der Stellung auf dem Brett bis zum angeklickten. */
   readonly movesPicked = output<string[]>();
+  /** Spielt einen Zug der Tablebase-Liste anstelle der Sitzung (eigene Partie: er wird gespeichert). */
+  readonly player = input<((move: UserBoardMove) => void) | null>(null);
   /** Nur die beste Linie: am Handy bleiben sonst kaum Züge zu sehen. */
   readonly compact = input(false);
+  /** Knapp über der Zugliste (eigene Partie): Bewertung im Kopf, ohne Hinweiszeile, auf die beste Linie einklappbar (je Gerät gemerkt). */
+  readonly foldable = input(false);
+  readonly folded = signal(readRaw(localStore(), FOLD_KEY) === '1');
+  toggleFold(): void {
+    this.folded.update(f => !f);
+    writeRaw(localStore(), FOLD_KEY, this.folded() ? '1' : '0');
+  }
+
   /** Feste Zeilenzahl der Linienliste (siehe Template) — so viele, wie die Sitzung rechnet (Vorgabe LIVE_LINES). */
-  readonly slots = computed(() => Array.from({ length: this.compact() ? 1 : this.session().lineSlots() }, (_, i) => i));
+  readonly slots = computed(() => Array.from({ length: this.compact() || (this.foldable() && this.folded()) ? 1 : this.session().lineSlots() }, (_, i) => i));
 
   /** Zug einer Linie angeklickt: die Linie ab der Stellung auf dem Brett anhängen. */
   pickLine(e: EngineLinePick): void {
@@ -148,7 +169,9 @@ export class LiveEnginePanelComponent {
     try {
       const c = new Chess(s.fen(this.gameFen()));
       const m = c.move(san);
-      s.play({ from: m.from, to: m.to, san: m.san, fen: c.fen(), promotion: m.promotion as never }, this.gameFen());
+      const move: UserBoardMove = { from: m.from, to: m.to, san: m.san, fen: c.fen(), promotion: m.promotion as never };
+      const player = this.player();
+      if (player) player(move); else s.play(move, this.gameFen());
     } catch { /* Zug passt nicht mehr zur Stellung (inzwischen weitergeklickt) — nichts tun */ }
   }
 }

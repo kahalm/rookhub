@@ -16,6 +16,9 @@ export class ShortcutService {
   /** Die Seite im `router-outlet`; setzt die App-Hülle. */
   page: unknown = null;
 
+  /** Tasten, die auf jeder Seite gelten (Präsentation); setzt die App-Hülle. */
+  global: () => readonly ShortcutId[] = () => [];
+
   /** Hat die Seite überhaupt eigene Tasten? Dann hält die Leiste den Platz fürs Tastatur-Symbol frei. */
   private readonly hasKeys_ = signal(false);
   readonly hasKeys = this.hasKeys_.asReadonly();
@@ -49,8 +52,8 @@ export class ShortcutService {
     const offers = [...this.offers].filter(o => !inDialog || !!o.host.closest('.cdk-overlay-container'));
     const page = inDialog ? null : this.page as Partial<HasShortcuts> | null;
     if (!offers.length && !page?.shortcuts) return null;
-    const now = new Set([...page?.shortcuts?.() ?? [], ...offers.flatMap(o => o.keys())]);
-    return { now, later: now.size ? null : page?.laterShortcuts?.() ?? null };
+    const own = [...page?.shortcuts?.() ?? [], ...offers.flatMap(o => o.keys())];
+    return { now: new Set([...own, ...inDialog ? [] : this.global()]), later: own.length ? null : page?.laterShortcuts?.() ?? null };
   }
 
   onKey(e: KeyboardEvent): void {

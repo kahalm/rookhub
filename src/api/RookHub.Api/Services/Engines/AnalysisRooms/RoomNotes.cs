@@ -21,6 +21,8 @@ public sealed class RoomComment
     public string Name { get; set; } = string.Empty;
     public DateTime At { get; set; }
     public DateTime? Edited { get; set; }
+    /// <summary>Stand schon beim Eröffnen da (aus dem Baum des Bretts).</summary>
+    public bool? Seed { get; set; }
 }
 
 /// <summary>Die Formen EINES Teilnehmers an EINEM Knoten (Pfeile und Kreise, wie chessground sie zeichnet).</summary>
@@ -40,8 +42,8 @@ public sealed class RoomShapeSet
 /// </summary>
 public sealed partial class RoomNotes
 {
-    /// <summary>Kommentarlänge (wie der Analyse-Verlauf).</summary>
-    public const int MaxCommentLength = AnalysisHistoryService.MaxCommentLength;
+    /// <summary>Kommentarlänge. Kürzer als im Analyse-Verlauf: in einem Raum schreiben auch Gäste, bis zu <see cref="MaxComments"/> Stück.</summary>
+    public const int MaxCommentLength = 500;
     public const int MaxCommentsPerNode = 50;
     public const int MaxComments = 2000;
     /// <summary>Formen je Teilnehmer und Knoten.</summary>
@@ -222,5 +224,5 @@ public sealed partial class RoomNotes
         Colors.TryGetValue(pid, out var c) ? c : Math.Abs(StringComparer.Ordinal.GetHashCode(pid)) % Palette;
 
     public static RoomCommentDto ToDto(RoomComment c) =>
-        new(c.Id, RoomTree.ParseKey(c.Path), c.Text, c.By, c.Name, c.At, c.Edited);
+        new(c.Id, RoomTree.ParseKey(c.Path), c.Text, c.By, c.Name, c.At, c.Edited, c.Seed == true);
 }

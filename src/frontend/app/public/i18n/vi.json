@@ -3462,7 +3462,7 @@
     "notFound": "Ván này không tồn tại hoặc đã bị xóa.",
     "clubNoAccess": "Chỉ thành viên câu lạc bộ mới xem được ván câu lạc bộ này.",
     "toMyGames": "Đến ván của tôi",
-    "deleteConfirm": "Xóa ván đã lưu này?",
+    "deleteConfirm": "Xóa ván “{{name}}”? Phân tích đã lưu cũng bị xóa.",
     "deleteError": "Không thể xóa ván.",
     "shared": {
       "notFound": "Ván được chia sẻ này không tồn tại hoặc đã bị xóa."

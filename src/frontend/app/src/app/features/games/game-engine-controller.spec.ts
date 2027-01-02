@@ -112,6 +112,13 @@ describe('GameEngineController', () => {
     expect(sessions.length).toBe(1);
   });
 
+  it('Engine-Wahl „Browser“ löst eine angehaltene Sitzung von der externen Engine', () => {
+    ctl.play({ from: 'e2', to: 'e4', san: 'e4', fen: 'x' } as never);
+    ctl.chooseLiveEngine(null);
+    expect(sessions[0].useBrowser).toHaveBeenCalled();
+    expect(ctl.liveOn()).toBeTrue();
+  });
+
   it('listet Live-Engines nur angemeldet und ohne Hintergrund-Engines', () => {
     ctl.loadLiveEngines();
     expect(engines.listEngines).not.toHaveBeenCalled();
@@ -218,6 +225,17 @@ describe('GameEngineController', () => {
       ctl.showEngineLine('fen-3', line, 1);
       ctl.sync();   // Variante leer (Fake) = geblättert
       expect(sessions[1].destroy).toHaveBeenCalled();
+      expect(ctl.live()).toBeNull();
+    });
+
+    it('Klick auf den Partiezug, an dem sie hängt, verlässt sie; ein anderer Zug oder schon am Abzweig: nichts', () => {
+      ctl.leaveLineAt(3);
+      ctl.showEngineLine('fen-3', line, 1);
+      ctl.leaveLineAt(3);   // Fake ohne Züge auf dem Brett = mit ← schon am Abzweig
+      sessions[0].variation.and.returnValue(line);
+      ctl.leaveLineAt(5);
+      expect(ctl.live()).toBe(sessions[0]);
+      ctl.leaveLineAt(3);
       expect(ctl.live()).toBeNull();
     });
 

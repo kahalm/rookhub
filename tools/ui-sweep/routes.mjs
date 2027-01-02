@@ -224,6 +224,8 @@ export const ROUTES = [
     expectedFailures: [/^GET \/api\/line-studies\?key=[^ ]+ → 404$/, /^PUT \/api\/line-studies → 409$/] }),
   // „Meine Analyseräume“ (1.103.0): eigene und beigetretene Räume; Raum eröffnen mit Namensfeld.
   r('rookhub', '/analysis/rooms', 'user', { main: ['ul.room-list > li', '.rooms-page .empty'] }),
+  r('rookhub', '/present', 'any', { label: 'present', main: ['.wait .code', '.stage'] }),
+  r('rookhub', '/present/connect', 'user', { label: 'present-connect', main: ['app-present-code-form'] }),
   r('rookhub', '/analysis/room/new', 'any', { label: 'analysis-room-new', main: ['mat-card.name-card'] }),
   r('rookhub', '/analysis/room/ungueltig1', 'any', { label: 'analysis-room-invalid', main: ['.gone-card'],
     expectedFailures: [/^GET \/api\/analysis-rooms\/ungueltig1 → 404$/] }),

@@ -7,7 +7,8 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, map, switchMap, of, catchError } from 'rxjs';
+import { apiErrorText } from '../../core/api-error';
 import { AuthService } from '../../core/auth.service';
 import { HandoffService } from '../../core/handoff.service';
 import { SnackbarService } from '../../core/snackbar.service';
@@ -15,9 +16,10 @@ import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive
 import { downloadBlob } from '../../shared/download.util';
 import { GamesService } from '../games/games.service';
 import { AnalysisGameDialogComponent, ClubChoice, GameActionKind, GameDialogData, GameDialogResult } from './analysis-game-dialog.component';
-import { detailsFromHeaders, GameDetails, gameFileName, isStandardStart, NodeShapes, treeToPgn } from './analysis-game-pgn';
+import { detailsFromHeaders, GameDetails, gameFileName, isStandardStart, NodeShapes, treeToPgn, treeWithShapes } from './analysis-game-pgn';
 import { AnalysisNode } from './analysis-tree';
 import { GameClockTimes, mainlineClocks } from './analysis-clock-times';
+import { LineStudyService } from './line-study.service';
 
 /** Die Vereine des Kontos, `GET /api/league/me`. */
 interface LeagueMe { clubs: ClubChoice[]; current: number | null; }
@@ -91,6 +93,7 @@ export class AnalysisGameActionsComponent {
   readonly auth = inject(AuthService);
   private readonly handoff = inject(HandoffService);
   private readonly games = inject(GamesService);
+  private readonly lineStudies = inject(LineStudyService);
   private readonly http = inject(HttpClient);
   private readonly dialog = inject(MatDialog);
   private readonly router = inject(Router);
@@ -155,9 +158,17 @@ export class AnalysisGameActionsComponent {
   }
 
   private save(details: GameDetails): void {
-    this.games.importPgn(this.pgn(details, true)).subscribe({
-      next: r => {
+    // „Meine Partien“ hält die Hauptlinie; Varianten, Symbole und Kommentare gehen in die Analyse derselben Partie.
+    const root = this.root();
+    const analysis = { startFen: root.fen, title: `${details.white.trim()} – ${details.black.trim()}`, tree: treeWithShapes(root, this.shapes()), current: -1 };
+    this.games.importPgn(this.pgn(details, true)).pipe(
+      switchMap(r => !r.ids?.[0] ? of({ r, lost: null }) : this.lineStudies.merge(analysis).pipe(
+        map(() => ({ r, lost: null })),
+        catchError((err: unknown) => of({ r, lost: apiErrorText(err, this.translate, 'analysis.gameActions.analysisFailed') })))),
+    ).subscribe({
+      next: ({ r, lost }) => {
         const id = r.ids?.[0];
+        if (lost) { this.snackbar.warn(`${this.translate.instant('analysis.gameActions.analysisLost')} ${lost}`); return; }
         if (r.imported > 0 && id) this.offerGame('analysis.gameActions.saved', id);
         else if (r.duplicates > 0 && id) this.offerGame('analysis.gameActions.duplicate', id);
         else this.snackbar.warn(this.translate.instant('analysis.gameActions.saveFailed'));

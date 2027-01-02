@@ -29,6 +29,9 @@ export interface PgnVariationMove {
   to: string;
   /** `[%cal]`/`[%csl]` aus dem Kommentar direkt hinter dem Zug. */
   shapes?: DrawShape[];
+  /** Bewertung der Engine nach dem Zug („+0.25“) und ihr Urteil als farbiges Zeichen — nur, wenn der Aufrufer sie zeigen will. */
+  evalText?: string;
+  mark?: { symbol: string; color: string };
 }
 
 export interface PgnVariationComment { kind: 'comment'; text: string; }

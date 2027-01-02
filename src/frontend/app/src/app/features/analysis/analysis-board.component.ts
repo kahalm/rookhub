@@ -97,6 +97,8 @@ export class AnalysisBoardComponent implements OnInit, OnChanges, OnDestroy {
 
   @ViewChild('board', { static: true }) boardEl!: ElementRef<HTMLDivElement>;
   private ground?: Api;
+  /** Was der Nutzer selbst eingezeichnet hat (Rechtsklick). */
+  drawn(): readonly DrawShape[] { return this.ground?.state.drawable.shapes ?? []; }
   private resizeObserver?: ResizeObserver;
   /** Brettmaße vor jedem Klick frisch messen (verschobenes Brett, 2026-12-01) — Abmeldung. */
   private offFreshBounds?: () => void;

@@ -258,6 +258,13 @@ public static class RateLimitPartitions
     public static RateLimitPartition<string> AnalysisRoomOp(HttpContext ctx, int scale) =>
         FixedWindow("room:" + ClientIp(ctx), AnalysisRoomOpPermitPerMinute * scale);
 
+    /// <summary>Code eines Bildschirms einlösen (Präsentation): so wenige Versuche je Konto, dass Raten nichts bringt.</summary>
+    public const string PresentationPairPolicy = "presentation-pair";
+    public const int PresentationPairPermitPerMinute = 10;
+
+    public static RateLimitPartition<string> PresentationPair(HttpContext ctx, int scale) =>
+        FixedWindow(UserOrIp(ctx), PresentationPairPermitPerMinute * scale);
+
     public static RateLimitPartition<string> DirectoryRead(HttpContext ctx, int scale) =>
         FixedWindow(UserOrIp(ctx), DirectoryReadPermitPerMinute * scale);
 

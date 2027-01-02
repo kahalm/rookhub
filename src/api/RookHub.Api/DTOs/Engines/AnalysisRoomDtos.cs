@@ -16,6 +16,21 @@ public class CreateAnalysisRoomRequest
     public string? Name { get; set; }
     /// <summary>Name des Raums (1.103.0), vom Einstieg vorgeschlagen; leer = ohne Namen.</summary>
     public string? Title { get; set; }
+    /// <summary>Regeln, Modus und Engine-Stufe von Anfang an; ohne = wie Räume vor den Regeln.</summary>
+    public AnalysisRoomRulesDto? Rules { get; set; }
+    public string? Mode { get; set; }
+    public string? Engine { get; set; }
+    /// <summary>Kommt der Raum von einer Seite mit eigener Analyse (<c>api/line-studies</c>)? Dann merkt er sich die Hauptlinie.</summary>
+    public bool Study { get; set; }
+}
+
+/// <summary>Regeln des Raums: <c>Lead</c> = take|give|fixed, <c>Follow</c> = free|loose|fixed, <c>Write</c> = leader|link|all
+/// (<c>RoomRules</c>). In Anfragen bleibt, was fehlt.</summary>
+public class AnalysisRoomRulesDto
+{
+    public string? Lead { get; set; }
+    public string? Follow { get; set; }
+    public string? Write { get; set; }
 }
 
 /// <summary>Raum umbenennen (1.103.0, nur Besitzer-Konto); leer = Name entfernen.</summary>
@@ -56,6 +71,10 @@ public class AnalysisRoomOpRequest
     public List<RoomShapeDto>? Shapes { get; set; }
     public string? Engine { get; set; }
     public SharedEngineLinesDto? Lines { get; set; }
+    /// <summary>Nur bei <c>rules</c> (dort auch <c>Mode</c> und <c>Engine</c>).</summary>
+    public AnalysisRoomRulesDto? Rules { get; set; }
+    /// <summary>Nur bei <c>giveLead</c>: Kennung, die die Leitung bekommt.</summary>
+    public string? To { get; set; }
     /// <summary>Nur bei <c>cursor</c> (1.104.0): „Privat ausprobieren“ an/aus; ohne = unverändert.</summary>
     public bool? Private { get; set; }
 }
@@ -87,7 +106,8 @@ public class RoomShapeDto
 }
 
 /// <summary>Kommentar an einem Knoten (<c>By</c> = Teilnehmer-Kennung des Autors, <c>Name</c> beim Schreiben).</summary>
-public record RoomCommentDto(string Id, IReadOnlyList<string> Path, string Text, string By, string Name, DateTime At, DateTime? Edited);
+public record RoomCommentDto(string Id, IReadOnlyList<string> Path, string Text, string By, string Name, DateTime At, DateTime? Edited,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Seed = false);
 
 /// <summary>Die Formen eines Teilnehmers an einem Knoten samt seiner Farbe (Index in die Palette des Browsers).</summary>
 public record RoomShapeSetDto(IReadOnlyList<string> Path, string By, int Color, IReadOnlyList<RoomShapeDto> Shapes);
@@ -96,10 +116,10 @@ public record RoomShapeSetDto(IReadOnlyList<string> Path, string By, int Color, 
 public record RoomNotesDto(IReadOnlyList<RoomCommentDto> Comments, IReadOnlyList<RoomShapeSetDto> Shapes,
     IReadOnlyDictionary<string, int> Colors);
 
-/// <summary>Stand eines Raums. <c>CanEdit</c>/<c>IsOwner</c> gelten für DIESEN Aufrufer; <c>EditKey</c> nur einmal beim Anlegen.</summary>
+/// <summary>Stand eines Raums. <c>Owned</c> = gehört einem Konto, <c>SourceLine</c> nur für dieses. <c>CanEdit</c>/<c>IsOwner</c> gelten für DIESEN Aufrufer; <c>EditKey</c> nur einmal beim Anlegen.</summary>
 public record AnalysisRoomDto(string Token, string StartFen, AnalysisTreeDto Tree, int Version, string Mode, string? Leader,
     IReadOnlyList<string> Pos, string? LastMoveBy, bool CanEdit, bool IsOwner, string? EditKey = null, RoomNotesDto? Notes = null,
-    string Engine = "free", string? Title = null);
+    string Engine = "free", string? Title = null, AnalysisRoomRulesDto? Rules = null, IReadOnlyList<string>? SourceLine = null, bool Owned = false);
 
 /// <summary>Ereignis einer Operation (SSE <c>op</c>, Id = <c>V</c>; auch die Antwort auf das POST). Jedes Ereignis trägt den
 /// ganzen Raumzustand außerhalb des Baums (Modus, Leiter, Stellung), damit ein Browser nie auseinanderläuft.</summary>
@@ -125,8 +145,10 @@ public record AnalysisRoomOpEvent(int V, string Kind, IReadOnlyList<string> Path
     public string? Title { get; init; }
     /// <summary>Engine-Stufe des Raums (Phase 3): free | eval | off — trägt jedes Ereignis wie <c>Mode</c>.</summary>
     public string Engine { get; init; } = "free";
+    /// <summary>Regeln des Raums — trägt jedes Ereignis wie <c>Mode</c>.</summary>
+    public AnalysisRoomRulesDto? Rules { get; init; }
 }
 
 /// <summary>Ein Teilnehmer, der gerade im Raum ist (nur im Speicher): Name, angemeldet oder Gast, und seine Stelle.</summary>
 public record AnalysisRoomParticipantDto(string Id, string Name, bool User, IReadOnlyList<string> Cursor, int Color = 0,
-    bool Private = false);
+    bool Private = false, bool Editor = false);

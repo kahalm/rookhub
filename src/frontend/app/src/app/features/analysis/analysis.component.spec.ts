@@ -1,4 +1,4 @@
-import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { Injector, NO_ERRORS_SCHEMA, runInInjectionContext } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
@@ -105,8 +105,8 @@ function makeComponent(params: Record<string, string | null>, opts: {
     status: jasmine.createSpy('status').and.returnValue(of({ engineAvailable: true, ownEngine: false, openGames: 0, maxGames: 5 })),
     submit: jasmine.createSpy('submit').and.returnValue(of(true)),
   };
-  const c: any = new AnalysisComponent(engine, route, snackBar, router, auth, externalEngines, cdr, translate, opts.locale ?? 'de', history, dialog, maia,
-    games, analyzeGame);
+  const c: any = runInInjectionContext(Injector.create({ providers: [] }), () => new AnalysisComponent(engine, route, snackBar, router, auth, externalEngines, cdr, translate, opts.locale ?? 'de', history, dialog, maia,
+    games, analyzeGame));
   c.spar.maiaDelayMs = 0;
   c.__http = http;
   c.__query = { next: (ps: Record<string, string | null>) => { route.snapshot.queryParamMap = paramMap(ps); query.next(paramMap(ps)); } };

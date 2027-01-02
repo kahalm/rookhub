@@ -29,6 +29,15 @@ public class SaveLineStudyRequest
     public bool CreateOnly { get; set; }
 }
 
+/// <summary>Einen Baum an seiner Partie ablegen. Die Partie ist seine Hauptlinie, die Kennung bildet der Server.</summary>
+public class MergeLineStudyRequest
+{
+    public string? StartFen { get; set; }
+    public string? Title { get; set; }
+    public AnalysisTreeDto? Tree { get; set; }
+    public int Current { get; set; } = -1;
+}
+
 /// <summary>Bewertung der Stellung NACH dem Knoten <see cref="Index"/> des gespeicherten Baums (-1 = Ausgangsstellung), Weiß-Sicht
 /// wie <c>GET …/evals</c> der Partie. Je Knotenindex statt je Stellungsschlüssel: Client und Server bilden den Schlüssel nicht
 /// zeichengleich (en passant), die Reihenfolge des flachen Baums aber schon.</summary>
