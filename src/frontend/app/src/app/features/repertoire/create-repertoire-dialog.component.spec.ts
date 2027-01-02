@@ -198,8 +198,9 @@ describe('CreateRepertoireDialogComponent Sperre', () => {
     expect(el.textContent).toContain('repertoire.lock.chessableHint');
   });
 
-  it('Enter im Namensfeld legt an, ohne Namen nicht', () => {
-    const { el, close } = render(null);
+  it('Enter im Namensfeld legt an, ohne Namen nicht', async () => {
+    const { f, el, close } = render(null);
+    await f.whenStable();   // ngModel im Formular meldet sich erst danach an
     const input = el.querySelector('input[name="name"]') as HTMLInputElement;
     const enter = (value: string) => {
       input.value = value;
