@@ -1,4 +1,34 @@
 {
+  "boardView": {
+    "title": "Ansicht anpassen",
+    "scope": {
+      "pc": "Gilt für {{area}} am PC. Am Handy kann es anders sein.",
+      "phone": "Gilt für {{area}} am Handy. Am PC kann es anders sein."
+    },
+    "area": {
+      "ownGames": "eigene Partien"
+    },
+    "evals": "Bewertungen beim Öffnen zeigen",
+    "evalsHint": "Der Knopf unter dem Brett gilt nur für die offene Partie.",
+    "split": "Zweites Brett",
+    "splitHint": "Zeigt die Variante neben der Partie oder eine festgehaltene Stellung.",
+    "tab": "Reiter beim Öffnen",
+    "tabLast": "Zuletzt gewählter",
+    "size": "Brettgröße: Zieh die Linie zwischen Brett und Zügen. Ein Doppelklick setzt sie zurück.",
+    "resize": "Brettgröße ziehen, Doppelklick setzt zurück",
+    "changed": "Geändert",
+    "reset": "Auf Vorgabe zurücksetzen",
+    "notSaved": "Der Server ist nicht erreichbar. Die Änderung gilt nur auf diesem Gerät.",
+    "pin": "Stellung festhalten",
+    "game": "Partie: {{move}}",
+    "line": "Variante: {{move}}",
+    "lineEmpty": "Hier läuft die Variante",
+    "second": {
+      "what": "Inhalt des zweiten Bretts",
+      "line": "Variante",
+      "pin": "Festgehalten"
+    }
+  },
   "repertoireTrainer": {
     "resetProgress": "Fortschritt zurücksetzen",
     "train": "Trainieren",
@@ -180,6 +210,8 @@
     }
   },
   "apiErrors": {
+    "line_study_limit": "Du hast schon 5.000 Partien mit eigener Analyse. Diese Analyse wurde nicht gespeichert, gelöscht wurde nichts.",
+    "line_study_too_large": "Die Analyse hätte mehr als 1.500 Züge und wurde nicht gespeichert. Eine schon gespeicherte bleibt, wie sie ist.",
     "write_target_prep": "Vorbereitungen auf Gegner können kein Schreibziel sein.",
     "repertoire_color": "Dieses Repertoire ist auf die andere Farbe festgelegt und kann hier nicht Schreibziel sein.",
     "not_write_target": "Dieses Repertoire ist nicht (mehr) das Schreibziel für diese Farbe. Bitte das Ziel neu wählen.",
@@ -1181,7 +1213,7 @@
     "analyzeChoice": {
       "title": "Partie analysieren",
       "ask": "Jedes Mal fragen",
-      "hint": "Was „Partie analysieren“ tut – fragen, immer mit oder immer ohne Engine. Gilt auf allen deinen Geräten."
+      "hint": "Ob deine Partien mit oder ohne sichtbare Bewertungen öffnen; „Jedes Mal fragen“ zeigt sie dort erst auf Knopfdruck. An geteilten Partien entscheidet es auch, was „Partie analysieren“ tut. Gilt auf allen deinen Geräten."
     },
     "summaryLanguage": {
       "title": "Sprache der Partie-Zusammenfassung",
@@ -3060,6 +3092,7 @@
     }
   },
   "calc": {
+    "moreSymbols": "Weitere Zeichen",
     "annotate": "Anmerkungen",
     "clearAnnotations": "Symbole entfernen",
     "comment": "Kommentar",
@@ -4615,7 +4648,7 @@
     "notFound": "Diese Partie gibt es nicht oder nicht mehr.",
     "clubNoAccess": "Diese Vereinspartie sehen nur Mitglieder des Vereins.",
     "toMyGames": "Zu meinen Partien",
-    "deleteConfirm": "Diese gespeicherte Partie löschen?",
+    "deleteConfirm": "Partie „{{name}}“ löschen? Eine dazu gespeicherte Analyse wird mitgelöscht.",
     "deleteError": "Partie konnte nicht gelöscht werden.",
     "shared": {
       "notFound": "Diese geteilte Partie existiert nicht oder wurde entfernt."
@@ -4830,7 +4863,31 @@
     },
     "engineLine": {
       "label": "Variante: Engine-Linie",
-      "show": "Stellung nach diesem Zug zeigen"
+      "show": "Stellung nach diesem Zug zeigen",
+      "own": "Eigene Variante (nicht gespeichert)"
+    },
+    "study": {
+      "commentTo": "Kommentar zu {{move}}",
+      "commentStart": "Kommentar zur Ausgangsstellung",
+      "evals": "Bewertungen",
+      "evalsHidden": "Die Bewertungen sind ausgeblendet.",
+      "evalsShow": "Bewertungen einblenden",
+      "noneHint": "Starte „Partie analysieren“ – danach stehen hier Kurve, Zug-Klassen, Genauigkeit und deine Fehler.",
+      "removed": "Variante gelöscht",
+      "foreignLine": "Diese Linie gehört noch nicht zu deiner Analyse. Zieh darin einen eigenen Zug, dann kannst du sie anmerken.",
+      "tab": {
+        "label": "Bereiche zur Partie",
+        "moves": "Züge",
+        "lookup": "Nachschlagen"
+      },
+      "state": {
+        "new": "Eigene Züge werden gespeichert",
+        "loading": "Lädt …",
+        "saving": "Speichert …",
+        "saved": "Gespeichert",
+        "failed": "Nicht gespeichert – erneut versuchen",
+        "loadFailed": "Nicht geladen – erneut versuchen"
+      }
     },
     "live": {
       "toggle": "Live-Engine – eigene Züge ausprobieren",
@@ -4840,6 +4897,8 @@
       "undo": "Zug zurück",
       "backToGame": "Zurück zur Partie",
       "redo": "Zug vor",
+      "allLines": "Alle Linien zeigen",
+      "bestLine": "Nur die beste Linie zeigen",
       "engineMenu": "Live-Engine",
       "nodes": "{{nodes}} Knoten",
       "unreachable": "{{name}} antwortet nicht – gerechnet wird im Browser"
@@ -4909,6 +4968,9 @@
       "clubLinked": "Diese Partie ist eine Kopie aus der Vereins-Datenbank. Korrigierst du Züge und hast sie hochgeladen (oder bist Verwalter), gilt das auch dort und in allen Kopien – sonst wird deine Kopie zu einer eigenen Fassung.",
       "sheetStateFailed": "Der gespeicherte Stand des Formulars konnte nicht geladen werden. Speichern ändert nur die Züge und Angaben, die Formular-Lesung bleibt unverändert."
     },
+    "pgnWithAnalysis": "PGN mit Analyse herunterladen",
+    "ownAnalysis": "Eigene Analyse",
+    "ownAnalysisHint": "Zu dieser Partie sind eigene Varianten, Symbole oder Kommentare gespeichert",
     "pgnCopy": "PGN kopieren",
     "pgnCopied": "PGN kopiert",
     "pgnCopyFailed": "PGN konnte nicht kopiert werden",
@@ -4916,12 +4978,13 @@
       "short": "Hochladen",
       "button": "PGN hochladen",
       "title": "PGN hochladen",
-      "hint": "Eine Datei wählen oder das PGN einfügen – auch mehrere Partien auf einmal.",
+      "hint": "Eine Datei wählen oder das PGN einfügen – auch mehrere Partien auf einmal. Varianten, Symbole und Kommentare werden deine Analyse zur Partie.",
       "file": "Datei wählen",
       "paste": "PGN einfügen",
       "import": "Hochladen",
       "summary": "{{imported}} neu, {{duplicates}} schon vorhanden, {{failed}} nicht übernommen",
       "truncated": "Nur die ersten 200 Partien wurden übernommen.",
+      "analysesNotSaved": "Ohne Varianten und Kommentare gespeichert: {{count}} (zu viele Züge oder kein Platz mehr für Analysen).",
       "failedTitle": "Nicht übernommen",
       "reason": {
         "illegal": "ein Zug der Hauptvariante ist nicht legal",
@@ -5084,6 +5147,9 @@
       "needMoves": "Erst mindestens einen Zug spielen.",
       "needClub": "Erst einen Verein wählen.",
       "needNames": "Erst Weiß und Schwarz eintragen.",
+      "analysisHint": "Varianten, Symbole und Kommentare werden als deine Analyse zu dieser Partie gespeichert.",
+      "analysisLost": "Die Partie ist gespeichert, deine Analyse dazu nicht.",
+      "analysisFailed": "Bitte versuche es noch einmal.",
       "mainlineHint": "Übernommen wird nur die Hauptlinie, Varianten fallen weg.",
       "white": "Weiß",
       "black": "Schwarz",
@@ -9678,6 +9744,12 @@
       "other": "Sonstiges"
     },
     "action": {
+      "split": "Zweites Brett an/aus",
+      "pin": "Stellung festhalten",
+      "tabMoves": "Reiter „Züge“",
+      "tabReview": "Reiter „Auswertung“",
+      "tabLookup": "Reiter „Nachschlagen“",
+      "customize": "Ansicht anpassen",
       "previous": "Zug zurück",
       "next": "Zug vor",
       "first": "An den Anfang",
@@ -9687,6 +9759,7 @@
       "variantDown": "In die Varianten, nächste Variante",
       "variantUp": "Vorige Variante, zurück in die Linie",
       "out": "Zurück in die Linie",
+      "removeLine": "Eigene Variante ab hier löschen",
       "advance": "Weiter (Karteikarte: umdrehen)",
       "hint": "Tipp",
       "solution": "Lösung zeigen",
@@ -9695,6 +9768,7 @@
       "pause": "Linie pausieren",
       "comments": "Kommentare an/aus",
       "engine": "Engine an/aus",
+      "evals": "Bewertungen ein/aus",
       "analysis": "Im Analysebrett öffnen",
       "tree": "Stellung im Baum zeigen",
       "reading": "Leseansicht an/aus",
@@ -9707,6 +9781,7 @@
     "key": {
       "Shift": "Umschalt",
       "Home": "Pos1",
+      "Delete": "Entf",
       "End": "Ende",
       "PageUp": "Bild↑",
       "PageDown": "Bild↓",

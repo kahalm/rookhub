@@ -1,4 +1,34 @@
 {
+  "boardView": {
+    "title": "Prilagodi prikaz",
+    "scope": {
+      "pc": "Vrijedi za {{area}} na računalu. Na mobitelu može biti drukčije.",
+      "phone": "Vrijedi za {{area}} na mobitelu. Na računalu može biti drukčije."
+    },
+    "area": {
+      "ownGames": "vlastite partije"
+    },
+    "evals": "Prikaži ocjene pri otvaranju",
+    "evalsHint": "Gumb ispod ploče vrijedi samo za otvorenu partiju.",
+    "split": "Druga ploča",
+    "splitHint": "Prikazuje varijantu uz partiju ili zadržanu poziciju.",
+    "tab": "Kartica pri otvaranju",
+    "tabLast": "Zadnja odabrana",
+    "size": "Veličina ploče: povuci crtu između ploče i poteza. Dvostruki klik je vraća.",
+    "resize": "Povuci za veličinu ploče, dvostruki klik vraća",
+    "changed": "Promijenjeno",
+    "reset": "Vrati na zadano",
+    "notSaved": "Poslužitelj nije dostupan. Promjena vrijedi samo na ovom uređaju.",
+    "pin": "Zadrži poziciju",
+    "game": "Partija: {{move}}",
+    "line": "Varijanta: {{move}}",
+    "lineEmpty": "Ovdje se odvija varijanta",
+    "second": {
+      "what": "Sadržaj druge ploče",
+      "line": "Varijanta",
+      "pin": "Zadržano"
+    }
+  },
   "repertoireTrainer": {
     "resetProgress": "Poništi napredak",
     "train": "Treniraj",
@@ -180,6 +210,8 @@
     }
   },
   "apiErrors": {
+    "line_study_limit": "Već imaš 5.000 partija s vlastitom analizom. Ova analiza nije spremljena, a ništa nije izbrisano.",
+    "line_study_too_large": "Analiza bi imala više od 1.500 poteza i nije spremljena. Ranije spremljena ostaje kakva jest.",
     "write_target_prep": "Pripreme za protivnike ne mogu biti cilj upisa.",
     "repertoire_color": "Ovaj repertoar postavljen je na drugu boju i ovdje ne može biti odredište.",
     "not_write_target": "Ovaj repertoar (više) nije cilj upisa za ovu boju. Ponovno odaberi cilj.",
@@ -1181,7 +1213,7 @@
     "analyzeChoice": {
       "title": "Analiziraj partiju",
       "ask": "Pitaj svaki put",
-      "hint": "Što radi „Analiziraj partiju“ – pitaj, uvijek s engineom ili uvijek bez. Vrijedi na svim tvojim uređajima."
+      "hint": "Otvaraju li se tvoje partije s vidljivim ocjenama ili bez njih; uz „Pitaj svaki put“ ondje se prikazuju tek kad ih uključiš. Kod podijeljenih partija određuje i što radi „Analiziraj partiju“. Vrijedi na svim tvojim uređajima."
     },
     "summaryLanguage": {
       "title": "Jezik sažetka partije",
@@ -3060,6 +3092,7 @@
     }
   },
   "calc": {
+    "moreSymbols": "Više simbola",
     "annotate": "Bilješke",
     "clearAnnotations": "Ukloni simbole",
     "comment": "Komentar",
@@ -4615,7 +4648,7 @@
     "notFound": "Ova partija ne postoji ili je uklonjena.",
     "clubNoAccess": "Ovu klupsku partiju vide samo članovi kluba.",
     "toMyGames": "U moje partije",
-    "deleteConfirm": "Izbrisati ovu spremljenu partiju?",
+    "deleteConfirm": "Izbrisati partiju „{{name}}“? Briše se i njezina spremljena analiza.",
     "deleteError": "Partiju nije moguće izbrisati.",
     "shared": {
       "notFound": "Ova dijeljena partija ne postoji ili je uklonjena."
@@ -4830,7 +4863,31 @@
     },
     "engineLine": {
       "label": "Varijanta: linija enginea",
-      "show": "Prikaži poziciju nakon ovog poteza"
+      "show": "Prikaži poziciju nakon ovog poteza",
+      "own": "Vlastita varijanta (nije spremljena)"
+    },
+    "study": {
+      "commentTo": "Komentar uz {{move}}",
+      "commentStart": "Komentar uz početnu poziciju",
+      "evals": "Ocjene",
+      "evalsHidden": "Ocjene su skrivene.",
+      "evalsShow": "Prikaži ocjene",
+      "noneHint": "Pokreni „Analiziraj partiju“ – zatim se ovdje pojavljuju graf, klase poteza, točnost i tvoje greške.",
+      "removed": "Varijanta obrisana",
+      "foreignLine": "Ova linija još nije dio tvoje analize. Odigraj u njoj vlastiti potez pa je možeš komentirati.",
+      "tab": {
+        "label": "Odjeljci partije",
+        "moves": "Potezi",
+        "lookup": "Pretraži"
+      },
+      "state": {
+        "new": "Tvoji se potezi spremaju",
+        "loading": "Učitavanje …",
+        "saving": "Spremanje …",
+        "saved": "Spremljeno",
+        "failed": "Nije spremljeno – pokušaj ponovno",
+        "loadFailed": "Nije učitano – pokušaj ponovno"
+      }
     },
     "live": {
       "toggle": "Engine uživo – isprobaj vlastite poteze",
@@ -4840,6 +4897,8 @@
       "undo": "Vrati potez",
       "backToGame": "Natrag na partiju",
       "redo": "Naprijed",
+      "allLines": "Prikaži sve linije",
+      "bestLine": "Prikaži samo najbolju liniju",
       "engineMenu": "Engine uživo",
       "nodes": "{{nodes}} čvorova",
       "unreachable": "{{name}} ne odgovara – računa se u pregledniku"
@@ -4909,6 +4968,9 @@
       "clubLinked": "Ova partija je kopija iz klupske baze. Ako ispraviš poteze, a ti si je prenio (ili si upravitelj), ispravak vrijedi i tamo i u svim kopijama – inače tvoja kopija postaje zasebna verzija.",
       "sheetStateFailed": "Spremljeno stanje zapisnika nije bilo moguće učitati. Spremanje mijenja samo poteze i podatke, očitanje zapisnika ostaje nepromijenjeno."
     },
+    "pgnWithAnalysis": "Preuzmi PGN s analizom",
+    "ownAnalysis": "Moja analiza",
+    "ownAnalysisHint": "Uz ovu partiju spremljene su vlastite varijante, simboli ili komentari",
     "pgnCopy": "Kopiraj PGN",
     "pgnCopied": "PGN kopiran",
     "pgnCopyFailed": "PGN se nije mogao kopirati",
@@ -4916,12 +4978,13 @@
       "short": "Učitaj",
       "button": "Učitaj PGN",
       "title": "Učitaj PGN",
-      "hint": "Odaberi datoteku ili zalijepi PGN – može i više partija odjednom.",
+      "hint": "Odaberi datoteku ili zalijepi PGN – može i više partija odjednom. Varijante, simboli i komentari postaju tvoja analiza partije.",
       "file": "Odaberi datoteku",
       "paste": "Zalijepi PGN",
       "import": "Učitaj",
       "summary": "{{imported}} novih, {{duplicates}} već postoji, {{failed}} nije preuzeto",
       "truncated": "Preuzeto je samo prvih 200 partija.",
+      "analysesNotSaved": "Spremljeno bez varijanti i komentara: {{count}} (previše poteza ili nema više mjesta za analize).",
       "failedTitle": "Nije preuzeto",
       "reason": {
         "illegal": "potez glavne varijante nije ispravan",
@@ -5084,6 +5147,9 @@
       "needMoves": "Najprije odigraj barem jedan potez.",
       "needClub": "Najprije odaberi klub.",
       "needNames": "Najprije upiši bijelog i crnog.",
+      "analysisHint": "Varijante, simboli i komentari spremaju se kao tvoja analiza ove partije.",
+      "analysisLost": "Partija je spremljena, ali tvoja analiza nije.",
+      "analysisFailed": "Pokušaj ponovno.",
       "mainlineHint": "Prenosi se samo glavna linija, varijante otpadaju.",
       "white": "Bijeli",
       "black": "Crni",
@@ -9678,6 +9744,12 @@
       "other": "Ostalo"
     },
     "action": {
+      "split": "Druga ploča uklj./isklj.",
+      "pin": "Zadrži poziciju",
+      "tabMoves": "Kartica „Potezi“",
+      "tabReview": "Kartica „Pregled partije“",
+      "tabLookup": "Kartica „Pretraži“",
+      "customize": "Prilagodi prikaz",
       "previous": "Potez natrag",
       "next": "Potez naprijed",
       "first": "Na početak",
@@ -9687,6 +9759,7 @@
       "variantDown": "U varijante, sljedeća varijanta",
       "variantUp": "Prethodna varijanta, natrag u liniju",
       "out": "Natrag u liniju",
+      "removeLine": "Izbriši vlastitu varijantu odavde",
       "advance": "Dalje (kartica: okreni)",
       "hint": "Savjet",
       "solution": "Prikaži rješenje",
@@ -9695,6 +9768,7 @@
       "pause": "Pauziraj liniju",
       "comments": "Komentari uklj./isklj.",
       "engine": "Engine uklj./isklj.",
+      "evals": "Procjene uklj./isklj.",
       "analysis": "Otvori na ploči za analizu",
       "tree": "Prikaži poziciju u stablu",
       "reading": "Prikaz za čitanje uklj./isklj.",
@@ -9707,6 +9781,7 @@
     "key": {
       "Shift": "Shift",
       "Home": "Home",
+      "Delete": "Del",
       "End": "End",
       "PageUp": "Page Up",
       "PageDown": "Page Down",

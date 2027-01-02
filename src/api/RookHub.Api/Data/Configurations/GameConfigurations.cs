@@ -564,6 +564,7 @@ internal sealed class LineStudyConfiguration : IEntityTypeConfiguration<LineStud
         e.Property(s => s.Title).HasMaxLength(200);
         e.Property(s => s.TreeJson).HasColumnType("LONGTEXT");
         e.HasIndex(s => new { s.UserId, s.GameKey }).IsUnique();
+        e.HasIndex(s => new { s.UserId, s.HasOwnWork, s.UpdatedAt });   // Aufräumen der unberührten
         e.HasMany(s => s.Positions).WithOne(p => p.LineStudy).HasForeignKey(p => p.LineStudyId).OnDelete(DeleteBehavior.Cascade);
     }
 }

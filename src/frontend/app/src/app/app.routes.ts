@@ -6,6 +6,7 @@ import { guestGuard } from './core/guest.guard';
 import { adminAreaGuard } from './features/admin/admin-area.guard';
 import { coursePlayGuard } from './core/course-play.guard';
 import { menuGuard } from './core/menu.guard';
+import { ownGameRedirectGuard } from './features/analysis/own-game-redirect.guard';
 import { shareRedirectGuard } from './core/share-redirect.guard';
 import { permissionGuard } from './core/permission.guard';
 import { unsavedChangesGuard } from './core/unsaved-changes.guard';
@@ -101,7 +102,7 @@ export const routes: Routes = [
   { path: 'analysis/room/new', loadComponent: () => import('./features/analysis/room/room-start-page.component').then(m => m.RoomStartPageComponent) },
   { path: 'analysis/room/:token', loadComponent: () => import('./features/analysis/room/analysis-room.component').then(m => m.AnalysisRoomComponent) },
   { path: 'analysis/compare/:id', loadComponent: () => import('./features/analysis/move-comparison.component').then(m => m.MoveComparisonComponent), canActivate: [authGuard] },
-  { path: 'analysis', loadComponent: () => import('./features/analysis/analysis.component').then(m => m.AnalysisComponent), canActivate: [menuGuard('analysis')] },
+  { path: 'analysis', loadComponent: () => import('./features/analysis/analysis.component').then(m => m.AnalysisComponent), canActivate: [ownGameRedirectGuard, menuGuard('analysis')] },
   // Spielervorbereitung (0.636.0): jeden Spieler des Partiebestands (Megabase + Lumbra) suchen und seine Karte lesen —
   // nur mit dem Recht prep.view (ohne es kein Menüpunkt und 403 an der API).
   { path: 'prep', loadComponent: () => import('./features/prep/prep-search.component').then(m => m.PrepSearchComponent), canActivate: [authGuard, permissionGuard('prep.view')] },

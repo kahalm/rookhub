@@ -77,22 +77,16 @@ export class AnalyzeGameService {
   }
 
   /**
-   * „Partie analysieren" mit der Wahl mit/ohne Engine (0.855.0). Mit Engine wie {@link submit}. Ohne Engine: die Partie
+   * „Partie analysieren" an geteilten Partien und im Nachspiel-Dialog, mit der Wahl mit/ohne Engine (0.855.0). Mit Engine wie {@link submit}. Ohne Engine: die Partie
    * rechnet trotzdem im Hintergrund (sie bleibt dort verdeckt, wo man ohne Engine arbeitet), und das Analysebrett öffnet im
    * Modus „ohne Engine" mit dem PGN. Liefert `true` nur, wenn mit Engine eine Analyse läuft — die Aufrufer laden dann die Kurve.
    */
   analyze(url: string | null, status: GuessUploadStatus | null,
-          pgn: string | null | undefined | (() => Observable<string>)): Observable<boolean> {
+          pgn: string | null | undefined): Observable<boolean> {
     return this.choose().pipe(switchMap(choice => {
-      if (choice === 'engine') return url ? this.submit(url, status) : of(false);
-      if (choice !== 'blind' || !pgn) return of(false);
-      // Die Partienliste kennt das PGN nicht — sie reicht einen Abruf herein.
-      const pgn$ = typeof pgn === 'function' ? pgn() : of(pgn);
-      return pgn$.pipe(
-        tap(text => this.startWithoutEngine(url, text)),
-        map(() => false),
-        catchError(() => { this.snackbar.warn(this.translate.instant('guess.upload.failed')); return of(false); }),
-      );
+      if (choice === 'engine' && url) return this.submit(url, status);
+      if (choice === 'blind' && pgn) this.startWithoutEngine(url, pgn);
+      return of(false);
     }));
   }
 

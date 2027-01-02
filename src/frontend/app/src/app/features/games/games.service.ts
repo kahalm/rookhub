@@ -43,6 +43,8 @@ export interface SavedGame {
   tags?: string[];
   /** Turnier der Partie (0.954.0, vom Server gelesen: Liga der Vereinspartie, sonst PGN-Kopf), z. B. „TMM Landesliga 2025/2026 · R5“; `null` = keins. */
   event?: string | null;
+  /** Es gibt eine eigene Analyse dazu: Varianten, Symbole oder Kommentare. Nur für den Besitzer. */
+  hasAnalysisTree?: boolean;
   /** Zusammenfassung zur Partie (0.954.0): eigene oder die der verbundenen Vereinspartie; `null` = keine. */
   summary?: SavedGameSummaryState | null;
 }
@@ -96,6 +98,8 @@ export interface PgnImportResult {
   /** Angelegte und schon vorhandene Partien, in Reihenfolge des Textes. */
   ids: number[];
   failed: PgnImportFailure[];
+  /** Partien, deren Varianten und Kommentare nicht als Analyse gespeichert wurden. */
+  analysesNotSaved?: number;
 }
 
 export interface PgnImportFailure {

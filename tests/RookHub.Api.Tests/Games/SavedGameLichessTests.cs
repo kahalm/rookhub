@@ -27,7 +27,7 @@ public class SavedGameLichessTests : IDisposable
     public SavedGameLichessTests()
     {
         _db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
-        _service = new SavedGameService(_db, TestServices.GameAnalyses(_db), TestServices.Analyze(_db),
+        _service = new SavedGameService(_db, TestServices.GameAnalyses(_db), TestServices.Analyze(_db), TestServices.LineStudies(_db),
             NullLogger<SavedGameService>.Instance, null, _lichess);
     }
 

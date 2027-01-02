@@ -40,8 +40,8 @@ public sealed class RoomShapeSet
 /// </summary>
 public sealed partial class RoomNotes
 {
-    /// <summary>Kommentarlänge (wie der Analyse-Verlauf).</summary>
-    public const int MaxCommentLength = AnalysisHistoryService.MaxCommentLength;
+    /// <summary>Kommentarlänge. Kürzer als im Analyse-Verlauf: in einem Raum schreiben auch Gäste, bis zu <see cref="MaxComments"/> Stück.</summary>
+    public const int MaxCommentLength = 500;
     public const int MaxCommentsPerNode = 50;
     public const int MaxComments = 2000;
     /// <summary>Formen je Teilnehmer und Knoten.</summary>

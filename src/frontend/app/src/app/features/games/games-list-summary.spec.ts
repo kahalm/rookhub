@@ -54,6 +54,16 @@ describe('GamesListComponent — Zusammenfassung, Turnier, Nur meine', () => {
     expect(summaryLabelKey(s('running'))).toBe('games.summary.running');
   });
 
+  it('Zeichen „Eigene Analyse“ nur an Partien, die eine haben', async () => {
+    const { harness, http, el } = await open('/games?kind=otb');
+    http.expectOne(isList).flush([game(1, { hasAnalysisTree: true }), game(2)]);
+    answerRest(http);
+    harness.detectChanges();
+    await harness.fixture.whenStable();
+    const rows = Array.from(el.querySelectorAll<HTMLElement>('.row.game'));
+    expect(rows.map(r => !!r.querySelector('.own-analysis'))).toEqual([true, false]);
+  });
+
   it('drei Zustände: fertig = Link mit Beschriftung, angefordert/läuft = Sanduhr ohne Knopf, keine = leerer Platz', async () => {
     const { harness, http, el } = await open('/games?kind=otb');
     http.expectOne(isList).flush([

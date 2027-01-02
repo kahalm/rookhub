@@ -1,5 +1,5 @@
 import { Chess } from 'chess.js';
-import { AnalysisNode, mainline } from './analysis-tree';
+import { AnalysisNode, addMove, mainline } from './analysis-tree';
 import { EvalScore, MoveClass, classifyMove, formatEval, winPercent } from '../games/game-review.util';
 import { whiteToMove } from '../../shared/chess/fen-side';
 
@@ -35,9 +35,44 @@ export function gameNodes(root: AnalysisNode, gameUcis: readonly string[]): Set<
   return set;
 }
 
-/** Eigenes am Knoten: Stern, Zug-Symbol, Stellungsbewertung oder Kommentar (die Engine-Bewertung zählt nicht dazu). */
-function hasOwnMark(n: AnalysisNode): boolean {
-  return !!(n.starred || n.glyph || n.evaluation || n.comment);
+type Notes = Pick<AnalysisNode, 'glyph' | 'evaluation' | 'comment'>;
+
+/** Symbole, Bewertungen und Kommentare eines Baums, wie sie jetzt sind — Vergleichsstand für {@link graft}. */
+export function notesOf(root: AnalysisNode): Map<AnalysisNode, Notes> {
+  return new Map([root, ...flatNodes(root)].map(n => [n, { glyph: n.glyph, evaluation: n.evaluation, comment: n.comment }]));
+}
+
+/**
+ * Was in `own` seit `before` dazukam, in den gespeicherten Baum `into` übernehmen: Züge und Anmerkungen. Der gespeicherte Baum
+ * verliert dabei nichts; steht dort schon ein anderer Kommentar, kommt der eigene darunter. Liefert zu jedem eigenen Knoten den
+ * im gespeicherten Baum.
+ */
+export function graft(own: AnalysisNode, into: AnalysisNode, before: ReadonlyMap<AnalysisNode, Notes>): Map<AnalysisNode, AnalysisNode> {
+  const at = new Map<AnalysisNode, AnalysisNode>([[own, into]]);
+  const place = (n: AnalysisNode): AnalysisNode => {
+    let target = at.get(n);
+    if (!target) at.set(n, target = addMove(place(n.parent!), n));
+    return target;
+  };
+  for (const n of [own, ...flatNodes(own)]) {
+    const old = before.get(n);
+    // Nur aus dem PGN und im gespeicherten Baum nicht (mehr) da: dort gelöscht — es kommt nur zurück, wenn Eigenes daran hängt.
+    const kept = n === own || at.get(n.parent!)?.children.some(c => c.uci === n.uci);
+    if (old && !kept && n.glyph === old.glyph && n.evaluation === old.evaluation && n.comment === old.comment) continue;
+    const target = place(n);
+    if (n.glyph && n.glyph !== old?.glyph) target.glyph = n.glyph;
+    if (n.evaluation && n.evaluation !== old?.evaluation) target.evaluation = n.evaluation;
+    if (n.comment && n.comment !== old?.comment && n.comment !== target.comment) {
+      target.comment = target.comment ? `${target.comment}\n${n.comment}` : n.comment;
+    }
+  }
+  return at;
+}
+
+/** Eigenes am Knoten: Stern, Zug-Symbol, Stellungsbewertung oder Kommentar, sofern nicht schon aus dem PGN (`game`). Die
+ *  Engine-Bewertung zählt nicht dazu. */
+function hasOwnMark(n: AnalysisNode, game: AnalysisNode): boolean {
+  return !!n.starred || (['glyph', 'evaluation', 'comment'] as const).some(k => !!n[k] && n[k] !== game[k]);
 }
 
 /** Ist der Baum noch die unberührte Partie — dieselben Züge in derselben Form wie `game` (der Baum aus dem PGN, samt dessen
@@ -46,7 +81,7 @@ export function isUntouchedGame(root: AnalysisNode, game: AnalysisNode): boolean
   const open: [AnalysisNode, AnalysisNode][] = [[root, game]];
   while (open.length > 0) {
     const [a, b] = open.pop()!;
-    if (hasOwnMark(a) || a.children.length !== b.children.length) return false;
+    if (hasOwnMark(a, b) || a.children.length !== b.children.length) return false;
     for (let i = 0; i < a.children.length; i++) {
       if (a.children[i].uci !== b.children[i].uci) return false;
       open.push([a.children[i], b.children[i]]);

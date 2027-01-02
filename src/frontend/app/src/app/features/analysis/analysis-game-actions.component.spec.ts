@@ -7,7 +7,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { provideRouter } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { provideTranslateService } from '@ngx-translate/core';
-import { of, Subject } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
 import { HandoffService } from '../../core/handoff.service';
 import { SnackbarService } from '../../core/snackbar.service';
@@ -17,6 +17,7 @@ import { GameDialogResult } from './analysis-game-dialog.component';
 import { GameDetails } from './analysis-game-pgn';
 import { AnalysisNode, createRoot, mainline, parsePgnTree, playSan } from './analysis-tree';
 import { gameClockTimes } from './analysis-clock-times';
+import { LineStudyService, lineStudyKey } from './line-study.service';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const DETAILS: GameDetails = { white: 'A', black: 'B', result: '1-0', date: '', event: '', round: '' };
@@ -32,6 +33,7 @@ describe('AnalysisGameActionsComponent', () => {
   let opened: Subject<GameDialogResult | undefined>;
   let dialog: { open: jasmine.Spy };
   let games: { importPgn: jasmine.Spy };
+  let studies: { merge: jasmine.Spy };
   let snackbar: { show: jasmine.Spy; warn: jasmine.Spy };
   let handoff: { leagueHubUrl: string | null; jumpToLeagueHub: jasmine.Spy };
   let onAction: Subject<void>;
@@ -43,6 +45,7 @@ describe('AnalysisGameActionsComponent', () => {
         { provide: AuthService, useValue: { isLoggedIn: opts.loggedIn ?? true, has: (p: string) => p === 'league.contribute' && (opts.contribute ?? false) } },
         { provide: HandoffService, useValue: handoff },
         { provide: GamesService, useValue: games },
+        { provide: LineStudyService, useValue: studies },
         { provide: MatDialog, useValue: dialog },
         { provide: SnackbarService, useValue: snackbar },
       ],
@@ -63,6 +66,7 @@ describe('AnalysisGameActionsComponent', () => {
     opened = new Subject();
     dialog = { open: jasmine.createSpy('open').and.callFake(() => ({ afterClosed: () => opened })) };
     games = { importPgn: jasmine.createSpy('importPgn').and.returnValue(of({ imported: 1, duplicates: 0, truncated: false, ids: [9], failed: [] })) };
+    studies = { merge: jasmine.createSpy('merge').and.returnValue(of(null)) };
     onAction = new Subject();
     snackbar = { show: jasmine.createSpy('show').and.returnValue({ onAction: () => onAction }), warn: jasmine.createSpy('warn') };
     handoff = { leagueHubUrl: 'https://leaguehub.example', jumpToLeagueHub: jasmine.createSpy('jump').and.resolveTo() };
@@ -207,6 +211,38 @@ describe('AnalysisGameActionsComponent', () => {
     opened.complete();
     await run;
     expect(snackbar.show.calls.mostRecent().args[0]).toContain('duplicate');
+    expect(studies.merge).toHaveBeenCalledTimes(1);   // auch dann kommt die Analyse zur vorhandenen Partie
+  });
+
+  it('Speichern legt Varianten, Symbole und Kommentare an der Partie ab', async () => {
+    const root = createRoot(START);
+    root.comment = 'Plan';
+    const e4 = playSan(root, 'e4')!;
+    e4.glyph = '!';
+    playSan(root, 'd4')!.comment = 'auch gut';
+    const { fixture } = setup({ root });
+    fixture.componentRef.setInput('shapes', new Map([[e4, [{ o: 'e4', color: 'G' }]]]));
+    const run = fixture.componentInstance.run('save');
+    opened.next({ details: DETAILS, clubId: null });
+    opened.complete();
+    await run;
+    const sent = studies.merge.calls.mostRecent().args[0];
+    expect(sent.tree).toEqual({ c: 'Plan', n: [{ p: -1, u: 'e2e4', g: '!', c: '[%csl Ge4]' }, { p: -1, u: 'd2d4', c: 'auch gut' }] });
+    expect(sent.title).toBe('A – B');
+    // Unter dieser Kennung sucht das Analysebrett, wenn man die gespeicherte Partie öffnet.
+    const reopened = parsePgnTree(games.importPgn.calls.mostRecent().args[0])!;
+    expect(lineStudyKey(reopened.root.fen, mainline(reopened.root).map(n => n.uci))).toBe(lineStudyKey(sent.startFen, ['e2e4']));
+  });
+
+  it('Partie gespeichert, Analyse nicht: das wird gesagt', async () => {
+    studies.merge.and.returnValue(throwError(() => ({ error: { message: 'voll' } })));
+    const { fixture } = setup();
+    const run = fixture.componentInstance.run('save');
+    opened.next({ details: DETAILS, clubId: null });
+    opened.complete();
+    await run;
+    expect(snackbar.show).not.toHaveBeenCalled();
+    expect(snackbar.warn.calls.mostRecent().args[0]).toBe('analysis.gameActions.analysisLost voll');
   });
 
   it('Vereinsdatenbank: Entwurf mit Verein, Sprung nur mit Nummer', async () => {

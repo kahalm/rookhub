@@ -112,9 +112,9 @@ describe('SharedGameComponent (Design-Runde d3)', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('.analyze-no-engine')).not.toBeNull();
     const btn = (el.querySelector('button.analyze') as HTMLElement).getBoundingClientRect();
-    // Teilen steht seit d10-rk-partiekopf-fuenf-sekundaerknoepfe im ⋮ — Nachbar ist jetzt „Ohne Engine“.
-    const blind = (el.querySelector('button.blind-btn') as HTMLElement).getBoundingClientRect();
-    expect(Math.abs(btn.top - blind.top)).toBeLessThanOrEqual(2);
+    // Teilen steht seit d10-rk-partiekopf-fuenf-sekundaerknoepfe im ⋮, „Ohne Engine“ entfällt an der eigenen Partie.
+    const room = (el.querySelector('button.room-btn') as HTMLElement).getBoundingClientRect();
+    expect(Math.abs(btn.top - room.top)).toBeLessThanOrEqual(2);
     fixture.nativeElement.remove();
   });
 
@@ -133,8 +133,8 @@ describe('SharedGameComponent (Design-Runde d3)', () => {
     http.match('/api/engine/external').forEach(r => r.flush({ engines: [] }));
     const overlay = TestBed.inject(OverlayContainer).getContainerElement();
     const items = Array.from(overlay.querySelectorAll('.mat-mdc-menu-panel .mat-mdc-menu-item-text')).map(x => x.textContent!.trim());
-    expect(items).toEqual(['games.openInAnalysis', 'analysisRoom.start', 'games.openOriginal', 'games.edit.menu', 'games.live.engineMenu',
-      'games.analyzeChoice.blind', 'games.roast.menu', 'games.share', 'games.pgnCopy', 'common.downloadPgn', 'common.delete']);
+    expect(items).toEqual(['games.openInAnalysis', 'analysisRoom.start', 'boardView.title', 'games.openOriginal', 'games.edit.menu', 'games.live.engineMenu',
+      'games.roast.menu', 'games.share', 'games.pgnCopy', 'common.downloadPgn', 'common.delete']);
     // d15 (DESIGN 5.5): ⋮ and engine submenu form one surface on the phone
     (overlay.querySelector('.nav-main-menu .live-engine-menu') as HTMLButtonElement).click();
     fixture.detectChanges();
@@ -153,7 +153,7 @@ describe('SharedGameComponent (Design-Runde d3)', () => {
     const ask = spyOn(TestBed.inject(ConfirmService), 'ask').and.returnValue(of(true));
     const nav = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
     fixture.componentInstance.remove();
-    expect(ask).toHaveBeenCalledWith('games.deleteConfirm');
+    expect(ask).toHaveBeenCalledWith('games.deleteConfirm', { name: jasmine.stringContaining(' – ') });
     http.expectOne(r => r.method === 'DELETE' && r.url === '/api/games/4').flush(null);
     expect(nav).toHaveBeenCalledWith(['/games'], { queryParams: {} });
   });

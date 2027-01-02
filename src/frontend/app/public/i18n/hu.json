@@ -1,5 +1,37 @@
 {
+  "boardView": {
+    "title": "Nézet testreszabása",
+    "scope": {
+      "pc": "Számítógépen érvényes, erre: {{area}}. Telefonon más lehet.",
+      "phone": "Telefonon érvényes, erre: {{area}}. Számítógépen más lehet."
+    },
+    "area": {
+      "ownGames": "saját játszmák"
+    },
+    "evals": "Értékelések megjelenítése megnyitáskor",
+    "evalsHint": "A tábla alatti gomb csak a megnyitott játszmára vonatkozik.",
+    "split": "Második tábla",
+    "splitHint": "A változatot mutatja a játszma mellett, vagy egy rögzített állást.",
+    "tab": "Fül megnyitáskor",
+    "tabLast": "Utoljára választott",
+    "size": "Táblaméret: húzd a tábla és a lépések közötti vonalat. Dupla kattintás visszaállítja.",
+    "resize": "Húzással méretezhető, dupla kattintás visszaállítja",
+    "changed": "Módosítva",
+    "reset": "Alapértelmezés visszaállítása",
+    "notSaved": "A szerver nem érhető el. A módosítás csak ezen az eszközön érvényes.",
+    "pin": "Állás rögzítése",
+    "game": "Játszma: {{move}}",
+    "line": "Változat: {{move}}",
+    "lineEmpty": "Itt fut a változat",
+    "second": {
+      "what": "A második tábla tartalma",
+      "line": "Változat",
+      "pin": "Rögzített"
+    }
+  },
   "apiErrors": {
+    "line_study_limit": "Már 5000 saját elemzéssel rendelkező játszmád van. Ez az elemzés nem lett elmentve, de semmi sem törlődött.",
+    "line_study_too_large": "Az elemzés több mint 1500 lépésből állna, ezért nem lett elmentve. A korábban mentett elemzés változatlan marad.",
     "write_target_prep": "Ellenfélre való felkészülés nem lehet írási cél.",
     "repertoire_color": "Ez a repertoár a másik színre van beállítva, ezért itt nem lehet cél.",
     "not_write_target": "Ez a repertoár (már) nem írási cél ennél a színnél. Válaszd ki újra a célt.",
@@ -734,7 +766,7 @@
     "analyzeChoice": {
       "title": "Játszma elemzése",
       "ask": "Mindig kérdezzen",
-      "hint": "Mit tegyen a „Játszma elemzése“ – kérdezzen, mindig motorral vagy mindig motor nélkül. Minden eszközödön érvényes."
+      "hint": "A játszmáid látható értékelésekkel vagy nélkülük nyíljanak-e meg; a „Mindig kérdezzen“ beállításnál ott csak akkor jelennek meg, ha bekapcsolod őket. A megosztott játszmáknál azt is eldönti, mit tesz a „Játszma elemzése“. Minden eszközödön érvényes."
     },
     "summaryLanguage": {
       "title": "A játszma-összefoglaló nyelve",
@@ -3812,6 +3844,9 @@
       "needMoves": "Előbb lépj legalább egyet.",
       "needClub": "Előbb válassz klubot.",
       "needNames": "Előbb add meg a világost és a sötétet.",
+      "analysisHint": "A változatok, jelek és megjegyzések a játszmához tartozó elemzésedként mentődnek.",
+      "analysisLost": "A játszma mentve, de az elemzésed nem.",
+      "analysisFailed": "Próbáld újra.",
       "mainlineHint": "Csak a főváltozat kerül át, a mellékváltozatok kimaradnak.",
       "white": "Világos",
       "black": "Sötét",
@@ -4739,6 +4774,7 @@
     "pending": "{{count}} könyvjátszma indexelése még folyamatban, a lista hiányos lehet."
   },
   "calc": {
+    "moreSymbols": "További jelek",
     "annotate": "Megjegyzések",
     "clearAnnotations": "Jelek eltávolítása",
     "comment": "Megjegyzés",
@@ -5131,7 +5167,7 @@
     "notFound": "Ez a játszma nem létezik, vagy törölték.",
     "clubNoAccess": "Ezt a klubjátszmát csak a klub tagjai láthatják.",
     "toMyGames": "A játszmáimhoz",
-    "deleteConfirm": "Törlöd ezt a mentett játszmát?",
+    "deleteConfirm": "Törlöd a(z) „{{name}}” játszmát? A mentett elemzése is törlődik.",
     "deleteError": "A játszmát nem sikerült törölni.",
     "shared": {
       "notFound": "Ez a megosztott játszma nem létezik, vagy eltávolították."
@@ -5346,7 +5382,31 @@
     },
     "engineLine": {
       "label": "Változat: motorvonal",
-      "show": "A lépés utáni állás mutatása"
+      "show": "A lépés utáni állás mutatása",
+      "own": "Saját változat (nincs mentve)"
+    },
+    "study": {
+      "commentTo": "Megjegyzés ehhez: {{move}}",
+      "commentStart": "Megjegyzés a kiinduló álláshoz",
+      "evals": "Értékelések",
+      "evalsHidden": "Az értékelések el vannak rejtve.",
+      "evalsShow": "Értékelések megjelenítése",
+      "noneHint": "Indítsd el a „Játszma elemzése“ funkciót – utána itt jelenik meg a görbe, a lépésosztályok, a pontosság és a hibáid.",
+      "removed": "Változat törölve",
+      "foreignLine": "Ez a vonal még nem része az elemzésednek. Lépj benne egy sajátot, és utána megjegyzést fűzhetsz hozzá.",
+      "tab": {
+        "label": "A játszma részei",
+        "moves": "Lépések",
+        "lookup": "Keresés"
+      },
+      "state": {
+        "new": "A saját lépéseidet elmentjük",
+        "loading": "Betöltés …",
+        "saving": "Mentés …",
+        "saved": "Mentve",
+        "failed": "Nincs mentve – próbáld újra",
+        "loadFailed": "Nincs betöltve – próbáld újra"
+      }
     },
     "live": {
       "toggle": "Élő motor – próbáld ki a saját lépéseidet",
@@ -5356,6 +5416,8 @@
       "undo": "Lépés vissza",
       "backToGame": "Vissza a játszmához",
       "redo": "Előre",
+      "allLines": "Minden vonal mutatása",
+      "bestLine": "Csak a legjobb vonal mutatása",
       "engineMenu": "Élő motor",
       "nodes": "{{nodes}} csomópont",
       "unreachable": "{{name}} nem válaszol – a böngésző számol"
@@ -5425,6 +5487,9 @@
       "clubLinked": "Ez a játszma másolat a klub adatbázisából. Ha lépéseket javítasz és te töltötted fel (vagy kezelő vagy), a javítás ott és minden másolatban is érvényes – különben a másolatod önálló változat lesz.",
       "sheetStateFailed": "A jegyzőkönyv mentett állapotát nem sikerült betölteni. A mentés csak a lépéseket és az adatokat módosítja, a jegyzőkönyv-olvasat változatlan marad."
     },
+    "pgnWithAnalysis": "PGN letöltése elemzéssel",
+    "ownAnalysis": "Saját elemzés",
+    "ownAnalysisHint": "Ehhez a játszmához saját változatok, jelek vagy megjegyzések vannak mentve",
     "pgnCopy": "PGN másolása",
     "pgnCopied": "PGN másolva",
     "pgnCopyFailed": "A PGN-t nem sikerült másolni",
@@ -5432,12 +5497,13 @@
       "short": "Feltöltés",
       "button": "PGN feltöltése",
       "title": "PGN feltöltése",
-      "hint": "Válassz fájlt, vagy illeszd be a PGN-t – egyszerre több játszma is mehet.",
+      "hint": "Válassz fájlt, vagy illeszd be a PGN-t – egyszerre több játszma is mehet. A változatok, jelek és megjegyzések a játszma saját elemzésébe kerülnek.",
       "file": "Fájl kiválasztása",
       "paste": "PGN beillesztése",
       "import": "Feltöltés",
       "summary": "{{imported}} új, {{duplicates}} már megvolt, {{failed}} nem került át",
       "truncated": "Csak az első 200 játszma került át.",
+      "analysesNotSaved": "Változatok és megjegyzések nélkül mentve: {{count}} (túl sok lépés, vagy nincs több hely az elemzéseknek).",
       "failedTitle": "Nem került át",
       "reason": {
         "illegal": "a főváltozat egyik lépése szabálytalan",
@@ -9678,6 +9744,12 @@
       "other": "Egyéb"
     },
     "action": {
+      "split": "Második tábla be/ki",
+      "pin": "Állás rögzítése",
+      "tabMoves": "„Lépések” fül",
+      "tabReview": "„Játszmaértékelés” fül",
+      "tabLookup": "„Keresés” fül",
+      "customize": "Nézet testreszabása",
       "previous": "Egy lépés vissza",
       "next": "Egy lépés előre",
       "first": "Az elejére",
@@ -9687,6 +9759,7 @@
       "variantDown": "A változatokba, következő változat",
       "variantUp": "Előző változat, vissza a vonalba",
       "out": "Vissza a vonalba",
+      "removeLine": "Saját változat törlése innen",
       "advance": "Tovább (kártya: megfordítás)",
       "hint": "Tipp",
       "solution": "Megoldás mutatása",
@@ -9695,6 +9768,7 @@
       "pause": "Vonal szüneteltetése",
       "comments": "Megjegyzések be/ki",
       "engine": "Motor be/ki",
+      "evals": "Értékelések be/ki",
       "analysis": "Megnyitás az elemzőtáblán",
       "tree": "Állás mutatása a fában",
       "reading": "Olvasónézet be/ki",
@@ -9707,6 +9781,7 @@
     "key": {
       "Shift": "Shift",
       "Home": "Home",
+      "Delete": "Del",
       "End": "End",
       "PageUp": "Page Up",
       "PageDown": "Page Down",

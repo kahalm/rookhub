@@ -62,7 +62,7 @@ const LONG_PRESS_SLOP_PX = 10;
           </div>
           @if (inlineComments()) {
             @for (c of rowComments(r); track $index) {
-              <div class="row-cmt"><span class="row-cmt-move">{{ c.label | san:'text' }}</span> <span class="row-cmt-text">{{ c.text }}</span></div>
+              <div class="row-cmt"><span class="row-cmt-move">{{ c.label | san:'text' }}</span>&ngsp;<span class="row-cmt-text">{{ c.text }}</span></div>
             }
           }
         } @else {

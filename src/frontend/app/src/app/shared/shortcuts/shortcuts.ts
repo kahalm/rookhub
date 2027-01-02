@@ -18,6 +18,7 @@ export const SHORTCUTS = [
   { id: 'variantDown', group: 'variants', keys: ['ArrowDown'] },
   { id: 'variantUp', group: 'variants', keys: ['ArrowUp'] },
   { id: 'out', group: 'variants', keys: ['Escape'] },
+  { id: 'removeLine', group: 'variants', keys: ['Delete'] },
   { id: 'advance', group: 'training', keys: [' ', 'Enter'] },
   { id: 'hint', group: 'training', keys: ['h'] },
   { id: 'solution', group: 'training', keys: ['l'] },
@@ -26,6 +27,13 @@ export const SHORTCUTS = [
   { id: 'pause', group: 'training', keys: ['p'] },
   { id: 'comments', group: 'training', keys: ['k'] },
   { id: 'engine', group: 'board', keys: ['e'] },
+  { id: 'evals', group: 'board', keys: ['w'] },
+  { id: 'split', group: 'board', keys: ['z'] },
+  { id: 'pin', group: 'board', keys: ['x'] },
+  { id: 'tabMoves', group: 'board', keys: ['1'] },
+  { id: 'tabReview', group: 'board', keys: ['2'] },
+  { id: 'tabLookup', group: 'board', keys: ['3'] },
+  { id: 'customize', group: 'board', keys: ['o'] },
   { id: 'analysis', group: 'board', keys: ['a'] },
   { id: 'tree', group: 'board', keys: ['b'] },
   { id: 'reading', group: 'board', keys: ['r'] },
@@ -114,7 +122,7 @@ export function isFirstKey(e: KeyPress, id: ShortcutId): boolean {
 }
 
 /** Tasten mit Namen, die man wählen kann. Esc gehört den Fenstern, Tab dem Fokus. */
-const NAMED_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown', 'Enter']);
+const NAMED_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown', 'Enter', 'Delete']);
 function usable(key: string): boolean { return [...key].length === 1 || NAMED_KEYS.has(key.replace(/^Shift\+(?=Arrow)/, '')); }
 
 /** Die gedrückte Taste beim Einstellen: `null` = noch keine (nur Umschalt o. Ä.), `'unusable'` = die geht nicht. */
