@@ -54,43 +54,16 @@ describe('RepertoireDetailComponent Rückwege', () => {
     expect(back.querySelector('mat-icon')?.textContent?.trim()).toBe('arrow_back');
   });
 
-  it('führt schon vor dem Lernen zu den Entscheidungen', async () => {
-    const { fixture, comp } = await make();
-    spyOn(comp as any, 'loadRepertoire');
-    Object.assign(comp, { repertoire: { id: 13, name: 'Französisch' }, loading: false });
-    fixture.detectChanges();
-    expect((fixture.nativeElement as HTMLElement).querySelector('.header-actions .decisions-btn')?.getAttribute('href')).toBe(`/repertoires/${comp.id}/decisions`);
-  });
-
-  it('gibt jedem Ansichts-Umschalter einen Namen am fokussierbaren Knopf', async () => {
+  it('die Ansichten stehen als beschriftete Reiter unter dem Titel', async () => {
     const { fixture, comp } = await make();
     spyOn(comp as any, 'loadRepertoire');
     comp.repertoire = { id: 13, name: 'Französisch' } as any;
     comp.loading = false;
     fixture.detectChanges();
-    const buttons = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('mat-button-toggle button'));
-    expect(buttons.map(b => b.getAttribute('aria-label'))).toEqual([
+    const tabs = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.mode-tabs button'));
+    expect(tabs.map(b => b.textContent!.trim())).toEqual([
       'repertoire.detail.modeLines', 'repertoire.detail.modeTree', 'repertoire.detail.modeHoles', 'common.edit',
     ]);
-  });
-
-  it('„Alle Linien“ schließt die Linie und nimmt ?line/?ply aus der Adresse, mode bleibt', async () => {
-    const { comp } = await make();
-    comp.viewerService.loadPgn('[Event "Rep"]\n[Result "*"]\n\n1. e4 e5 *\n');
-    comp.viewerService.selectLine(0);
-    (comp as any).route = { snapshot: { queryParamMap: convertToParamMap({ line: 'k', ply: '3', mode: 'lines' }) } };
-    const nav = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
-    comp.showAllLines();
-    expect(comp.viewerService.selectedLineIndex).toBe(-1);
-    expect(nav).toHaveBeenCalledWith([], { queryParams: { line: null, ply: null }, queryParamsHandling: 'merge', replaceUrl: true });
-  });
-
-  it('„Alle Linien“ ohne Deep-Link ändert die Adresse nicht', async () => {
-    const { comp } = await make();
-    (comp as any).route = { snapshot: { queryParamMap: convertToParamMap({ mode: 'lines' }) } };
-    const nav = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
-    comp.showAllLines();
-    expect(nav).not.toHaveBeenCalled();
   });
 });
 
@@ -155,7 +128,7 @@ describe('RepertoireDetailComponent Kapitel teilen', () => {
     comp.id = 13;
     comp.viewerService.loadPgn(PGN);
     const http = TestBed.inject(HttpTestingController);
-    const open = spyOn((comp as any).dialog, 'open');
+    const open = spyOn((comp as any).lineActions.dialog, 'open');
 
     comp.onShareChapter({ chapter: 'Najdorf', lines: comp.viewerService.lines });
 
@@ -202,8 +175,8 @@ describe('RepertoireDetailComponent Linie lesen', () => {
     comp.viewerService.loadPgn('[Event "Rep"]\n[White "2.Nf3"]\n[Black "Kapitel A"]\n\n1. e4 e6 *\n');
     comp.onLineSelected(0);
     refresh();
-    expect(el.querySelector('.line-title')!.textContent).toContain('2.');
-    expect(el.querySelector('.line-title')!.textContent).not.toContain('Kapitel A');
+    expect(el.querySelector('app-line-view h1')!.textContent).toContain('2.');
+    expect(el.querySelector('app-line-view h1')!.textContent).not.toContain('Kapitel A');
   });
 
   it('eine gewählte Linie öffnet die Leseansicht statt Brett und Liste, die Liste behält ihren Zustand', async () => {
@@ -214,13 +187,14 @@ describe('RepertoireDetailComponent Linie lesen', () => {
     comp.viewerService.goToMove(2);
     refresh();
     expect(el.querySelectorAll('app-chess-board').length).toBe(1);
-    expect(el.querySelector('app-reading-view .comment-box')!.textContent).toContain('Ruhig.');
-    expect(el.querySelector('.line-title')!.textContent).toContain('Kapitel 1');
-    expect(getComputedStyle(el.querySelector('.viewer-layout')!).display).toBe('none');
+    expect(el.querySelector('app-line-view')!.textContent).toContain('Ruhig.');
+    expect(el.querySelector('app-line-view h1')!.textContent).toContain('Kapitel 1');
+    expect(['.viewer-layout', '.detail-header', '.mode-tabs'].map(s => getComputedStyle(el.querySelector(s)!).display)).toEqual(['none', 'none', 'none']);
+    expect(getComputedStyle(el.querySelector('.detail-container')!).maxWidth).withContext('volle Breite, sonst ragt die Zugliste hinaus').toBe('none');
 
     el.querySelector<HTMLElement>('.all-lines')!.click();
     refresh();
-    expect(el.querySelector('app-reading-view')).toBeNull();
+    expect(el.querySelector('app-line-view')).toBeNull();
     expect(el.querySelector('app-repertoire-lines')).toBe(list);
     expect(getComputedStyle(el.querySelector('.viewer-layout')!).display).toBe('flex');
   });
@@ -230,7 +204,7 @@ describe('RepertoireDetailComponent Linie lesen', () => {
     comp.onLineSelected(0);
     comp.mode = 'tree';
     refresh();
-    expect(el.querySelector('app-reading-view')).toBeNull();
+    expect(el.querySelector('app-line-view')).toBeNull();
     expect(el.querySelectorAll('app-chess-board').length).toBe(1);
   });
 });
@@ -431,13 +405,12 @@ describe('RepertoireDetailComponent Layout (z1)', () => {
   });
 
   // Falz-Runde 16.10.: Baum am Tablet 73 % Vorlauf (640-px-Brett darüber) → 600–899 px nebeneinander.
-  it('Baum-Modus 600–899 px: Brett und Baum nebeneinander; am Handy Titel einzeilig', () => {
+  it('Baum-Modus 600–899 px: Brett und Baum nebeneinander', () => {
     const start = css.indexOf('@media (min-width: 600px) and (max-width: 899.98px)');
     expect(start).withContext('Tablet-Regel für den Baum fehlt').toBeGreaterThan(-1);
     const tab = css.slice(start, css.indexOf('} }', start) + 3);
     expect(tab).toMatch(/\.viewer-layout--tree[^{]*\{ ?flex-direction: row/);
     expect(tab).toMatch(/\.viewer-layout--tree[^{]* \.board-section[^{]*\{ ?width: min\(56%, (calc\()?100vh - 300px\)?\)/);
-    expect(css).toMatch(/\.header-info[^{]* h2[^{]*\{[^}]*white-space: nowrap;[^}]*text-overflow: ellipsis/);
   });
 
   // a1-rk-repertoire-edit-breite
@@ -558,28 +531,32 @@ describe('RepertoireDetailComponent Kopf', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
-  // UI-Sweep 2026-10-12 (v1-rk-repertoire-abfragen-knopf-wandert): „Abfragen“ steht in Baum/Lochfinder rechts neben
-  // der Moduswahl, nicht als dritte Zeile im Titelstapel — der Kopf ist in allen Modi gleich hoch.
-  for (const mode of ['tree', 'holes'] as const) {
-    it(`${mode}: Abfragen-Knopf in der rechten Kopfgruppe, nicht unter dem Untertitel`, async () => {
+  const menuOf = (el: HTMLElement): HTMLElement[] => {
+    el.querySelector<HTMLElement>('.head-more')!.click();
+    return [...document.querySelectorAll<HTMLElement>('.mat-mdc-menu-panel [mat-menu-item]')];
+  };
+  afterEach(() => document.querySelectorAll('.cdk-overlay-container').forEach(o => o.innerHTML = ''));
+
+  // DESIGN 5.3 „Listen-Seiten“: „Lernen“ und „Abfragen“ in jeder Ansicht an derselben Stelle, alles Seltenere im ⋮.
+  for (const mode of ['lines', 'tree', 'holes', 'edit'] as const) {
+    it(`${mode}: Lernen und Abfragen im Kopf, Entscheidungen, Pläne und Flashcards im ⋮`, async () => {
       const el = await render(mode);
-      expect(el.querySelector('.header-actions .train-btn')).not.toBeNull();
-      expect(el.querySelector('.header-actions mat-button-toggle-group')).not.toBeNull();
-      expect(el.querySelector('.header-info .train-btn')).toBeNull();
+      expect(el.querySelector('.header-actions .learn-btn')!.getAttribute('href')).toBe('/repertoires/0/train?mode=learn');
+      expect(el.querySelector('.header-actions .train-btn')!.getAttribute('href')).toBe('/repertoires/0/train');
+      const hrefs = menuOf(el).map(x => x.getAttribute('href')).filter(Boolean);
+      // Die Kennung kommt aus der Adresse; hier gibt es keine, also 0.
+      expect(hrefs).toEqual(['/repertoires/0/train?mode=learn', '/repertoires/0/flashcards', '/repertoires/0/decisions', '/repertoires/0/plans']);
     });
   }
 
-  // „Pläne“ (#72): in jedem Modus derselbe Rahmenknopf in der rechten Kopfgruppe, führt auf die eigene Seite.
-  for (const mode of ['lines', 'tree', 'holes'] as const) {
-    it(`${mode}: „Pläne“ steht in der rechten Kopfgruppe und führt auf die Seite „Pläne“ des Repertoires`, async () => {
-      const el = await render(mode);
-      const link = el.querySelector('.header-actions a.plans-btn') as HTMLAnchorElement;
-      // Die Kennung kommt aus der Adresse; hier gibt es keine, also 0.
-      expect(link.getAttribute('href')).toBe('/repertoires/0/plans');
-      expect(link.getAttribute('aria-label')).toBe('plans.title');
-      expect(link.querySelector('.plans-label')!.textContent).toBe('plans.title');
-    });
-  }
+  it('Sammelaktionen nur in der Linien-Ansicht, darüber steht, für wie viele Linien sie gelten', async () => {
+    const lines = menuOf(await render('lines'));
+    expect(lines.some(x => x.classList.contains('train-order-item'))).toBeTrue();
+    expect(document.querySelector('.mat-mdc-menu-panel .menu-label')!.textContent).toBe('repertoire.lines.sr.scopeAll');
+    document.querySelectorAll('.cdk-overlay-container').forEach(o => o.innerHTML = '');
+    TestBed.resetTestingModule();
+    expect(menuOf(await render('holes')).some(x => x.classList.contains('train-order-item'))).toBeFalse();
+  });
 
   it('Baum-Modus markiert das Layout (.viewer-layout--tree), der ganze Name steht im title des Titels', async () => {
     const el = await render('tree');
@@ -591,119 +568,146 @@ describe('RepertoireDetailComponent Kopf', () => {
     expect(el.querySelector('.viewer-layout--tree')).toBeNull();
   });
 
-  /** Regeln innerhalb `@media (max-width: …)` — Karma läuft mit 1400 px, Handy-Regeln greifen im Test also nie;
-   *  geprüft wird, dass sie DA sind und was sie setzen (Muster `app-footer.component.spec.ts`). */
-  function narrowRules(maxWidth: string, ...parts: string[]): CSSStyleRule[] {
-    const out: CSSStyleRule[] = [];
-    for (const sheet of Array.from(document.styleSheets)) {
-      let rules: CSSRuleList;
-      try { rules = sheet.cssRules; } catch { continue; }
-      for (const r of Array.from(rules)) {
-        if (!(r instanceof CSSMediaRule) || r.conditionText.replace(/\s/g, '') !== `(max-width:${maxWidth})`) continue;
-        for (const inner of Array.from(r.cssRules)) {
-          if (inner instanceof CSSStyleRule && inner.selectorText.split(',').some(sel => parts.every(p => sel.includes(p)))) {
-            out.push(inner);
-          }
-        }
-      }
-    }
-    return out;
-  }
-
-  // Nachrunde v1-rk-repertoire-abfragen-knopf-wandert (Handy): Abfragen + Moduswahl in EINER Zeile, rechtsbündig,
-  // Abfragen am Handy als Symbolknopf mit Namen im aria-label.
-  it('tree: Abfragen trägt seinen Namen als aria-label, die Beschriftung ist ein eigenes Stück', async () => {
-    const el = await render('tree');
-    const btn = el.querySelector('.header-actions .train-btn') as HTMLElement;
+  it('Abfragen trägt seinen Namen auch ohne sichtbare Beschriftung (Handy)', async () => {
+    const btn = (await render('tree')).querySelector('.header-actions .train-btn') as HTMLElement;
     expect(btn.getAttribute('aria-label')).toBe('repertoireTrainer.modeQuiz');
-    expect(btn.getAttribute('title')).toBe('repertoireTrainer.modeQuiz');
     expect(btn.querySelector('.train-label')?.textContent?.trim()).toBe('repertoireTrainer.modeQuiz');
   });
 
-  it('Handy: Kopfaktionen stehen rechts; Beschriftungen von Abfragen und Pläne unter 600 px aus', async () => {
-    await render('tree');
-    const actions = narrowRules('899.98px', '.header-actions');
-    expect(actions.some(r => r.style.flexWrap === 'wrap' && r.style.marginLeft === 'auto')).toBeTrue();
-    const label = narrowRules('599.98px', '.train-label');
-    expect(label.some(r => r.style.display === 'none')).toBeTrue();
-    expect(narrowRules('599.98px', '.plans-label').some(r => r.style.display === 'none')).toBeTrue();
-  });
-
-  /** Um wie viele px ragt der Kopf aus dem Rahmen (nur der Kopf: die Brettkopie behält ihre feste Größe)? */
-  const headerOverflow = (root: HTMLElement, width: number) =>
-    Math.max(...[...root.querySelectorAll('.header-actions, .header-actions > *')].map(x => x.getBoundingClientRect().right)) - width;
-
-  it('Handy: Abfragen, Pläne, Teilen und Moduswahl stehen in einer Zeile, nichts verbreitert die Seite', async () => {
-    const el = await render('tree');
+  it('Handy: Titel, Abfragen und ⋮ in EINER Zeile, auch mit Teilen (Baum) und langem Namen; nichts verbreitert die Seite', async () => {
+    const el = await render('tree', { hasCopy: true });
     expect(el.querySelector('.header-actions app-repertoire-share-button')).not.toBeNull();
-    expect(el.querySelector('mat-button-toggle .mat-pseudo-checkbox')).withContext('kein Häkchen vor dem Symbol').toBeNull();
+    el.querySelector('.header-info h2')!.textContent = 'Ein Repertoire mit einem ziemlich langen Namen, der nicht passt';
     for (const width of [390, 360, 328]) {
       inFrame(el, width, root => {
-        expect(headerOverflow(root, width)).withContext(String(width)).toBeLessThanOrEqual(0);
-        if (width < 390) return;
         const mid = (s: string) => { const r = root.querySelector(s)!.getBoundingClientRect(); return (r.top + r.bottom) / 2; };
-        expect(Math.abs(mid('.header-actions .train-btn') - mid('.header-actions mat-button-toggle-group'))).toBeLessThan(3);
+        expect(root.querySelector('.header-actions')!.getBoundingClientRect().right).withContext(String(width)).toBeLessThanOrEqual(width);
+        expect(Math.abs(mid('.train-btn') - mid('.header-info h2'))).withContext(String(width)).toBeLessThan(3);
+        expect(getComputedStyle(root.querySelector('.train-label')!).display).toBe('none');
       });
     }
   });
 
-  it('Handy mit Offline-Kopie (ein Knopf mehr): bricht höchstens um, verbreitert die Seite nicht', async () => {
-    const el = await render('tree', { hasCopy: true });
-    expect(el.querySelector('.go-offline')).not.toBeNull();
-    for (const width of [390, 328])
-      inFrame(el, width, root => expect(headerOverflow(root, width)).withContext(String(width)).toBeLessThanOrEqual(0));
+  it('ohne Datei fehlen Lernen, Abfragen und das ⋮; offline bleibt Abfragen, die Kopie öffnet sich aus dem ⋮', async () => {
+    const shown = (el: HTMLElement) => ['.learn-btn', '.train-btn', '.head-more'].map(s => el.querySelector('.header-actions ' + s) !== null);
+    expect(shown(await render('edit', { files: [] }))).toEqual([false, false, false]);
+    TestBed.resetTestingModule();
+    expect(shown(await render('edit'))).toEqual([true, true, true]);
+    TestBed.resetTestingModule();
+    const offline = await render('tree', { files: [], offline: true });
+    expect(shown(offline)).toEqual([true, true, true]);
+    expect(offline.querySelector('.head-more')!.classList).withContext('breit wäre das Menü leer').toContain('phone-only');
+    TestBed.resetTestingModule();
+    expect(menuOf(await render('edit', { files: [], hasCopy: true })).map(x => x.classList.contains('go-offline'))).toEqual([true]);
   });
 
-  it('ohne Datei fehlen Abfragen, Entscheidungen und Pläne; mit Datei oder offline ist Abfragen da', async () => {
-    const shown = (el: HTMLElement) => ['.train-btn', '.plans-btn'].map(s => el.querySelector('.header-actions ' + s) !== null);
-    expect(shown(await render('edit', { files: [] }))).toEqual([false, false]);
-    TestBed.resetTestingModule();
-    expect((await render('lines', { files: [] })).querySelector('.header-actions .decisions-btn, .header-actions .plans-btn')).toBeNull();
-    TestBed.resetTestingModule();
-    expect(shown(await render('edit'))).toEqual([true, true]);
-    TestBed.resetTestingModule();
-    expect(shown(await render('tree', { files: [], offline: true }))).toEqual([true, false]);
-  });
-
-  it('Abfragen und Moduswahl stehen in derselben Zeile, der Kopf ist in Liste und Baum gleich hoch', async () => {
+  it('der Kopf ist in Linien und Baum gleich hoch', async () => {
     const heights: number[] = [];
     for (const mode of ['lines', 'tree'] as const) {
       TestBed.resetTestingModule();
       const el = await render(mode);
       document.body.appendChild(el);
-      try {
-        const head = el.querySelector('.detail-header') as HTMLElement;
-        heights.push(Math.round(head.getBoundingClientRect().height));
-        if (mode === 'tree') {
-          const b = (el.querySelector('.train-btn') as HTMLElement).getBoundingClientRect();
-          const g = (el.querySelector('mat-button-toggle-group') as HTMLElement).getBoundingClientRect();
-          // gleiche Zeile: senkrechte Mitten fast gleich
-          expect(Math.abs((b.top + b.bottom) / 2 - (g.top + g.bottom) / 2)).toBeLessThan(3);
-        }
-      } finally {
-        el.remove();
-      }
+      try { heights.push(Math.round(el.querySelector('.mode-tabs')!.getBoundingClientRect().bottom - el.querySelector('.detail-header')!.getBoundingClientRect().top)); } finally { el.remove(); }
     }
     expect(heights[0]).toBe(heights[1]);
   });
 
   // a1-rk-holes-zwei-hauptknoepfe: im Lochfinder ist „Löcher suchen“ der einzige Primärknopf.
-  it('holes: Abfragen als Rahmenknopf, im Baum gefüllt; Lochfinder-Werkzeug vorn, solange kein Loch gewählt ist', async () => {
+  it('holes: Abfragen als Rahmenknopf, sonst gefüllt; Lochfinder-Werkzeug vorn, solange kein Loch gewählt ist', async () => {
     const holes = await render('holes');
-    const hb = holes.querySelector('.header-actions .train-btn') as HTMLElement;
-    expect(hb.hasAttribute('mat-stroked-button')).toBeTrue();
-    expect(hb.hasAttribute('mat-flat-button')).toBeFalse();
+    expect(holes.querySelector('.header-actions .train-btn')!.classList).toContain('mat-mdc-outlined-button');
     expect(holes.querySelector('.viewer-layout')!.classList).toContain('holes-idle');
     TestBed.resetTestingModule();
     const tree = await render('tree');
-    expect((tree.querySelector('.header-actions .train-btn') as HTMLElement).hasAttribute('mat-flat-button')).toBeTrue();
+    expect(tree.querySelector('.header-actions .train-btn')!.classList).toContain('mat-mdc-unelevated-button');
     expect(tree.querySelector('.viewer-layout')!.classList).not.toContain('holes-idle');
   });
+});
 
-  it('lines: kein Abfragen-Knopf im Kopf (steht in der Linienleiste)', async () => {
-    const el = await render('lines');
-    expect(el.querySelector('.detail-header .train-btn')).toBeNull();
-    expect(el.querySelector('.header-actions mat-button-toggle-group')).not.toBeNull();
+describe('RepertoireDetailComponent Linien durchsuchen', () => {
+  const PGN = ['Hauptvariante|1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5', 'Zwei Springer|1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6', 'Damengambit|1. d4 d5 2. c4 e6']
+    .map(x => x.split('|')).map(([n, m]) => `[Event "x"]\n[White "${n}"]\n[Black "K"]\n\n${m} *\n`).join('\n');
+
+  beforeEach(() => localStorage.removeItem('rh.repertoire.linesBoard'));
+
+  async function make() {
+    await TestBed.configureTestingModule({
+      imports: [RepertoireDetailComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' })],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(RepertoireDetailComponent);
+    const comp = fixture.componentInstance, el = fixture.nativeElement as HTMLElement;
+    fixture.detectChanges();
+    comp.loading = false;
+    comp.repertoire = { id: 7, name: 'R', isOwner: true, files: [{ id: 1, fileName: 'a.pgn' }] } as any;
+    comp.viewerService.loadPgn(PGN);
+    const refresh = () => { fixture.changeDetectorRef.markForCheck(); fixture.detectChanges(); };
+    refresh();
+    const search = (text: string) => {
+      const input = el.querySelector<HTMLInputElement>('.list-search input')!;
+      input.value = text;
+      input.dispatchEvent(new Event('input'));
+      refresh();
+    };
+    return { comp, el, refresh, search, names: () => [...el.querySelectorAll('.line-players')].map(x => x.textContent!.trim()) };
+  }
+
+  it('findet Namen und Züge; ohne Treffer steht das da, geleert ist alles wieder da', async () => {
+    const { el, search, names } = await make();
+    expect(el.querySelector('.mode-lines .tab-count')!.textContent).toBe('3');
+    search('damen');
+    expect(names()).toEqual(['Damengambit']);
+    search('Bc4 Nf6');
+    expect(names()).toEqual(['Zwei Springer']);
+    search('zzz');
+    expect(el.querySelector('app-repertoire-lines .empty-state')!.textContent).toBe('repertoire.lines.noMatch');
+    search('');
+    expect(names().length).toBe(3);
+  });
+
+  it('Stellung und Suche grenzen gemeinsam ein, die Zahl unter dem Brett zählt nur die Stellung', async () => {
+    const { comp, el, refresh, search, names } = await make();
+    comp.onFilterMove({ from: 'e2', to: 'e4', san: 'e4', fen: 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1' } as any);
+    refresh();
+    expect(names()).toEqual(['Hauptvariante', 'Zwei Springer']);
+    search('haupt');
+    expect(names()).toEqual(['Hauptvariante']);
+    expect(el.querySelector('.filter-count')!.textContent).toBe('repertoire.positionFilter.matches');
+    expect(comp.filteredLines.length).toBe(2);
+  });
+
+  it('das ⋮ zeigt beim Öffnen den Stand der Liste: Markierte, nur das Gefundene, Auswahl schaltet die Kästchen ein', async () => {
+    const { comp, el, refresh, search } = await make();
+    const list = comp.lineList()!;
+    list.marked.replace(['x', 'y']);
+    search('damen');
+    el.querySelector<HTMLElement>('.head-more')!.click();
+    refresh();
+    expect(document.querySelector('.marked-item')!.textContent).toContain('(2)');
+    expect(document.querySelector('.mat-mdc-menu-panel .menu-label')!.textContent).toBe('repertoire.lines.sr.scopeFound');
+    expect(list.allKeys().length).toBe(1);
+    expect(list.markedKeys()).withContext('auch ausgeblendete').toEqual(['x', 'y']);
+    document.querySelector<HTMLElement>('.pick-item')!.click();
+    refresh();
+    expect(el.querySelectorAll('.line-pick').length).toBe(1);
+    document.querySelectorAll('.cdk-overlay-container').forEach(o => o.innerHTML = '');
+  });
+
+  it('Handy: das Brett ist zu, bis man es öffnet (das Gerät merkt es sich); eine gesetzte Stellung bleibt zu sehen', async () => {
+    const { comp, el, refresh } = await make();
+    const shown = () => {
+      let out: boolean[] = [];
+      inFrame(el, 390, root => out = ['.board-toggle', '.board-section app-chess-board', '.filter-bar'].map(s => (root.querySelector(s)?.getBoundingClientRect().height ?? 0) > 0));
+      return out;
+    };
+    expect(shown()).toEqual([true, false, false]);
+    comp.filterStack = [{ san: 'e4', fen: 'x', lastMove: ['e2', 'e4'] }];
+    refresh();
+    expect(shown()).toEqual([true, false, true]);
+    el.querySelector<HTMLElement>('.board-toggle')!.click();
+    refresh();
+    expect(shown()).toEqual([true, true, true]);
+    expect(localStorage.getItem('rh.repertoire.linesBoard')).toBe('1');
   });
 });
 
@@ -891,7 +895,7 @@ describe('RepertoireDetailComponent Neues Repertoire aus Auswahl', () => {
     }).compileComponents();
     const fixture = TestBed.createComponent(RepertoireDetailComponent);
     const comp = fixture.componentInstance;
-    (comp as any).dialog = { open };
+    (comp as any).lineActions.dialog = { open };
     comp.repertoire = { id: 13, name: 'Quelle', kind: 1, useForExtension: false } as any;
     comp.id = 13;
     comp.viewerService.loadPgn(PGN);

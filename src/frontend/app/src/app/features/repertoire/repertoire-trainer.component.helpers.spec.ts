@@ -1,4 +1,4 @@
-import { ChangeDetectorRef } from '@angular/core';
+import { ChangeDetectorRef, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
@@ -59,13 +59,21 @@ describe('RepertoireTrainerComponent (gerendert, Fehlerzähler/Tipp/Überspringe
 
   const key = (k: string) => { window.dispatchEvent(new KeyboardEvent('keydown', { key: k })); fixture.detectChanges(); };
 
-  it('der Link zu Chessable trägt den Akzent; am Handy 16 px Seitenrand bei vollem Brett (d16)', async () => {
+  it('der Link zu Chessable trägt den Akzent; am Handy Kopf und Brett über die volle Breite', async () => {
     const el = await render({}, [due(KEY1)]);
     expect(parseColor(getComputedStyle(el.querySelector('a.chessable-link')!).color)).toEqual(resolveColor('var(--rh-accent)'));
+    // das Testfenster ist breit, die Kopie nicht
+    Object.assign(fixture.componentInstance, { phone: signal(true) });
+    Object.defineProperty(fixture.componentInstance['secondBoard'], 'place', { value: null });
+    fixture.componentRef.injector.get(ChangeDetectorRef).markForCheck();
+    fixture.detectChanges();
     inFrame(el, 390, root => {
       root.style.display = 'block';
       root.ownerDocument.body.style.margin = '0';
-      expect(root.querySelector('.bar')!.getBoundingClientRect().left).toBe(16);
+      root.ownerDocument.body.className = document.body.className;   // der Handyrahmen des Trainers hängt am body
+      // Übersetzungsschlüssel sind länger als jede Beschriftung.
+      root.querySelectorAll('.mode-toggle .mat-button-toggle-label-content').forEach((e, i) => e.textContent = ['Abfragen', 'Lernen'][i]);
+      expect(root.querySelector('.bar')!.getBoundingClientRect().left).toBe(0);
       expect(root.querySelector('app-puzzle-board')!.getBoundingClientRect().width).toBeGreaterThanOrEqual(350);
       // Das Brettinnere trägt in der Kopie die festen Maße des breiten Fensters.
       root.querySelectorAll('.cg-wrap').forEach(e => e.parentElement!.replaceChildren());
@@ -91,7 +99,7 @@ describe('RepertoireTrainerComponent (gerendert, Fehlerzähler/Tipp/Überspringe
     expect(el.querySelector('button.retry-wrong')).toBeNull();
   });
 
-  it('Oberfläche Deutsch: erwarteter Zug, zuletzt gespielter Zug und Engine-Linie mit deutschen Figurenbuchstaben', async () => {
+  it('Oberfläche Deutsch: erwarteter Zug, zuletzt gespielter Zug mit deutschen Figurenbuchstaben', async () => {
     const el = await render({ '777': [{ mid: 0, mode: 'w', count: 2, last: 'Nc3' }] }, [due(KEY1, 2), due(KEY2)]);
     const tr = TestBed.inject(TranslateService);
     tr.setTranslation('de', { repertoireTrainer: { wrong: 'Falsch, richtig: {{move}}', missChessableLast: 'zuletzt {{move}}' } });
@@ -104,13 +112,6 @@ describe('RepertoireTrainerComponent (gerendert, Fehlerzähler/Tipp/Überspringe
     expect(el.querySelector('.miss-info')!.textContent).toContain('zuletzt 1.Sc3');
     expect(el.textContent).toContain('Falsch, richtig: Sf3');
     expect(c.currentMiss!.last).toBe('1.Nc3');
-    // Nachbetrachtung am Linienende: beste Fortsetzung der Engine
-    (c as unknown as { session: { phase: string } }).session.phase = 'LINE_DONE';
-    spyOnProperty(c, 'reviewEngineRunning').and.returnValue(true);
-    spyOnProperty(c, 'reviewBestLine').and.returnValue('2... Nc6 3. Bb5');
-    fixture.componentRef.injector.get(ChangeDetectorRef).markForCheck();
-    fixture.detectChanges();
-    expect(el.querySelector('.best-line')!.textContent).toBe('2... Sc6 3. Lb5');
   });
 
   it('ohne Daten keine Fehlerzeile', async () => {

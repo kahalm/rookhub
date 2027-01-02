@@ -14,11 +14,13 @@ internal sealed class SavedGameListing
 {
     private readonly AppDbContext _db;
     private readonly PlayerTitles _titles;
+    private readonly SavedGameAnalysisMarks? _marks;
 
-    internal SavedGameListing(AppDbContext db, PlayerTitles? titles = null)
+    internal SavedGameListing(AppDbContext db, PlayerTitles? titles = null, SavedGameAnalysisMarks? marks = null)
     {
         _db = db;
         _titles = titles ?? new PlayerTitles(db);
+        _marks = marks;
     }
 
     /// <summary>
@@ -117,6 +119,11 @@ internal sealed class SavedGameListing
                 r.BlackElo ?? (elos.TryGetValue(r.Id, out var be) ? be.Black : null),
                 r.LeagueClubGameId, r.PgnHead)).ToList());
 
+        var me = await SavedGameOwnership.MeAsync(_db, userId);
+        var shown = rows.Select(r => r.Id).ToList();
+        var sides = (await SavedGameOwnership.RowsQuery(_db, _db.SavedGames.AsNoTracking().Where(g => shown.Contains(g.Id))).ToListAsync())
+            .ToDictionary(r => r.Id, r => SavedGameOwnership.SideOf(r.Row, me));
+
         var healed = new Dictionary<int, int>();
         foreach (var r in rows)
             if (r.MoveCount == null && r.PgnIfUncounted != null)
@@ -136,6 +143,8 @@ internal sealed class SavedGameListing
             catch (DbUpdateException) { /* Anzeige stimmt auch ohne den Nachtrag */ }
         }
 
+        var annotated = _marks is null ? [] : await _marks.OwnAsync(userId, rows.Select(r => (r.Id, r.MoveCount ?? healed.GetValueOrDefault(r.Id))).ToList());
+
         return rows.Select(r => new SavedGameDto
         {
             Id = r.Id,
@@ -146,6 +155,7 @@ internal sealed class SavedGameListing
             PlayedAt = r.PlayedAt,
             SourceUrl = SafeSourceUrl(r.SourceUrl),
             ShareToken = r.ShareToken,
+            MySide = sides.GetValueOrDefault(r.Id),
             MoveCount = r.MoveCount ?? (healed.TryGetValue(r.Id, out var c) ? c : 0),
             CreatedAt = r.CreatedAt,
             WhiteElo = r.WhiteElo ?? (elos.TryGetValue(r.Id, out var e) ? e.White : null),
@@ -155,6 +165,7 @@ internal sealed class SavedGameListing
             BlackTitle = titles.TryGetValue(r.Id, out var t2) ? t2.Black : null,
             Analysis = r.GameAnalysisId is int aid && analyses.TryGetValue(aid, out var state) ? state : null,
             ScanId = r.ScanId,
+            HasAnalysisTree = annotated.Contains(r.Id),
             ClubGameId = r.LeagueClubGameId,
             Event = events.GetValueOrDefault(r.Id),
             Classifier1 = GameClassifier.Effective(r.Source, r.TimeControl, r.Classifier1, r.Classifier2).First,

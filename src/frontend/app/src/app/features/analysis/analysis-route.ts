@@ -23,8 +23,6 @@ export interface AnalysisRouteParams {
   historyId: number | null;
   /** „Ohne Engine analysieren" (`?blind=1`, 0.855.0) — zusammen mit einer Partie (`?pgn=` bzw. Router-State). */
   blind: boolean;
-  /** Partieseite der Partie (`?game=`, 0.900.0, nur seiteneigene Pfade): „Mit Engine“ oben führt dorthin zurück. */
-  gamePage: string | null;
   /** „Gegen Maia weiterspielen" (`?maia=<Elo>`, 0.892.0, Abweichungs-Trainer): Maia-Karte offen, Stärke = nächste Maia-Stufe;
    *  `null` = nichts vorgegeben. Gilt nur für diesen Aufruf (nicht gespeichert). */
   maia: number | null;
@@ -62,7 +60,6 @@ export function readAnalysisParams(params: QueryParams, isValidFen: (fen: string
   const pgn = params.get('pgn');
   const historyId = parseInt(params.get('history') || '', 10);
   const maia = parseInt(params.get('maia') || '', 10);
-  const game = params.get('game');
   const rep = parseInt(params.get('rep') || '', 10);
   const club = parseInt(params.get('club') || '', 10);
   // Lichess `roundId.gameId` (je acht Zeichen) oder chess.com `cc~event~runde.partie-slug` (1.040.0); der Server prüft genauer.
@@ -78,7 +75,6 @@ export function readAnalysisParams(params: QueryParams, isValidFen: (fen: string
     pgn: pgn?.trim() ? pgn : null,
     historyId: historyId > 0 ? historyId : null,
     blind: params.get('blind') === '1',
-    gamePage: game && isOwnPath(game) ? game : null,
     maia: maia > 0 && maia < 4000 ? nearestMaiaElo(maia) : null,
     clubEntry: params.get('verein') === '1',
     clubId: club > 0 ? club : null,

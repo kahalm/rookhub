@@ -256,6 +256,25 @@ public class RepertoireTrainingServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Promote_Learned_CountsAsPracticed_PlainPromoteDoesNot()
+    {
+        var user = await CreateUserAsync();
+        var repId = await CreateRepertoireAsync(user);
+
+        await _service.PromoteAsync(user, repId, new() { "l1" });
+        Assert.Null((await _service.GetLineStatesAsync(user, repId))!.Single().LastReviewedAt);
+
+        await _service.PromoteAsync(user, repId, new() { "l1", "l2" }, learned: true);
+        Assert.All((await _service.GetLineStatesAsync(user, repId))!, s => Assert.NotNull(s.LastReviewedAt));
+
+        var due = DateTime.UtcNow.AddDays(5);
+        foreach (var c in _db.RepertoireCardStates) c.DueAt = due;
+        await _db.SaveChangesAsync();
+        await _service.PromoteAsync(user, repId, new() { "l1" }, learned: true);
+        Assert.Equal(due, (await _service.GetLineStatesAsync(user, repId))!.Single(s => s.LineKey == "l1").DueAt);
+    }
+
+    [Fact]
     public async Task Pause_MarksPaused_WithoutPuttingInPool()
     {
         var user = await CreateUserAsync();

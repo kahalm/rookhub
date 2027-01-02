@@ -11,7 +11,8 @@ namespace RookHub.Api.Services.Repertoires;
 
 /// <summary>
 /// Spaced-Repetition-Scheduling für den Repertoire-Trainer als feste 9-Stufen-Leiter (seit v0.245,
-/// ersetzt die SM-2-Variante). SR-Einheit ist die ganze PGN-LINIE: richtig gespielt → +1 Stufe,
+/// ersetzt die SM-2-Variante). Gewertet wird je Stellung und eigenem Zug
+/// (<see cref="RepertoirePositionTraining"/>, Issue #7); der Stand der ganzen Linie läuft daneben weiter: richtig gespielt → +1 Stufe,
 /// ein Fehler irgendwo in der Linie → zurück auf Stufe 1. Jede Stufe hat ein Intervall, das
 /// bestimmt, wann die Linie wieder fällig wird; Intervalle sind pro Nutzer (global) einstellbar und
 /// pro Repertoire übersteuerbar. Das Frontend liefert einen stabilen Linien-Schlüssel und ermittelt
@@ -21,12 +22,14 @@ public class RepertoireTrainingService
 {
     private readonly AppDbContext _db;
     private readonly RepertoireAnalyzeService? _analyzeCache;
+    private readonly RepertoirePositionTraining _positions;
 
     /// <param name="analyzeCache">Sein Positions-Set trägt die Kapitelfarben — eine neue Festlegung verwirft es.</param>
     public RepertoireTrainingService(AppDbContext db, RepertoireAnalyzeService? analyzeCache = null)
     {
         _db = db;
         _analyzeCache = analyzeCache;
+        _positions = new RepertoirePositionTraining(db);
     }
 
     /// <summary>Eingebaute Standard-Intervalle der 9 Stufen (Vorgabe des Nutzers).</summary>
@@ -341,10 +344,40 @@ public class RepertoireTrainingService
     public async Task<List<LineStateDto>?> GetLineStatesAsync(int userId, int repertoireId, CancellationToken ct = default)
     {
         if (!await CanTrainAsync(userId, repertoireId, ct)) return null;
-        return await _db.RepertoireCardStates
+        var lines = await _db.RepertoireCardStates
             .Where(c => c.UserId == userId && c.RepertoireId == repertoireId)
             .Select(c => new LineStateDto(c.CardKey, c.Level, c.Reps, c.Lapses, c.DueAt, c.LastReviewedAt, c.InPool, c.Paused))
             .ToListAsync(ct);
+        var positions = await _positions.LineSummaryAsync(userId, repertoireId, ct);
+        return positions.Count == 0 ? lines : lines.Select(l => positions.TryGetValue(l.LineKey, out var p)
+            ? l with { PositionLevel = p.Level, PositionDueAt = p.DueAt } : l).ToList();
+    }
+
+    /// <summary>Lernstand der Stellungen dieses Repertoires; null ohne Lesezugriff.</summary>
+    public async Task<List<PositionStateDto>?> GetPositionStatesAsync(int userId, int repertoireId, CancellationToken ct = default) =>
+        await CanTrainAsync(userId, repertoireId, ct) ? await _positions.ListAsync(userId, repertoireId, ct) : null;
+
+    /// <summary>Sieht ein anderes eigenes Repertoire diesen Zug vor? null ohne Lesezugriff.</summary>
+    public async Task<MoveElsewhereDto?> GetMoveElsewhereAsync(int userId, int repertoireId, string fen, string after, CancellationToken ct = default) =>
+        await CanTrainAsync(userId, repertoireId, ct) ? new MoveElsewhereDto(await _positions.ElsewhereAsync(userId, repertoireId, fen, after, ct)) : null;
+
+    /// <summary>Linien, deren Stellungen alle einen Stand haben, nach Stellungen zählen. Fehlt der Linie selbst ein Stand (die Züge sind aus
+    /// anderen Linien bekannt), bekommt sie einen und ist im Pool. null ohne Lesezugriff.</summary>
+    public async Task<int?> CountByPositionAsync(int userId, int repertoireId, List<string> lineKeys, CancellationToken ct = default)
+    {
+        if (!await CanTrainAsync(userId, repertoireId, ct)) return null;
+        var keys = lineKeys.Where(k => !string.IsNullOrWhiteSpace(k)).Distinct().ToList();
+        if (keys.Count == 0) return 0;
+        var cards = await _db.RepertoireCardStates
+            .Where(c => c.UserId == userId && c.RepertoireId == repertoireId && keys.Contains(c.CardKey)).ToDictionaryAsync(c => c.CardKey, ct);
+        foreach (var key in keys)
+        {
+            if (!cards.TryGetValue(key, out var card))
+                _db.RepertoireCardStates.Add(card = new RepertoireCardState { UserId = userId, RepertoireId = repertoireId, CardKey = key, DueAt = DateTime.UtcNow });
+            (card.InPool, card.ByPosition) = (true, true);
+        }
+        await _db.SaveChangesAsync(ct);
+        return keys.Count;
     }
 
     /// <summary>Bewertet eine geübte Linie (legt den Zustand bei Bedarf an) und plant sie neu.
@@ -366,26 +399,36 @@ public class RepertoireTrainingService
             card = new RepertoireCardState { UserId = userId, RepertoireId = repertoireId, CardKey = req.LineKey };
             _db.RepertoireCardStates.Add(card);
         }
-        card.InPool = true;   // eine bewertete Linie ist im Pool
-        ScheduleLevel(card, req.Correct, hours, DateTime.UtcNow, req.Hinted);
-        if (!string.IsNullOrEmpty(req.Label)) card.ExpectedMove = req.Label;
+        await ApplyAsync(card);
 
         try { await _db.SaveChangesAsync(ct); }
         catch (DbUpdateException ex) when (AuthService.IsUniqueViolation(ex))
         {
-            // Race auf dem Unique-Index (UserId, RepertoireId, CardKey): parallelen Insert verwerfen,
+            // Race auf dem Unique-Index der Linie oder einer Stellung: parallelen Insert verwerfen,
             // vorhandene Zeile laden und erneut planen (idempotent).
             _db.ChangeTracker.Clear();
             card = await _db.RepertoireCardStates
                 .FirstOrDefaultAsync(c => c.UserId == userId && c.RepertoireId == repertoireId && c.CardKey == req.LineKey, ct);
-            if (card == null) throw;
-            card.InPool = true;
-            ScheduleLevel(card, req.Correct, hours, DateTime.UtcNow, req.Hinted);
-            if (!string.IsNullOrEmpty(req.Label)) card.ExpectedMove = req.Label;
+            if (card == null)   // der Wettlauf ging um eine Stellung, nicht um die Linie
+            {
+                card = new RepertoireCardState { UserId = userId, RepertoireId = repertoireId, CardKey = req.LineKey };
+                _db.RepertoireCardStates.Add(card);
+            }
+            await ApplyAsync(card);
             await _db.SaveChangesAsync(ct);
         }
 
         return new LineStateDto(card.CardKey, card.Level, card.Reps, card.Lapses, card.DueAt, card.LastReviewedAt, card.InPool, card.Paused);
+
+        async Task ApplyAsync(RepertoireCardState line)
+        {
+            var now = DateTime.UtcNow;
+            line.InPool = true;   // eine bewertete Linie ist im Pool
+            ScheduleLevel(line, req.Correct, hours, now, req.Hinted);
+            if (!string.IsNullOrEmpty(req.Label)) line.ExpectedMove = req.Label;
+            if (req.Positions is { Count: > 0 } positions)
+                line.ByPosition = await _positions.ApplyAsync(userId, repertoireId, positions, hours, now, ct);
+        }
     }
 
     /// <summary>Pausiert/aktiviert einen Satz Linien (Kapitel = dessen Linien-Schlüssel). Legt für
@@ -428,13 +471,15 @@ public class RepertoireTrainingService
         var now = DateTime.UtcNow;
         foreach (var c in rows) { c.DueAt = now; c.Paused = false; }
         await _db.SaveChangesAsync(ct);
+        if (rows.Count > 0)
+            await RepertoirePositionTakeover.ForEachStateAsync(_db, userId, repertoireId, rows.Select(c => c.CardKey).ToList(), s => s.DueAt = now, ct);
         return rows.Count;
     }
 
     /// <summary>Nimmt Linien in den Übungspool auf (Learn/„In Pool aufnehmen") — sofort fällig, Pause
     /// aufgehoben; Stufe bleibt (neue Linie = Stufe 0). Legt fehlende Zustände an. Gibt die Anzahl
     /// betroffener Linien zurück, null wenn nicht eigenes Repertoire.</summary>
-    public async Task<int?> PromoteAsync(int userId, int repertoireId, List<string> lineKeys, CancellationToken ct = default)
+    public async Task<int?> PromoteAsync(int userId, int repertoireId, List<string> lineKeys, CancellationToken ct = default, bool learned = false)
     {
         if (!await CanTrainAsync(userId, repertoireId, ct)) return null;
         var keys = lineKeys.Where(k => !string.IsNullOrWhiteSpace(k)).Distinct().ToList();
@@ -444,12 +489,18 @@ public class RepertoireTrainingService
             .Where(c => c.UserId == userId && c.RepertoireId == repertoireId && keys.Contains(c.CardKey))
             .ToListAsync(ct);
         var have = existing.Select(c => c.CardKey).ToHashSet();
-        foreach (var c in existing) { c.InPool = true; c.Paused = false; c.DueAt = now; }
+        foreach (var c in existing)
+        {
+            // Nochmal gelernt: die Linie läuft schon, ihre Fälligkeit bleibt.
+            if (!(learned && c.InPool && !c.Paused)) c.DueAt = now;
+            c.InPool = true; c.Paused = false;
+            if (learned) c.LastReviewedAt = now;
+        }
         foreach (var k in keys.Where(k => !have.Contains(k)))
             _db.RepertoireCardStates.Add(new RepertoireCardState
             {
                 UserId = userId, RepertoireId = repertoireId, CardKey = k,
-                Level = 0, InPool = true, Paused = false, DueAt = now,
+                Level = 0, InPool = true, Paused = false, DueAt = now, LastReviewedAt = learned ? now : null,
             });
         await _db.SaveChangesAsync(ct);
         return keys.Count;
@@ -459,7 +510,7 @@ public class RepertoireTrainingService
     internal static double[] EffectiveHours(string? repertoireJson, string? userJson) =>
         (ParseLevels(repertoireJson) ?? ParseLevels(userJson) ?? DefaultLevels).Select(HoursOf).ToArray();
 
-    private static double HoursAt(int level, double[] hoursByLevel) => hoursByLevel[Math.Clamp(level - 1, 0, hoursByLevel.Length - 1)];
+    internal static double HoursAt(int level, double[] hoursByLevel) => hoursByLevel[Math.Clamp(level - 1, 0, hoursByLevel.Length - 1)];
 
     /// <summary>Fälligkeit aus Stufe und letztem Training; <c>null</c>, solange die Linie nie bewertet wurde.</summary>
     internal static DateTime? DueFromLastReview(RepertoireCardState card, double[] hoursByLevel) =>
@@ -481,7 +532,7 @@ public class RepertoireTrainingService
     public async Task<int?> ResetAsync(int userId, int repertoireId, CancellationToken ct = default)
     {
         if (!await CanTrainAsync(userId, repertoireId, ct)) return null;
-        await RepertoirePositionTakeover.ForgetAsync(_db, userId, repertoireId, null, ct);
+        await RepertoirePositionTakeover.ResetAsync(_db, userId, repertoireId, null, ct);
         var cards = await _db.RepertoireCardStates
             .Where(c => c.UserId == userId && c.RepertoireId == repertoireId)
             .ToListAsync(ct);
@@ -499,7 +550,7 @@ public class RepertoireTrainingService
         if (!await CanTrainAsync(userId, repertoireId, ct)) return null;
         var keys = lineKeys.Where(k => !string.IsNullOrWhiteSpace(k)).Distinct().ToList();
         if (keys.Count == 0) return 0;
-        await RepertoirePositionTakeover.ForgetAsync(_db, userId, repertoireId, keys, ct);
+        await RepertoirePositionTakeover.ResetAsync(_db, userId, repertoireId, keys, ct);
         var cards = await _db.RepertoireCardStates
             .Where(c => c.UserId == userId && c.RepertoireId == repertoireId && keys.Contains(c.CardKey))
             .ToListAsync(ct);

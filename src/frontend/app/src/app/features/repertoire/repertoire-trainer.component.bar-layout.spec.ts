@@ -123,12 +123,13 @@ describe('RepertoireTrainerComponent Kopfleiste bei 600–768 px', () => {
   });
 });
 
-/** Fester Lernbildschirm: lange Kommentare schieben Aufgabe und Knöpfe nicht aus dem Bild. */
-describe('RepertoireTrainerComponent Seitenspalte mit langem Kommentar', () => {
+/** Aufbau wie die Brettansicht: der Inhalt der Spalte ändert weder Brett noch Aufgabe, nur der Text rollt. */
+describe('RepertoireTrainerComponent Aufbau neben dem Brett', () => {
   let frame: HTMLIFrameElement | undefined;
   afterEach(() => { frame?.remove(); frame = undefined; });
 
-  async function render(width: number, height: number, absaetze: number): Promise<Document> {
+  interface Options { absaetze?: number; zwei?: boolean; aufgabe?: number; voll?: boolean; hand?: number }
+  async function render(width: number, height: number, { absaetze = 1, zwei = false, aufgabe = 40, voll = false, hand = 0 }: Options = {}): Promise<Document> {
     frame?.remove();
     frame = document.createElement('iframe');
     frame.style.cssText = `width:${width}px;height:${height}px;border:0`;
@@ -137,87 +138,66 @@ describe('RepertoireTrainerComponent Seitenspalte mit langem Kommentar', () => {
       .replace(/%COMP%/g, 'rt').replace(/%NS%/g, '');
     const doc = frame.contentDocument!;
     const loaded = new Promise(r => frame!.addEventListener('load', r, { once: true }));
+    // Im Browser liegen Kopf der App (64 px) und Fuß (28 px) darum, im Vollbild nicht.
     doc.open();
     doc.write(`<!doctype html><html><head><style>
-        :root { --page-max-width: 1240px; } body { margin: 0; } * { box-sizing: border-box; }
-        app-puzzle-board { display: block; aspect-ratio: 1; } ${css}
-      </style></head><body><div _nghost-rt><div class="trainer"><div style="height:100px"></div><div class="play">
-        <div class="board-col"><app-puzzle-board id="brett"></app-puzzle-board><div class="board-nav" style="height:44px"></div></div>
-        <div class="side"><div class="side-info"><div class="counts">Linie 1</div><div class="side-comments panel" id="text">
-          <div class="ctx-comment">${'<p>Ein langer Absatz zum Zug, der über mehrere Zeilen geht und Platz braucht.</p>'.repeat(absaetze)}</div></div></div>
-        <div class="side-task"><div class="comment-hold"><button id="weiter" style="height:40px">Weiter</button></div></div></div>
-      </div></div></div></body></html>`);
-    doc.close();
-    await loaded;
-    doc.querySelectorAll('body *').forEach(e => e.setAttribute('_ngcontent-rt', ''));
-    return doc;
-  }
-  const rect = (doc: Document, id: string) => doc.getElementById(id)!.getBoundingClientRect();
-
-  for (const [width, height] of [[1280, 640], [1400, 900], [820, 1100], [390, 844], [480, 640]]) {
-    it(`${width} × ${height} px: „Weiter“ bleibt sichtbar und steht mit kurzem wie langem Text gleich`, async () => {
-      const kurz = rect(await render(width, height, 12), 'weiter').top;
-      const doc = await render(width, height, 40);
-      const knopf = rect(doc, 'weiter');
-      expect(knopf.bottom).toBeLessThanOrEqual(height);
-      expect(Math.abs(knopf.top - kurz)).toBeLessThanOrEqual(1);
-      expect(rect(doc, 'text').top).withContext('Text beginnt über der Leiste').toBeLessThan(knopf.top);
-      if (width >= 900) expect(doc.querySelector('.side')!.getBoundingClientRect().bottom).toBeLessThanOrEqual(doc.querySelector('.board-nav')!.getBoundingClientRect().bottom + 1);
-    });
-  }
-});
-
-/**
- * App-Vollbild quer ab 900 px: die Seitenspalte steht NEBEN dem Brett. Gemessen am Boox quer (1280 × 960) rutschte sie
- * darunter — für sie waren 360 px reserviert, mit Abstand und Seitenpolster brauchte sie 376 px. Muster wie oben (iframe).
- */
-describe('RepertoireTrainerComponent App-Vollbild quer', () => {
-  let frame: HTMLIFrameElement | undefined;
-  afterEach(() => { frame?.remove(); frame = undefined; });
-
-  async function render(width: number, height: number, host = ''): Promise<{ board: DOMRect; side: DOMRect; overflow: number }> {
-    frame = document.createElement('iframe');
-    frame.style.cssText = `width:${width}px;height:${height}px;border:0`;
-    document.body.appendChild(frame);
-    const css = ((RepertoireTrainerComponent as unknown as { ɵcmp: { styles: string[] } }).ɵcmp.styles).join('\n')
-      .replace(/%COMP%/g, 'rt').replace(/%NS%/g, '');
-    const doc = frame.contentDocument!;
-    const loaded = new Promise(r => frame!.addEventListener('load', r, { once: true }));
-    doc.open();
-    doc.write(`<!doctype html><html><head><style>
-        :root { --page-max-width: 1240px; } body { margin: 0; } app-puzzle-board { display: block; aspect-ratio: 1; }
+        :root { --page-max-width: 1240px; } body { margin: 0; } app-puzzle-board, app-variation-board i { display: block; aspect-ratio: 1; margin-top: 24px; } app-note-line { height: 44px; }
         ${css}
-      </style></head><body class="app-fullscreen"><div _nghost-rt class="${host}"><div class="trainer"><div class="play">
-        <div class="board-col"><app-puzzle-board></app-puzzle-board><div class="board-nav" style="height:44px"></div></div><div class="side">${'<p>Text der Seitenspalte, der umbrechen darf.</p>'.repeat(4)}</div>
+      </style></head><body class="${voll ? 'app-fullscreen' : ''}"><div style="height:${voll ? 0 : 64}px"></div>
+      <div _nghost-rt class="${zwei ? 'two-boards' : ''} ${hand ? 'hand' : ''}" style="--hand:${hand}px"><div class="trainer in-line"><div class="bar" style="height:${voll ? 0 : 42}px;margin-bottom:${voll ? 0 : 12}px"></div><div class="play">
+        <div class="board-col"><div class="boards ${zwei ? 'beside' : ''}"><div class="board-wrap"><app-puzzle-board id="brett"></app-puzzle-board></div>${zwei ? '<app-variation-board><i id="zweites"></i></app-variation-board>' : ''}</div>
+          <div class="board-nav" id="leiste" style="height:44px"></div><app-note-line id="zeile" style="display:${voll ? 'none' : 'block'}"></app-note-line></div>
+        <div class="side" id="spalte"><div class="side-task"><div class="comment-hold"><button id="weiter" style="height:${aufgabe}px">Weiter</button></div></div>
+          <div class="learn-text"><div style="height:44px;flex:none"></div><div class="text-box" id="text">${'<p>Ein langer Absatz zum Zug, der über mehrere Zeilen geht und Platz braucht.</p>'.repeat(absaetze)}</div></div></div>
       </div></div></div></body></html>`);
     doc.close();
     await loaded;
     doc.querySelectorAll('[_nghost-rt] *').forEach(e => e.setAttribute('_ngcontent-rt', ''));
-    return { board: doc.querySelector('app-puzzle-board')!.getBoundingClientRect(), side: doc.querySelector('.side')!.getBoundingClientRect(),
-      overflow: doc.documentElement.scrollWidth - doc.documentElement.clientWidth };
+    return doc;
   }
+  const rect = (doc: Document, id: string) => doc.getElementById(id)!.getBoundingClientRect();
+  const overflow = (doc: Document) => doc.documentElement.scrollWidth - doc.documentElement.clientWidth;
 
-  // Brettbreite = min(Höhe − 16 − 52 für die Leiste darunter, Breite − 360)
-  for (const [w, h, size] of [[1280, 960, 892], [1024, 768, 664], [1366, 768, 700], [1920, 1080, 1012]]) {
-    it(`${w} × ${h}: Spalte neben dem ${size}-px-Brett, mindestens 300 px breit, ganz im Schirm`, async () => {
-      const { board, side, overflow } = await render(w, h);
-      expect(Math.round(board.width)).toBe(size);
-      expect(board.bottom + 52).withContext('Leiste im Bild').toBeLessThanOrEqual(h);
-      expect(side.top).toBeLessThan(board.top + 1);
-      expect(side.left).toBeGreaterThanOrEqual(board.right);
-      expect(side.width).toBeGreaterThanOrEqual(300);
-      expect(side.right).toBeLessThanOrEqual(w);
-      expect(overflow).toBeLessThanOrEqual(0);
+  for (const [w, h] of [[1000, 800], [1288, 724], [1920, 945], [2560, 1300]]) for (const zwei of [false, true]) {
+    it(`${w} × ${h}, ${zwei ? 'zwei Bretter' : 'ein Brett'}: Brett und Aufgabe bleiben stehen, egal was in der Spalte steht; nur der Text rollt`, async () => {
+      const kurz = await render(w, h, { zwei }), vorher = ['brett', 'weiter', 'spalte'].map(id => { const r = rect(kurz, id); return [r.left, r.top, r.width]; });
+      const doc = await render(w, h, { zwei, absaetze: 60 }), text = doc.getElementById('text')!;
+      expect(['brett', 'weiter', 'spalte'].map(id => { const r = rect(doc, id); return [r.left, r.top, r.width]; })).toEqual(vorher);
+      expect(text.scrollHeight).toBeGreaterThan(text.clientHeight);
+      expect([rect(doc, 'zeile').bottom <= h, rect(doc, 'text').bottom <= h, overflow(doc)]).toEqual([true, true, 0]);
+      expect(rect(doc, 'spalte').left).toBeGreaterThanOrEqual(rect(doc, zwei ? 'zweites' : 'brett').right);
+      expect(rect(doc, 'spalte').width).toBeGreaterThanOrEqual(300);
+      const hoch = rect(await render(w, h, { zwei, aufgabe: 250 }), 'brett');
+      expect([hoch.width, hoch.top]).withContext('hohe Aufgabe (Fehlzug)').toEqual([vorher[0][2], vorher[0][1]]);
     });
   }
 
-  // Mit zweitem Brett bleiben 600 px daneben; die Höhe nutzt das große Brett trotzdem aus.
-  for (const [w, h, size] of [[1288, 724, 656], [1920, 1080, 1012], [1280, 960, 680], [2560, 1440, 1372]]) {
-    it(`${w} × ${h} mit zweitem Brett: großes Brett ${size} px`, async () => {
-      const { board, side, overflow } = await render(w, h, 'two-boards');
-      expect(Math.round(board.width)).toBe(size);
-      expect(side.width).toBeGreaterThanOrEqual(560);
-      expect(overflow).toBeLessThanOrEqual(0);
+  it('zwei Bretter sind gleich groß und stehen auf einer Höhe', async () => {
+    for (const [w, h] of [[1288, 724], [1920, 945]]) {
+      const doc = await render(w, h, { zwei: true }), a = rect(doc, 'brett'), b = rect(doc, 'zweites');
+      for (const [x, y] of [[b.width, a.width], [b.top, a.top], [b.left, a.right + 16]]) expect(x).withContext(`${w} × ${h}`).toBeCloseTo(y, 0);
+    }
+  });
+
+  it('am Griff gezogen: genau so breit, in den Grenzen des Fensters', async () => {
+    expect(rect(await render(1920, 945, { hand: 500 }), 'brett').width).toBe(500);
+    const gross = await render(1288, 724, { hand: 2000 });
+    expect([rect(gross, 'leiste').bottom <= 724 + 80, overflow(gross)]).toEqual([true, 0]);
+  });
+
+  it('820 × 1100: Aufgabe unter dem Brett bleibt im Bild, auch mit langem Text', async () => {
+    const kurz = rect(await render(820, 1100), 'weiter').top, doc = await render(820, 1100, { absaetze: 60 });
+    expect([rect(doc, 'weiter').bottom <= 1100, rect(doc, 'weiter').top, overflow(doc)]).toEqual([true, kurz, 0]);
+  });
+
+  // Gemessen am Boox quer (1280 × 960) rutschte die Spalte im Vollbild unter das Brett.
+  for (const [w, h, ein, zwei] of [[1280, 960, 836, 436], [1024, 768, 644, 314], [1366, 768, 676, 467], [1920, 1080, 988, 672], [2560, 1440, 1348, 982]]) {
+    it(`App-Vollbild ${w} × ${h}: ein Brett ${ein} px, zwei Bretter je ${zwei} px, die Spalte daneben im Bild`, async () => {
+      for (const [b, size] of [[false, ein], [true, zwei]] as [boolean, number][]) {
+        const doc = await render(w, h, { voll: true, zwei: b }), side = rect(doc, 'spalte');
+        expect(Math.round(rect(doc, 'brett').width)).toBe(size);
+        expect([rect(doc, 'leiste').bottom <= h, side.width >= 300, side.right <= w, side.left >= rect(doc, b ? 'zweites' : 'brett').right, overflow(doc)]).toEqual([true, true, true, true, 0]);
+      }
     });
   }
 });

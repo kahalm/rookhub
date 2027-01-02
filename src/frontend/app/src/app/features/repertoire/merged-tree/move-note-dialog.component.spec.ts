@@ -1,8 +1,9 @@
 import { TestBed } from '@angular/core/testing';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
-import { MoveNoteDialogComponent } from './move-note-dialog.component';
+import { of } from 'rxjs';
+import { MoveNoteDialogComponent, openMoveNoteDialog } from './move-note-dialog.component';
 
 describe('MoveNoteDialogComponent', () => {
   it('zeigt, was am Zug steht; ein zweiter Tipp nimmt ein Zeichen zurück', () => {
@@ -35,5 +36,11 @@ describe('MoveNoteDialogComponent', () => {
     expect(page.signs.map(s => s[0]) as string[]).toEqual(['!!', '!', '!?', '?!', '?', '??']);
     expect(page.evaluations.map(e => e[0]) as string[]).toEqual(['+−', '±', '⩲', '=', '∞', '⩱', '∓', '−+']);
     expect(page.max).toBe(2000);
+  });
+
+  it('am Rechner steht der Cursor gleich im Kommentar (Taste „n“)', () => {
+    const open = jasmine.createSpy('open').and.returnValue({ afterClosed: () => of(undefined) });
+    openMoveNoteDialog({ open } as unknown as MatDialog, { san: 'e4', note: {} });
+    expect(open.calls.mostRecent().args[1].autoFocus).toBe(matchMedia('(pointer: coarse)').matches ? 'dialog' : 'textarea');
   });
 });

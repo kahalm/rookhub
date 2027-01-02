@@ -130,6 +130,7 @@ describe('RepertoireTrainerComponent (gerendert, Stellungsfilter)', () => {
   it('Lernen: eine schon gelernte Linie behält ihre Karte, nur die neue kommt in den Pool', async () => {
     const promoted: string[] = [];
     await render({ position: AFTER_NF3, mode: 'learn' }, training({
+      getLineStates: () => of(STATES.map(s => ({ ...s, lastReviewedAt: PAST }))),
       promote: (_id: number, keys: string[]) => { promoted.push(...keys); return of({}); },
     }));
     expect(queueKeys().sort()).toEqual([KEYS[0], KEYS[1], KEYS[2]].sort());

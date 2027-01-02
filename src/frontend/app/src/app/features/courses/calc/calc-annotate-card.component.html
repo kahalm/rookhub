@@ -1,9 +1,11 @@
-<mat-card class="calc-annotate">
+<mat-card class="calc-annotate" [class.strip]="strip()">
   <mat-card-content>
+    @if (!strip()) {
     <div class="calc-annotate-head">
       <span>{{ (commentOnly() ? 'calc.comment' : 'calc.annotate') | translate }}</span>
       <span class="calc-annotate-target">{{ san() | san:'text' }}</span>
     </div>
+    }
     @if (!commentOnly()) {
       <div class="calc-symbols">
         @for (g of glyphs; track g) {
@@ -12,9 +14,15 @@
                   [matTooltip]="glyphTooltip(g)"
                   (click)="glyphPicked.emit(g)">{{ g }}</button>
         }
+        @if (strip()) {
+          <button type="button" class="calc-sym calc-sym--more" [class.calc-sym--on]="evaluation()" [attr.aria-expanded]="moreOpen()"
+                  [attr.aria-label]="'calc.moreSymbols' | translate" [matTooltip]="'calc.moreSymbols' | translate"
+                  (click)="moreOpen.set(!moreOpen())">{{ evaluation() }}<mat-icon>{{ moreOpen() ? 'expand_less' : 'expand_more' }}</mat-icon></button>
+        }
       </div>
-      <div class="calc-symbols">
-        @for (e of evals; track e) {
+      @if (!strip() || moreOpen()) {
+      <div class="calc-symbols calc-evals">
+        @for (e of evals(); track e) {
           <button type="button" class="calc-sym"
                   [class.calc-sym--on]="evaluation() === e"
                   [matTooltip]="evalTooltip(e)"
@@ -25,12 +33,14 @@
           <mat-icon>backspace</mat-icon>
         </button>
       </div>
+      }
     }
     <div class="calc-comment-row">
-      <input type="text" [ngModel]="comment()" (ngModelChange)="comment.set($event)" maxlength="500"
-             [placeholder]="'calc.commentPlaceholder' | translate"
-             (blur)="commentSaved.emit()" (keydown.enter)="commentSaved.emit()" />
-      <button mat-button (click)="commentSaved.emit()">{{ 'common.save' | translate }}</button>
+      <textarea rows="1" [ngModel]="comment()" (ngModelChange)="comment.set($event)" [attr.maxlength]="commentMaxLength()"
+                [placeholder]="placeholder() || ('calc.commentPlaceholder' | translate)" [attr.aria-label]="'calc.comment' | translate"
+                (blur)="commentSaved.emit()" (keydown.enter)="onEnter($event)"></textarea>
+      @if (!strip()) { <button mat-button (click)="commentSaved.emit()">{{ 'common.save' | translate }}</button> }
     </div>
+    <div class="calc-tail"><ng-content /></div>
   </mat-card-content>
 </mat-card>

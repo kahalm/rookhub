@@ -10,6 +10,13 @@ export type RoomMode = 'free' | 'shared';
  */
 export type RoomEngineLevel = 'free' | 'eval' | 'off';
 
+/**
+ * Regeln des Raums. `lead`: wer darf die Leitung nehmen (`take` jeder, `give` nur Leitung und Besitzer geben sie, `fixed` nur der
+ * Besitzer). `follow`: jeder frei, alle folgen und dürfen sich lösen, alle folgen fest. `write`: nur die Leitung, wer den
+ * Mitmach-Link hat, alle.
+ */
+export interface RoomRules { lead: 'take' | 'give' | 'fixed'; follow: 'free' | 'loose' | 'fixed'; write: 'leader' | 'link' | 'all'; }
+
 /** Stand eines Analyseraums (`GET /api/analysis-rooms/{token}`); `editKey` nur einmal beim Anlegen. */
 export interface AnalysisRoomDto {
   token: string;
@@ -30,6 +37,11 @@ export interface AnalysisRoomDto {
   engine?: RoomEngineLevel;
   /** Name des Raums (1.103.0; `null` = ältere Räume ohne Namen). */
   title?: string | null;
+  rules?: RoomRules | null;
+  /** Gehört der Raum einem Konto? */
+  owned?: boolean;
+  /** Nur für den Besitzer: Hauptlinie beim Eröffnen, wenn der Raum von einer Seite mit eigener Analyse kommt. */
+  sourceLine?: string[] | null;
 }
 
 /** Eine gezeichnete Form: Pfeil `o`→`d` bzw. Kreis auf `o`. */
@@ -45,6 +57,8 @@ export interface RoomComment {
   name: string;
   at: string;
   edited?: string | null;
+  /** Stand schon beim Eröffnen da. */
+  seed?: boolean;
 }
 
 /** Die Formen eines Teilnehmers an einem Knoten, in seiner Farbe. */
@@ -58,7 +72,7 @@ export interface RoomNotes {
 }
 
 export type RoomOpKind = 'addMove' | 'remove' | 'promote' | 'mainline' | 'goto' | 'mode' | 'lead'
-  | 'glyph' | 'comment' | 'editComment' | 'deleteComment' | 'shapes' | 'clearShapes' | 'engine' | 'title';
+  | 'glyph' | 'comment' | 'editComment' | 'deleteComment' | 'shapes' | 'clearShapes' | 'engine' | 'title' | 'rules' | 'giveLead';
 
 /** Ereignis einer Operation (SSE `op` und Antwort des POST). */
 export interface RoomOpEvent {
@@ -81,6 +95,7 @@ export interface RoomOpEvent {
   engine?: RoomEngineLevel;
   /** `title` (1.103.0): neuer Raumname, leer = ohne Namen. */
   title?: string | null;
+  rules?: RoomRules | null;
 }
 
 export interface RoomSnapshot {
@@ -94,6 +109,7 @@ export interface RoomSnapshot {
   notes?: RoomNotes | null;
   engine?: RoomEngineLevel;
   title?: string | null;
+  rules?: RoomRules | null;
 }
 
 /** Ein Eintrag in „Meine Analyseräume“ (1.103.0): eigene und beigetretene Räume. */
@@ -116,7 +132,9 @@ export interface AnalysisRoomListItem {
 
 /** Wer gerade im Raum ist (nur im Speicher des Servers); `color` = feste Farbe (Phase 2). */
 /** `private` (1.104.0): probiert gerade privat aus — die anderen sehen nur den Hinweis. */
-export interface RoomParticipant { id: string; name: string; user: boolean; cursor: string[]; color?: number; private?: boolean; }
+export interface RoomParticipant { id: string; name: string; user: boolean; cursor: string[]; color?: number; private?: boolean;
+  /** Darf bearbeiten (Besitzer oder Mitmach-Link) und kann deshalb die Leitung bekommen. */
+  editor?: boolean; }
 
 /** Eine geteilte Engine-Linie: Bewertung aus Sicht von Weiß (`cp` ODER `mate`) und Hauptvariante in UCI. */
 export interface SharedEngineLine { cp?: number | null; mate?: number | null; pv: string[]; }
@@ -154,6 +172,9 @@ export interface RoomOpRequest {
   lines?: { path: string[]; depth: number; lines: SharedEngineLine[] };
   /** `cursor` (1.104.0): „Privat ausprobieren“ an/aus; ohne = unverändert. */
   private?: boolean;
+  rules?: Partial<RoomRules>;
+  /** `giveLead`: Kennung der neuen Leitung. */
+  to?: string;
 }
 
 /**

@@ -10,7 +10,6 @@ import { EbookReaderComponent } from './ebooks/ebook-reader.component';
 import { ClubGameSummaryComponent } from './games/summary/club-game-summary.component';
 import { CreateSubsetDialogComponent } from './repertoire/create-subset-dialog.component';
 import { SrConfigDialogComponent } from './repertoire/sr-config-dialog.component';
-import { AnalysisComponent } from './analysis/analysis.component';
 import { AnalysisEngineCardComponent } from './analysis/analysis-engine-card.component';
 import { GameAnalysisDetailComponent } from './analysis/game-analysis-detail.component';
 import { MoveComparisonComponent } from './analysis/move-comparison.component';
@@ -29,8 +28,7 @@ import { EndlessPuzzleComponent } from './puzzles/endless-puzzle.component';
 import { PuzzleSettingsDialogComponent } from './puzzles/puzzle-settings-dialog.component';
 import { PuzzleComponent } from './puzzles/puzzle.component';
 import { GapProposalsComponent } from './reconstruct/gap-proposals.component';
-import { RepertoireDetailComponent } from './repertoire/repertoire-detail.component';
-import { RepertoireLinesComponent } from './repertoire/repertoire-lines.component';
+import { RepertoireDetailHeadComponent } from './repertoire/repertoire-detail-head.component';
 import { WorksheetListComponent } from './worksheets/worksheet-list.component';
 import { atWindowWidth } from '../testing/window-width';
 
@@ -54,7 +52,6 @@ describe('Schmales Fenster (Handy mit großer UI-Größe)', () => {
     ['Puzzle Brett', PuzzleComponent, 'board-section'], ['Puzzle Info', PuzzleComponent, 'info-section'],
     ['Buchpuzzle Brett', BookPuzzleComponent, 'board-section'], ['Buchpuzzle Info', BookPuzzleComponent, 'info-section'],
     ['Endlos Brett', EndlessPuzzleComponent, 'board-section'], ['Endlos Info', EndlessPuzzleComponent, 'info-section'],
-    ['Analyse Seitenspalte', AnalysisComponent, 'side-col'],
   ];
   for (const [name, cmp, cls] of MIN) {
     it(`${name}: Mindestbreite höchstens die Breite des Kastens, bei 400 px wie bisher`, () => {
@@ -78,7 +75,7 @@ describe('Schmales Fenster (Handy mit großer UI-Größe)', () => {
     ['Partieseite', SharedGameComponent, '.nav'], ['Zusammenfassung', SummaryGameBoardComponent, '.nav'],
     ['Partie-Analyse', GameAnalysisDetailComponent, '.nav'],
     ['Lernkarten', FlashcardsComponent, '.fc-study-nav'], ['Partie korrigieren', GameEditComponent, '.header'],
-    ['Punktepartie', GuessListComponent, '.header'], ['Repertoire', RepertoireDetailComponent, '.header-actions'],
+    ['Punktepartie', GuessListComponent, '.header'], ['Repertoire', RepertoireDetailHeadComponent, '.header-actions'],
     ['Lückensuche', GapProposalsComponent, '.gap-row .gap-depth-pick'],
   ];
   // Analyse und „Kurs blättern“ brechen auf jeder Breite um; gemessen in ihren eigenen Specs („Zugleiste im Fenster“).
@@ -109,7 +106,7 @@ describe('Schmales Fenster (Handy mit großer UI-Größe)', () => {
   // 150–200 % (260–195 px): Zeilen aus Text + Knöpfen — der Text bekommt die Zeile, sonst stand er buchstabenweise untereinander.
   // Gemessen mit den echten Stilen: Kasten 170 px, der Text braucht wenigstens 100 px; bei 390 px greift die Regel nicht.
   const ROWS: [string, Type<unknown>, string, string][] = [
-    ['Benachrichtigungen', NotificationsComponent, '.row', '.row-text'], ['Repertoire-Linien', RepertoireLinesComponent, '.line-item', '.line-main'],
+    ['Benachrichtigungen', NotificationsComponent, '.row', '.row-text'],
     ['Kurs blättern', CourseBrowseComponent, '.line-row', '.line-item'], ['Kapitelzeile', ChapterRowComponent, '.chapter-row', '.chapter-name'],
     ['Aufgabenblätter', WorksheetListComponent, '.wl-sheet', '.wl-meta'], ['E-Books als Gast', EbookListComponent, '.eb-anon', 'span'],
     ['Kurskarte', CourseCardComponent, '.action-row', '.primary-actions'], ['Punktepartie', GuessListComponent, '.sec-head', '.search'],

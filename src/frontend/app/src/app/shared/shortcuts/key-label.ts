@@ -2,7 +2,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { ShortcutId, keysOf } from './shortcuts';
 
 const SYMBOLS: Record<string, string> = { ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓' };
-const NAMED = new Set(['Shift', 'Home', 'End', 'PageUp', 'PageDown', 'Escape', 'Enter', ' ', ...Object.keys(SYMBOLS)]);
+const NAMED = new Set(['Shift', 'Home', 'End', 'PageUp', 'PageDown', 'Escape', 'Enter', 'Delete', ' ', ...Object.keys(SYMBOLS)]);
 
 /** Eine Taste auf dem Schild: Zeichen oder (übersetzter) Name. */
 export interface KeyCap { text: string | null; name: string | null }

@@ -315,12 +315,26 @@ namespace RookHub.Api.Migrations
                         .HasColumnType("varchar(8)")
                         .HasDefaultValue("free");
 
+                    b.Property<string>("FollowRule")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(8)
+                        .HasColumnType("varchar(8)")
+                        .HasDefaultValue("free");
+
                     b.Property<DateTime>("LastActivityAt")
                         .HasColumnType("datetime(6)");
 
                     b.Property<string>("LastMoveBy")
                         .HasMaxLength(40)
                         .HasColumnType("varchar(40)");
+
+                    b.Property<string>("LeadRule")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(8)
+                        .HasColumnType("varchar(8)")
+                        .HasDefaultValue("take");
 
                     b.Property<string>("LeaderId")
                         .HasMaxLength(32)
@@ -344,6 +358,9 @@ namespace RookHub.Api.Migrations
                     b.Property<int>("SizeBytes")
                         .HasColumnType("int");
 
+                    b.Property<string>("SourceLine")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("StartFen")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -364,6 +381,13 @@ namespace RookHub.Api.Migrations
 
                     b.Property<int>("Version")
                         .HasColumnType("int");
+
+                    b.Property<string>("WriteRule")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(8)
+                        .HasColumnType("varchar(8)")
+                        .HasDefaultValue("link");
 
                     b.HasKey("Id");
 
@@ -6990,6 +7014,9 @@ namespace RookHub.Api.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("varchar(64)");
 
+                    b.Property<bool?>("HasOwnWork")
+                        .HasColumnType("tinyint(1)");
+
                     b.Property<DateTime?>("RevealedAt")
                         .HasColumnType("datetime(6)");
 
@@ -7016,6 +7043,8 @@ namespace RookHub.Api.Migrations
 
                     b.HasIndex("UserId", "GameKey")
                         .IsUnique();
+
+                    b.HasIndex("UserId", "HasOwnWork", "UpdatedAt");
 
                     b.ToTable("LineStudies");
                 });
@@ -8477,6 +8506,12 @@ namespace RookHub.Api.Migrations
                     b.Property<bool>("UseForExtension")
                         .HasColumnType("tinyint(1)");
 
+                    b.Property<bool>("UseForPreparation")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<bool>("UseForReview")
+                        .HasColumnType("tinyint(1)");
+
                     b.Property<int>("UserId")
                         .HasColumnType("int");
 
@@ -8497,6 +8532,9 @@ namespace RookHub.Api.Migrations
                         .HasColumnType("int");
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("ByPosition")
+                        .HasColumnType("tinyint(1)");
 
                     b.Property<string>("CardKey")
                         .IsRequired()
@@ -8691,12 +8729,18 @@ namespace RookHub.Api.Migrations
                     b.Property<bool>("IsOwn")
                         .HasColumnType("tinyint(1)");
 
+                    b.Property<string>("LineKey")
+                        .HasMaxLength(120)
+                        .HasColumnType("varchar(120)");
+
                     b.Property<string>("LineName")
                         .IsRequired()
                         .HasMaxLength(300)
                         .HasColumnType("varchar(300)");
 
                     b.HasKey("RepertoireId", "GameIndex");
+
+                    b.HasIndex("RepertoireId", "LineKey");
 
                     b.ToTable("RepertoireIndexLines");
                 });
@@ -8856,8 +8900,16 @@ namespace RookHub.Api.Migrations
                         .HasMaxLength(5)
                         .HasColumnType("varchar(5)");
 
+                    b.Property<long>("AfterHash")
+                        .HasColumnType("bigint");
+
                     b.Property<DateTime>("DueAt")
                         .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Fen")
+                        .IsRequired()
+                        .HasMaxLength(90)
+                        .HasColumnType("varchar(90)");
 
                     b.Property<string>("FromCardKey")
                         .IsRequired()

@@ -916,11 +916,6 @@
       "uiScaleDiag": "Kontrola zařízení: metoda {{mode}}, rozvržení {{layout}} px z {{screen}} px obrazovky, zvětšení se projevilo: {{ok}}"
     },
     "displayNameHint": "Zobrazuje se ostatním místo „{{username}}“.",
-    "analyzeChoice": {
-      "title": "Analyzovat partii",
-      "ask": "Pokaždé se zeptat",
-      "hint": "Co dělá „Analyzovat partii“ – zeptá se, vždy s enginem nebo vždy bez. Platí na všech vašich zařízeních."
-    },
     "summaryLanguage": {
       "title": "Jazyk shrnutí partie",
       "sameAsUi": "Stejně jako rozhraní",
@@ -1261,14 +1256,13 @@
       "fileCount": "{{count}} souborů",
       "fileCountOne": "{{count}} soubor",
       "public": "Veřejný",
-      "private": "Soukromý",
       "searchPlaceholder": "Hledat repertoáry…",
       "noMatch": "Hledání „{{query}}“ neodpovídá žádný repertoár.",
       "open": "Otevřít",
       "empty": "Zatím žádné repertoáry. Vytvořte jeden a začněte!",
       "loadFailed": "Načtení repertoárů se nezdařilo",
       "createFailed": "Vytvoření repertoáru se nezdařilo",
-      "deleteConfirm": "Smazat tento repertoár?",
+      "deleteConfirm": "Smazat repertoár „{{name}}“?",
       "deleteFailed": "Smazání repertoáru se nezdařilo",
       "convertToCourse": "Převést na kurz",
       "convertedToCourse": "Repertoár přesunut do kurzu: {{name}}",
@@ -1281,20 +1275,13 @@
       "newShort": "Nový",
       "infoLabel": "O RepCheck a těchto oddílech",
       "extHintLink": "Více v nápovědě",
-      "sectionExtension": "Pro RepCheck a přípravu",
-      "sectionExtensionHint": "Repertoáry, se kterými rozšíření RepCheck porovnává na chess.com / Lichess a které příprava na soupeře nabízí jako tréninkové varianty.",
-      "sectionOther": "Ostatní repertoáry",
-      "sectionOtherHint": "Nepoužívá je RepCheck ani příprava na soupeře. Zapněte „Použít pro rozšíření a přípravu“ v dialogu úprav a repertoár se přesune výš.",
-      "extensionBadge": "Používá rozšíření RepCheck a příprava na soupeře",
       "sectionSharedWithMe": "Sdílené se mnou",
       "sectionSharedWithMeHint": "Repertoáry, které s vámi sdíleli jiní členové.",
       "offlineSaveTooltip": "Uložit repertoár offline (trénink bez internetu)",
       "offlineRemoveTooltip": "Odebrat offline kopii",
       "offlineSaved": "„{{name}}“ uložen offline",
       "offlineRemoved": "„{{name}}“ odebrán z offline",
-      "offlineFailed": "Repertoár se nepodařilo uložit offline",
-      "sectionRecent": "Poslední týden",
-      "sectionRecentHint": "Trénováno nebo vytvořeno za posledních 7 dní."
+      "offlineFailed": "Repertoár se nepodařilo uložit offline"
     },
     "detail": {
       "parsing": "Načítám repertoár … {{done}} z {{total}} variant",
@@ -1310,8 +1297,6 @@
       "kind": "Kategorie",
       "create": "Vytvořit",
       "editTitle": "Upravit repertoár",
-      "useForExtension": "Použít pro rozšíření a přípravu",
-      "useForExtensionHint": "Je-li zapnuto, rozšíření prohlížeče používá tento repertoár k detekci odchylek a příprava na soupeře nabízí jeho varianty jako tréninkové.",
       "chessableCourseId": "ID kurzu Chessable",
       "chessableCourseIdHint": "Číselné ID kurzu z URL Chessable (např. 12345). Propojí tento repertoár s kurzem Chessable."
     },
@@ -1339,7 +1324,6 @@
       },
       "sr": {
         "reviewAll": "Opakovat varianty k opakování",
-        "reviewShort": "Opakovat",
         "learnShort": "Učit",
         "flashcardsShort": "Kartičky",
         "learnAll": "Učit se nové varianty",
@@ -1350,12 +1334,8 @@
         "review": "Opakovat",
         "addToPool": "Přidat do sady k procvičování",
         "makeDue": "Nastavit k opakování hned",
-        "makeAllDue": "Nastavit vše k opakování hned",
-        "addAll": "Přidat vše do sady",
         "pause": "Pozastavit",
         "resume": "Pokračovat",
-        "pauseAll": "Pozastavit vše",
-        "resumeAll": "Obnovit vše",
         "resetChapter": "Vynulovat postup",
         "resetChapterConfirm": "Vynulovat postup v kapitole „{{chapter}}“? Tréninková data budou smazána (počet linií: {{count}}) a linie se budou znovu považovat za nové.",
         "resetChapterConfirmOne": "Vynulovat postup v kapitole „{{chapter}}“? Tréninková data této linie budou smazána a linie se bude znovu považovat za novou.",
@@ -1491,7 +1471,7 @@
         "eloOpen": "libovolný",
         "eloHint": "Lichess seskupuje rating do pásem: 1800–2200 znamená 1800 až 2199 (průměr obou hráčů).",
         "mastersHint": "Mistrovské partie jsou partie u šachovnice hráčů s ratingem 2200 a výše – tam nelze filtrovat rating ani tempo.",
-        "scope": "Platí na tomto zařízení pro hledač děr, „Nejčastější nejdřív“ v trenažéru, oblíbenost ve stromu a průzkumník na analytické šachovnici.",
+        "scope": "Platí v tvém účtu na všech zařízeních pro hledač děr, „Nejčastější nejdřív“ v trenažéru, oblíbenost ve stromu a průzkumník na analytické šachovnici.",
         "noSpeed": "Vyberte alespoň jedno tempo."
       },
       "summary": {
@@ -2101,14 +2081,12 @@
     "calculate": "Počítat",
     "browse": {
       "title": "Procházet",
-      "allChapters": "Všechny kapitoly",
       "noChapter": "Bez kapitoly",
       "lineCount": "Varianty: {{count}}",
       "lineCountOne": "{{count}} varianta",
       "empty": "Tento kurz nemá žádné varianty.",
       "line": "Varianta",
       "infoLine": "Vysvětlující varianta (bez zkoušení)",
-      "selectHint": "Vyberte variantu vlevo a zobrazte ji.",
       "play": "Automatické přehrávání",
       "pause": "Pauza",
       "prevLine": "Předchozí varianta",
@@ -3439,7 +3417,6 @@
     "title": "Uložené partie",
     "hint": "Zde se objeví partie, které uložíte z chess.com nebo Lichess rozšířením prohlížeče RepCheck.",
     "empty": "Zatím žádné uložené partie.",
-    "replay": "Přehrát",
     "openInAnalysis": "Otevřít v analýze",
     "share": "Kopírovat odkaz ke sdílení",
     "revokeShare": "Zrušit odkaz ke sdílení",
@@ -3462,7 +3439,7 @@
     "notFound": "Tato partie neexistuje nebo byla odstraněna.",
     "clubNoAccess": "Tuto oddílovou partii vidí jen členové oddílu.",
     "toMyGames": "Do mých partií",
-    "deleteConfirm": "Smazat tuto uloženou partii?",
+    "deleteConfirm": "Smazat partii „{{name}}“? Smaže se i její uložená analýza.",
     "deleteError": "Partii se nepodařilo smazat.",
     "shared": {
       "notFound": "Tato sdílená partie neexistuje nebo byla odstraněna."
@@ -3589,7 +3566,6 @@
       "master": "Napsáno s mistrovským komentářem k této pozici: {{game}}",
       "masterBy": "komentoval(a) {{name}}",
       "explaining": "Píšu vysvětlení …",
-      "bookHint": "Ve vašem repertoáru (označeném pro rozšíření a přípravu)",
       "masterBookHint": "Teorie zahájení (hraje se v mistrovských partiích)",
       "lines": "Varianty počítače",
       "arrow": "Šipka nejlepšího tahu",
@@ -3641,7 +3617,6 @@
       "dismissHint": "Na tuto chybu se už nikdy neptat – např. pokud se z ní nic nenaučíte. Na stránce partie ji lze znovu zobrazit.",
       "restore": "Skryté: {{count}} – znovu zobrazit",
       "collection": {
-        "short": "Přehrát chyby",
         "button": "Přehrát chyby z více partií",
         "title": "Přehrát chyby z více partií",
         "hint": "Zvolte platformu/soutěž a/nebo režim/sezonu: všechny otevřené chyby vašich analyzovaných partií v tomto výběru přijdou jedna po druhé na jedné šachovnici.",
@@ -3679,7 +3654,6 @@
     },
     "col": {
       "players": "Hráči",
-      "result": "Výsledek",
       "accuracy": "Přesnost",
       "moves": "Tahy",
       "date": "Datum"
@@ -3744,7 +3718,6 @@
     "pgnCopied": "PGN zkopírováno",
     "pgnCopyFailed": "PGN se nepodařilo zkopírovat",
     "pgnUpload": {
-      "short": "Nahrát",
       "button": "Nahrát PGN",
       "title": "Nahrát PGN",
       "hint": "Vyberte soubor nebo vložte PGN – funguje i více partií najednou.",
@@ -3769,12 +3742,8 @@
     },
     "clubImport": "Přidat do oddílové databáze (LeagueHub)",
     "analyzeChoice": {
-      "title": "Analyzovat partii",
       "engine": "S enginem",
-      "engineDesc": "Graf hodnocení, třídy tahů a vaše chyby – jako dosud.",
-      "blind": "Bez enginu",
-      "blindDesc": "Proklikejte partii a vlastní varianty bez hodnocení. Ukládají se pro vás a analyzují na pozadí (nezapočítávají se do přesnosti partie); engine kdykoli zapnete a vypnete.",
-      "remember": "Zapamatovat mou volbu (změníte ji v profilu)"
+      "blind": "Bez enginu"
     },
     "summary": {
       "title": "Shrnutí partie",
@@ -4018,8 +3987,6 @@
       "progressShort": "{{done}}/{{total}} analyzováno",
       "bestShort": "{{best}}/{{rated}} nejlepší"
     },
-    "withoutEngine": "Bez enginu",
-    "withEngine": "S enginem",
     "liveLoadFailed": "Živou partii se nepodařilo načíst.",
     "nodesProgress": "{{nodes}}/{{goal}} uzlů",
     "nodes": "Uzly"
@@ -5889,7 +5856,6 @@
       "against": "Tréninkové varianty proti {{who}}",
       "title": "Tréninkové varianty",
       "sub": "– vaše varianty, nejpravděpodobnější první",
-      "noRepertoire": "Pro přípravu není zapnutý žádný repertoár. V RookHub v části „Repertoáry“ → Upravit zaškrtněte „Použít pro rozšíření a přípravu“.",
       "repertoire": "Repertoár",
       "basisWhite": "Vy bílými – započteno partií {{who}} černými: {{n}}.",
       "basisWhiteOne": "Vy bílými – započtena {{n}} partie {{who}} černými.",

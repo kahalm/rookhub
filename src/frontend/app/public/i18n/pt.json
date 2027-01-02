@@ -916,11 +916,6 @@
       "uiScaleDiag": "Verificação do dispositivo: método {{mode}}, layout {{layout}} px de {{screen}} px de ecrã, ampliação aplicada: {{ok}}"
     },
     "displayNameHint": "Mostrado aos outros em vez de “{{username}}”.",
-    "analyzeChoice": {
-      "title": "Analisar partida",
-      "ask": "Perguntar sempre",
-      "hint": "O que faz “Analisar partida” – perguntar, sempre com ou sempre sem motor. Aplica-se a todos os seus dispositivos."
-    },
     "summaryLanguage": {
       "title": "Idioma dos resumos de partida",
       "sameAsUi": "Igual à interface",
@@ -1261,14 +1256,13 @@
       "fileCount": "{{count}} ficheiros",
       "fileCountOne": "{{count}} ficheiro",
       "public": "Público",
-      "private": "Privado",
       "searchPlaceholder": "Pesquisar repertórios…",
       "noMatch": "Nenhum repertório corresponde a “{{query}}”.",
       "open": "Abrir",
       "empty": "Ainda não tem repertórios. Crie um para começar!",
       "loadFailed": "Falha ao carregar repertórios",
       "createFailed": "Falha ao criar repertório",
-      "deleteConfirm": "Eliminar este repertório?",
+      "deleteConfirm": "Eliminar o repertório «{{name}}»?",
       "deleteFailed": "Falha ao eliminar repertório",
       "convertToCourse": "Converter em curso",
       "convertedToCourse": "Repertório movido para um curso: {{name}}",
@@ -1281,20 +1275,13 @@
       "newShort": "Novo",
       "infoLabel": "Sobre o RepCheck e estas secções",
       "extHintLink": "Saiba mais na ajuda",
-      "sectionExtension": "Para RepCheck e preparação",
-      "sectionExtensionHint": "Repertórios com que a extensão RepCheck compara no chess.com / Lichess e que a preparação de jogadores oferece como linhas de treino contra um adversário.",
-      "sectionOther": "Outros repertórios",
-      "sectionOtherHint": "Não usados nem pelo RepCheck nem pela preparação de jogadores. Ative “Usar para extensão e preparação” no diálogo de edição para subir um repertório.",
-      "extensionBadge": "Usado pela extensão RepCheck e pela preparação de jogadores",
       "sectionSharedWithMe": "Partilhados comigo",
       "sectionSharedWithMeHint": "Repertórios que outros membros partilharam consigo.",
       "offlineSaveTooltip": "Guardar repertório offline (treinar sem internet)",
       "offlineRemoveTooltip": "Remover cópia offline",
       "offlineSaved": "“{{name}}” guardado offline",
       "offlineRemoved": "“{{name}}” removido do modo offline",
-      "offlineFailed": "Não foi possível guardar o repertório offline",
-      "sectionRecent": "Última semana",
-      "sectionRecentHint": "Treinados ou criados nos últimos 7 dias."
+      "offlineFailed": "Não foi possível guardar o repertório offline"
     },
     "detail": {
       "parsing": "A ler o repertório … {{done}} de {{total}} linhas",
@@ -1310,8 +1297,6 @@
       "kind": "Categoria",
       "create": "Criar",
       "editTitle": "Editar repertório",
-      "useForExtension": "Usar para extensão e preparação",
-      "useForExtensionHint": "Quando ativado, a extensão do browser usa este repertório para detetar desvios, e a preparação de jogadores oferece as suas linhas como linhas de treino contra um adversário.",
       "chessableCourseId": "ID do curso Chessable",
       "chessableCourseIdHint": "ID numérico do curso no URL do Chessable (ex.: 12345). Associa este repertório a um curso do Chessable."
     },
@@ -1339,7 +1324,6 @@
       },
       "sr": {
         "reviewAll": "Rever linhas pendentes",
-        "reviewShort": "Rever",
         "learnShort": "Aprender",
         "flashcardsShort": "Cartões",
         "learnAll": "Aprender novas linhas",
@@ -1350,12 +1334,8 @@
         "review": "Rever",
         "addToPool": "Adicionar ao conjunto de prática",
         "makeDue": "Tornar pendente agora",
-        "makeAllDue": "Tornar todas pendentes agora",
-        "addAll": "Adicionar todas ao conjunto",
         "pause": "Pausar",
         "resume": "Retomar",
-        "pauseAll": "Pausar todas",
-        "resumeAll": "Retomar todas",
         "resetChapter": "Redefinir progresso",
         "resetChapterConfirm": "Redefinir o progresso do capítulo “{{chapter}}”? Os dados de treino de {{count}} linhas serão excluídos e elas voltarão a ser consideradas novas.",
         "resetChapterConfirmOne": "Redefinir o progresso do capítulo “{{chapter}}”? Os dados de treino desta linha serão excluídos e ela voltará a ser considerada nova.",
@@ -1491,7 +1471,7 @@
         "eloOpen": "qualquer",
         "eloHint": "O Lichess agrupa o rating por faixas: 1800–2200 significa de 1800 a 2199 (média dos dois jogadores).",
         "mastersHint": "Partidas de mestres são partidas presenciais de jogadores com 2200 ou mais – aí não é possível filtrar rating nem ritmo.",
-        "scope": "Aplica-se neste dispositivo ao localizador de buracos, a «Mais frequentes primeiro» no treinador, à popularidade na árvore e ao explorador do tabuleiro de análise.",
+        "scope": "Aplica-se à tua conta, em todos os dispositivos, ao localizador de buracos, a «Mais frequentes primeiro» no treinador, à popularidade na árvore e ao explorador do tabuleiro de análise.",
         "noSpeed": "Escolha pelo menos um ritmo."
       },
       "summary": {
@@ -2101,14 +2081,12 @@
     "calculate": "Calcular",
     "browse": {
       "title": "Percorrer",
-      "allChapters": "Todos os capítulos",
       "noChapter": "Sem capítulo",
       "lineCount": "{{count}} linhas",
       "lineCountOne": "{{count}} linha",
       "empty": "Este curso não tem linhas.",
       "line": "Linha",
       "infoLine": "Linha explicativa (sem pergunta)",
-      "selectHint": "Escolha uma linha à esquerda para a ver.",
       "play": "Reprodução automática",
       "pause": "Pausa",
       "prevLine": "Linha anterior",
@@ -3439,7 +3417,6 @@
     "title": "Partidas guardadas",
     "hint": "As partidas que guarda do chess.com ou do Lichess com a extensão de browser RepCheck aparecem aqui.",
     "empty": "Ainda sem partidas guardadas.",
-    "replay": "Reproduzir",
     "openInAnalysis": "Abrir na análise",
     "share": "Copiar link de partilha",
     "revokeShare": "Revogar link de partilha",
@@ -3462,7 +3439,7 @@
     "notFound": "Esta partida não existe ou foi removida.",
     "clubNoAccess": "Só os membros do clube podem ver esta partida do clube.",
     "toMyGames": "Para as minhas partidas",
-    "deleteConfirm": "Eliminar esta partida guardada?",
+    "deleteConfirm": "Eliminar a partida «{{name}}»? A análise guardada também é eliminada.",
     "deleteError": "Não foi possível eliminar a partida.",
     "shared": {
       "notFound": "Esta partida partilhada não existe ou foi removida."
@@ -3589,7 +3566,6 @@
       "master": "Escrito com o comentário de um mestre sobre esta posição: {{game}}",
       "masterBy": "anotado por {{name}}",
       "explaining": "A escrever explicações …",
-      "bookHint": "No seu repertório (marcado para extensão e preparação)",
       "masterBookHint": "Teoria de aberturas (jogado em partidas de mestres)",
       "lines": "Linhas do computador",
       "arrow": "Seta do melhor lance",
@@ -3641,7 +3617,6 @@
       "dismissHint": "Nunca mais perguntar este erro – por ex. se não aprender nada com ele. Pode ser mostrado de novo na página da partida.",
       "restore": "{{count}} ocultos – mostrar de novo",
       "collection": {
-        "short": "Repetir erros",
         "button": "Repetir erros de várias partidas",
         "title": "Repetir erros de várias partidas",
         "hint": "Escolha uma plataforma/liga e/ou modo/época: todos os erros em aberto das suas partidas analisadas nessa seleção surgem um após outro num só tabuleiro.",
@@ -3679,7 +3654,6 @@
     },
     "col": {
       "players": "Jogadores",
-      "result": "Resultado",
       "accuracy": "Precisão",
       "moves": "Lances",
       "date": "Data"
@@ -3744,7 +3718,6 @@
     "pgnCopied": "PGN copiado",
     "pgnCopyFailed": "Não foi possível copiar o PGN",
     "pgnUpload": {
-      "short": "Carregar",
       "button": "Carregar PGN",
       "title": "Carregar PGN",
       "hint": "Escolha um ficheiro ou cole o PGN – também funcionam várias partidas de uma vez.",
@@ -3769,12 +3742,8 @@
     },
     "clubImport": "Adicionar à base de dados do clube (LeagueHub)",
     "analyzeChoice": {
-      "title": "Analisar partida",
       "engine": "Com motor",
-      "engineDesc": "Gráfico de avaliação, classes de lances e os seus erros – como antes.",
-      "blind": "Sem motor",
-      "blindDesc": "Percorra a partida e as suas próprias linhas sem avaliação. Ficam guardadas para si e são analisadas em segundo plano (não contam para a precisão da partida); ligue e desligue o motor a qualquer momento.",
-      "remember": "Lembrar a minha escolha (altere-a no seu perfil)"
+      "blind": "Sem motor"
     },
     "summary": {
       "title": "Resumo da partida",
@@ -4018,8 +3987,6 @@
       "progressShort": "{{done}}/{{total}} analisadas",
       "bestShort": "{{best}}/{{rated}} melhores"
     },
-    "withoutEngine": "Sem motor",
-    "withEngine": "Com motor",
     "liveLoadFailed": "Não foi possível carregar a partida em direto.",
     "nodesProgress": "{{nodes}}/{{goal}} nós",
     "nodes": "Nós"
@@ -5889,7 +5856,6 @@
       "against": "Linhas de treino contra {{who}}",
       "title": "Linhas de treino",
       "sub": "– as suas linhas, as mais prováveis primeiro",
-      "noRepertoire": "Nenhum repertório está ativado para a preparação. No RookHub, em “Repertórios” → Editar, marque “Usar para extensão e preparação”.",
       "repertoire": "Repertório",
       "basisWhite": "Você com as brancas – contadas: {{n}} partidas de {{who}} com as pretas.",
       "basisWhiteOne": "Você com as brancas – contada: {{n}} partida de {{who}} com as pretas.",

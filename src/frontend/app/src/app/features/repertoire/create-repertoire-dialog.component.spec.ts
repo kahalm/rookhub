@@ -62,6 +62,20 @@ describe('CreateRepertoireDialogComponent', () => {
     expect(close.calls.mostRecent().args[0]).toEqual(jasmine.objectContaining({ color: 'auto' }));
   });
 
+  it('drei unabhängige Schalter: neu alle an, beim Bearbeiten wie gespeichert', () => {
+    const uses = (data: Repertoire | null) => {
+      TestBed.resetTestingModule();
+      const c = build(data), close = spyOn(c.dialogRef, 'close');
+      c.save();
+      const { useForReview, useForExtension, useForPreparation } = close.calls.mostRecent().args[0];
+      return [useForReview, useForExtension, useForPreparation];
+    };
+    const rep = (extra: object) => ({ id: 1, name: 'R', description: null, kind: 1, useForExtension: false, ...extra }) as unknown as Repertoire;
+    expect(uses(null)).toEqual([true, true, true]);
+    expect(uses(rep({ useForReview: false, useForPreparation: true }))).toEqual([false, false, true]);
+    expect(uses(rep({}))).withContext('ältere Antwort ohne die neuen Felder').toEqual([true, false, false]);
+  });
+
   describe('Layout (gemeldet 2026-10-07)', () => {
     function render(): HTMLElement {
       TestBed.configureTestingModule({
@@ -96,7 +110,7 @@ describe('CreateRepertoireDialogComponent', () => {
       const el = render();
       const content = el.querySelector('mat-dialog-content');
       expect(content?.classList).toContain('rh-scroll-hint');
-      // der Hinweis unter „Für RepCheck und Vorbereitung verwenden" steht IM Scroll-Bereich, nicht in der Knopfleiste
+      // der Hinweis unter den Schaltern steht IM Scroll-Bereich, nicht in der Knopfleiste
       expect(content?.querySelector('.ext-note')).not.toBeNull();
       expect(el.querySelector('mat-dialog-actions .ext-note')).toBeNull();
     });
@@ -182,5 +196,20 @@ describe('CreateRepertoireDialogComponent Sperre', () => {
   it('Chessable-Repertoire: Hinweis unter dem Schalter', () => {
     const { el } = render(rep({ chessableCourseId: '5' }));
     expect(el.textContent).toContain('repertoire.lock.chessableHint');
+  });
+
+  it('Enter im Namensfeld legt an, ohne Namen nicht', async () => {
+    const { f, el, close } = render(null);
+    await f.whenStable();   // ngModel im Formular meldet sich erst danach an
+    const input = el.querySelector('input[name="name"]') as HTMLInputElement;
+    const enter = (value: string) => {
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    };
+    enter('  ');
+    expect(close).not.toHaveBeenCalled();
+    enter('Muster');
+    expect(close.calls.mostRecent().args[0].name).toBe('Muster');
   });
 });

@@ -25,6 +25,16 @@ export const mainPath = (cursor: ReadingCursor): string[] | null => movesTo(curs
 
 /** Dasselbe für die Leseansicht, durch Varianten hindurch. */
 export function pathInReading(cursor: ReadingCursor): string[] | null {
+  return position(cursor.lines()[0].startFen) === START ? pathShown(cursor) : null;
+}
+/** Bis zum Zug im Text, auch wenn gerade einer aus dem Kommentar oder ein eigener auf dem Brett steht: nur diese kennt der Gesamtbaum. */
+export function pathWritten(cursor: ReadingCursor): string[] | null {
+  const lines = cursor.lines();
+  const to = (id: number, end: number): string[] => [...(lines[id].parent === null ? [] : to(lines[id].parent!, lines[id].at)), ...lines[id].moves.slice(0, end).map(m => m.san)];
+  return position(lines[0].startFen) === START ? to(cursor.lineId(), cursor.index() + 1) : null;
+}
+/** Züge ab der Ausgangsstellung der Linie, welche das auch ist. */
+export function pathShown(cursor: ReadingCursor): string[] {
   const lines = cursor.lines(), walk: Walk = { sans: [], fens: [] };
   const add = (id: number, end: number) => {
     const line = lines[id];
@@ -35,11 +45,13 @@ export function pathInReading(cursor: ReadingCursor): string[] | null {
   const shown = walk.sans.length;
   // Ein Kommentar darf auch auf spätere Züge Bezug nehmen.
   for (const m of cursor.line().moves.slice(cursor.index() + 1)) { walk.sans.push(m.san); walk.fens.push(m.fen); }
-  return pathOf(walk, shown, cursor.part(), cursor.parts());
+  return pathIn(walk, shown, cursor.part(), cursor.parts());
 }
 
 function pathOf(walk: Walk, shown: number, part: CommentPart | null, parts: readonly CommentPart[]): string[] | null {
-  if (position(walk.fens[0]) !== START) return null;
+  return position(walk.fens[0]) === START ? pathIn(walk, shown, part, parts) : null;
+}
+function pathIn(walk: Walk, shown: number, part: CommentPart | null, parts: readonly CommentPart[]): string[] {
   return (part && pathToPart(part, parts, walk)) ?? walk.sans.slice(0, shown);
 }
 

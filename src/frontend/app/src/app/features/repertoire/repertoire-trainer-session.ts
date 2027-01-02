@@ -8,8 +8,9 @@ import { ownPlies } from './repertoire-learned-moves';
 import { destsAt } from './repertoire-trainer.util';
 import { lineKeyOf } from './repertoire-trainer-queue.util';
 import {
-  ADVANCE_MS, BoardMove, HINT_PLAYED_MS, LEARN_GAP_MS, OPP_MOVE_DELAY_MS,
+  ADVANCE_MS, BoardMove, HINT_PLAYED_MS, LEAD_IN_MS, LEARN_GAP_MS, OPP_MOVE_DELAY_MS,
 } from './repertoire-trainer-state';
+import type { MoveAnswer } from './repertoire-position-book';
 import { TrainerLearnMode } from './repertoire-trainer-learn';
 
 // Typen, Zeiten und Uhr stehen seit W7a in repertoire-trainer-state.ts — hier weiter erreichbar wie bisher.
@@ -48,7 +49,7 @@ export class TrainerSession extends TrainerLearnMode {
     this.hints = 0;
     this.currentStreak = 0;
     this.bestStreak = 0;
-    this.sessionUserMoves = this.countUserMoves(queue);
+    this.countMoves(queue);
     if (queue.length === 0) {
       this.phase = 'EMPTY';
       this.hooks.changed();
@@ -60,15 +61,34 @@ export class TrainerSession extends TrainerLearnMode {
   /** Warteschlange ersetzen, ohne die laufende Linie anzufassen (Gegner-Reihung kam nach). */
   extend(queue: ParsedGame[]): void {
     this.queue = queue;
-    this.sessionUserMoves = this.countUserMoves(queue);
+    this.countMoves(queue);
     this.hooks.changed();
   }
 
-  private countUserMoves(queue: ParsedGame[]): number {
-    return queue.reduce((sum, l) => sum + ownPlies(l, this.hooks.colorOf(l)).filter(ply => ply >= (this.hooks.enterAt?.(l) ?? 0)).length, 0);
+  /** Eigene Züge je Linie der Warteschlange, für den Fortschritt. */
+  private moveCounts = new Map<ParsedGame, number>();
+
+  private countMoves(queue: ParsedGame[]): void {
+    this.moveCounts = new Map(queue.map(l => [l, this.askedMoves(l)]));
+    this.sessionUserMoves = queue.reduce((sum, l) => sum + this.moveCounts.get(l)!, 0);
   }
 
-  override startCurrentLine(): void {
+  private askedMoves(line: ParsedGame): number {
+    const start = this.hooks.enterAt?.(line) ?? 0, only = this.mode === 'quiz' ? this.hooks.askOnly?.(line) : null;
+    return ownPlies(line, this.hooks.colorOf(line)).filter(ply => ply >= start && (!only || only.has(ply))).length;
+  }
+
+  private recount(line: ParsedGame, moves: number): void {
+    this.sessionUserMoves += moves - (this.moveCounts.get(line) ?? moves);
+    this.moveCounts.set(line, moves);
+  }
+
+  /** @param chosen Die Linie ist ausdrücklich gewählt und kommt, auch wenn an ihr nichts mehr zu tun ist. */
+  override startCurrentLine(chosen = false): void {
+    while (!chosen && this.mode === 'quiz' && this.queue[this.qIndex] && this.hooks.settled?.(this.queue[this.qIndex])) {
+      this.recount(this.queue[this.qIndex], 0);
+      this.queue = this.queue.filter((_, i) => i !== this.qIndex);
+    }
     const line = this.queue[this.qIndex];
     if (!line) { this.phase = 'DONE'; this.hooks.changed(); return; }
     // Timer der VORHERIGEN Linie unbedingt wegräumen — sonst kann ein spät feuernder
@@ -81,6 +101,10 @@ export class TrainerSession extends TrainerLearnMode {
     this.currentPly = this.learnStart;
     this.lineHadWrong = false;
     this.lineHadHint = false;
+    this.answers = new Map();
+    this.elsewhere = null;
+    this.askOnly = this.mode === 'quiz' ? this.hooks.askOnly?.(line) ?? null : null;
+    if (this.askOnly) this.recount(line, this.askedMoves(line));
     this.pendingWrong = false;
     this.wrongShown = false;
     this.hintLevel = 0;
@@ -103,9 +127,9 @@ export class TrainerSession extends TrainerLearnMode {
     if (!line) { this.phase = 'DONE'; this.hooks.changed(); return; }
     if (this.portionStep()) return;
     if (this.readsPortion) { this.enterRead(); return; }
-    if (this.currentPly >= line.moves.length) { this.finishLine(); return; }
+    if (this.currentPly >= line.moves.length || this.askOnly && ![...this.askOnly].some(ply => ply >= this.currentPly)) { this.finishLine(); return; }
 
-    if (this.chess.turn() === this.color) {
+    if (this.chess.turn() === this.color && (!this.askOnly || this.askOnly.has(this.currentPly))) {
       // User ist am Zug.
       this.oppMoving = false;
       this.startFen = this.fen;
@@ -124,7 +148,7 @@ export class TrainerSession extends TrainerLearnMode {
       return;
     }
 
-    // Gegnerzug automatisch spielen (mit kleiner Verzögerung, damit man ihn wahrnimmt).
+    // Gegnerzug (und beim Vorspielen bis zur gefragten Stellung auch den eigenen) automatisch spielen (mit kleiner Verzögerung, damit man ihn wahrnimmt).
     // oppMoving=true erlaubt dem User in diesem Fenster einen Premove.
     this.oppMoving = true;
     this.phase = 'PLAYING';   // Zwischenzustand: view-only, kein Feedback-Kasten
@@ -150,7 +174,7 @@ export class TrainerSession extends TrainerLearnMode {
       } else {
         this.advanceToUserMove();
       }
-    }, OPP_MOVE_DELAY_MS);
+    }, this.askOnly && !this.askOnly.has(this.currentPly + 1) ? LEAD_IN_MS : OPP_MOVE_DELAY_MS);
   }
 
   protected override finishLine(): void {
@@ -179,7 +203,7 @@ export class TrainerSession extends TrainerLearnMode {
       const label = (line.headers['White'] || '').trim().slice(0, 120);
       // Mit Tipp, aber ohne Fehler: die Karte rückt nicht vor (`hinted`), zählt aber nicht als Fehler.
       this.hooks.lineReviewed({ lineKey: lineKeyOf(line), label, correct: !this.lineHadWrong,
-        ...(this.lineHadHint && !this.lineHadWrong ? { hinted: true } : {}) });
+        ...(this.lineHadHint && !this.lineHadWrong ? { hinted: true } : {}) }, line, this.answers);
     }
     // Nicht mehr automatisch weiter — der User rückt per „Weiter" vor. Timer werden BEWUSST hier NICHT
     // geräumt: `startCurrentLine` räumt sie beim Übergang zur nächsten Linie.
@@ -226,6 +250,12 @@ export class TrainerSession extends TrainerLearnMode {
     if (this.currentStreak > this.bestStreak) this.bestStreak = this.currentStreak;
   }
 
+  /** Steht der Zug an dieser Stellung in irgendeiner Linie? (Der Graph kennt nur Stellungen mit geduldeten Zügen.) */
+  private inRepertoire(cardKey: string, san: string | undefined): boolean {
+    const bare = (s: string) => s.replace(/[+#]+$/, '');
+    return !!san && this.lines.some(l => l.moves.some((m, i) => bare(m.san) === bare(san) && normFen(l.fens[i]) === cardKey));
+  }
+
   /** Die geduldeten Alternativen ([%alt]) DIESER Stellung in der Form des gemeinsamen Kerns. Der Hauptzug wird
    *  bewusst NICHT ausgesiebt: {@link judgeMove} prüft den ERWARTETEN Zug zuerst und antwortet dann `correct`. */
   altsAt(cardKey: string): ExpectedMove[] {
@@ -246,6 +276,7 @@ export class TrainerSession extends TrainerLearnMode {
   onMove(ev: BoardMove): void {
     const line = this.queue[this.qIndex];
     if (!line || this.currentPly >= line.moves.length) return;
+    this.otherLine = false;
     if (this.mode === 'learn') { this.onLearnMove(ev); return; }
     const wrongRetry = this.phase === 'FEEDBACK' && this.outcome === 'wrong' && !this.wrongRevealed && !this.wrongShown;
     if (this.phase !== 'PLAYING' && !wrongRetry) return;
@@ -269,11 +300,13 @@ export class TrainerSession extends TrainerLearnMode {
     if (!tryFreeMove(board, ev.orig, ev.dest, ev.promotion)) return;
     const fenAfterPlayer = board.fen();
     this.lastMove = [ev.orig, ev.dest];
+    this.elsewhere = null;
 
     // SR wird PRO LINIE bewertet (finishLine); hier nur Feedback + ob die Linie schon einen Fehler hatte.
     if (verdict === 'correct') {
       this.outcome = 'correct'; this.correct++;
       this.countPendingWrong();
+      this.answer('correct');
       this.bumpStreak();
       // Nachgeführt wird der ERWARTETE Zug, nicht der rohe Nutzerzug (Umwandlungsfigur der LINIE).
       if (expectedUci) { try { applyUci(this.chess, expectedUci); } catch { /* Brett steht woanders */ } }
@@ -287,6 +320,7 @@ export class TrainerSession extends TrainerLearnMode {
       // Falscher Zug: NOCH nicht als Fehler zählen — der User kann „Mausrutscher" sagen. Der Zug BLEIBT stehen (0.886.0,
       // Wunsch: „lass die stellung stehen"), Brett gesperrt; zurück erst mit „Nochmal"/Tippen/Leertaste/Enter.
       this.outcome = 'wrong'; this.pendingWrong = true;
+      this.otherLine = this.inRepertoire(normFen(this.startFen), board.history().at(-1));
       this.fen = fenAfterPlayer;
       this.wrongShown = true;
       this.lastMove = [ev.orig, ev.dest];
@@ -309,8 +343,24 @@ export class TrainerSession extends TrainerLearnMode {
    *  die Serie bricht — der laufende Zug startet eine neue. */
   private countPendingWrong(): void {
     if (!this.pendingWrong) return;
+    this.answers.set(this.currentPly, 'wrong');
     this.lineHadWrong = true; this.wrong++; this.pendingWrong = false;
     this.currentStreak = 0;
+  }
+
+  /** Das erste Urteil über einen Zug zählt; nur ein Fehler ersetzt es. */
+  private answer(result: MoveAnswer): void { if (!this.answers.has(this.currentPly)) this.answers.set(this.currentPly, result); }
+
+  /** Der Fehlzug aus dieser Stellung steht im Repertoire `name`: er zählt nicht, gefragt wird weiter nach dem Zug dieses Repertoires. */
+  excuse(startFen: string, name: string): void {
+    if (!this.pendingWrong || this.startFen !== startFen || this.phase !== 'FEEDBACK' || this.outcome !== 'wrong' || this.wrongRevealed) return;
+    const shown = this.wrongShown;
+    this.pendingWrong = false;
+    this.wrongShown = false;
+    this.outcome = 'tolerated';
+    this.elsewhere = name;
+    if (shown) { this.scheduleAdvance(ADVANCE_MS.tolerated); this.hooks.changed(); }
+    else this.retryCurrentPly();   // schon zurückgenommen: gleich wieder spielbar
   }
 
   /** „Lösung zeigen": zählt als falsch, spielt den erwarteten Zug (über die Felder aufgelöst) aufs Brett. */
@@ -321,6 +371,7 @@ export class TrainerSession extends TrainerLearnMode {
     this.wrong++;
     this.currentStreak = 0;   // „Lösung zeigen" bricht die Serie (Mausrutscher tut das NICHT).
     this.lineHadWrong = true;
+    this.answers.set(this.currentPly, 'wrong');
     this.pendingWrong = false;
     const expected = this.queue[this.qIndex]?.moves[this.currentPly];
     const board = expected ? tryLoadFen(this.startFen) : null;
@@ -379,7 +430,7 @@ export class TrainerSession extends TrainerLearnMode {
     const board = expected ? tryLoadFen(this.startFen || this.fen) : null;
     const uci = board && expected ? resolveExpectedUci(board, { san: expected.san }) : null;
     if (!uci || !expected) return;
-    if (this.hintLevel === 0) { this.hints++; this.lineHadHint = true; }
+    if (this.hintLevel === 0) { this.hints++; this.lineHadHint = true; this.answer('hinted'); }
     this.hintUci = uci;
     this.hintLevel++;
     if (this.hintLevel < 3) { this.hooks.changed(); return; }
@@ -413,7 +464,7 @@ export class TrainerSession extends TrainerLearnMode {
     this.countPendingWrong();
     if (this.mode === 'quiz' && this.lineHadWrong && line) {
       const label = (line.headers['White'] || '').trim().slice(0, 120);
-      this.hooks.lineReviewed({ lineKey: lineKeyOf(line), label, correct: false });
+      this.hooks.lineReviewed({ lineKey: lineKeyOf(line), label, correct: false }, line, this.answers);
     }
     this.qIndex++;
     this.learnPass = 0;
@@ -435,7 +486,7 @@ export class TrainerSession extends TrainerLearnMode {
       this.countPendingWrong();
       if (this.mode === 'quiz' && this.lineHadWrong) {
         const label = (line.headers['White'] || '').trim().slice(0, 120);
-        this.hooks.lineReviewed({ lineKey: lineKeyOf(line), label, correct: false });
+        this.hooks.lineReviewed({ lineKey: lineKeyOf(line), label, correct: false }, line, this.answers);
       }
     }
     this.queue = [...this.queue.slice(0, this.qIndex), ...this.queue.slice(this.qIndex + 1)];
@@ -453,7 +504,7 @@ export class TrainerSession extends TrainerLearnMode {
     this.qIndex = at;
     this.learnPass = 0;
     this.pendingRepeat = false;
-    this.startCurrentLine();
+    this.startCurrentLine(true);
   }
 
   /** Jetzt diese Linie; die laufende kommt danach wieder dran, von vorn, außer sie ist fertig. */

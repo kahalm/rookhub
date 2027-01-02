@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using RookHub.Api.Data;
 using RookHub.Api.DTOs.Engines;
+using RookHub.Api.Exceptions;
 using RookHub.Api.Models;
 using RookHub.Api.Services.Games;
 
@@ -17,8 +18,12 @@ namespace RookHub.Api.Services.Engines;
 /// </summary>
 public partial class LineStudyService(AppDbContext db, AnalysisJobService jobs)
 {
-    /// <summary>So viele Bäume hält ein Konto (älteste fliegen) — einer je analysierter Partie.</summary>
-    public const int MaxStudiesPerUser = 300;
+    /// <summary>So viele UNBERÜHRTE Bäume (nur die Partie selbst) hält ein Konto, die ältesten fliegen.</summary>
+    public const int MaxUntouchedPerUser = 300;
+    /// <summary>So viele Bäume mit eigener Arbeit hält ein Konto. Davon löscht der Server nie einen; darüber lehnt er neue ab.</summary>
+    public const int MaxOwnWorkPerUser = 5000;
+    /// <summary>Tests setzen es klein.</summary>
+    internal int OwnWorkLimit { get; init; } = MaxOwnWorkPerUser;
     /// <summary>So viele Aufträge aus Linien laufen je Nutzer gleichzeitig — Platz für eigene Aufträge bleibt.</summary>
     public const int MaxOpenJobsPerUser = 20;
     /// <summary>Gescheiterte Läufe je Stellung, danach bleibt sie ohne Bewertung.</summary>
@@ -36,17 +41,26 @@ public partial class LineStudyService(AppDbContext db, AnalysisJobService jobs)
         DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
     };
 
-    public async Task<LineStudyDto?> GetAsync(int userId, string? gameKey, CancellationToken ct = default)
+    public async Task<LineStudyDto?> GetAsync(int userId, string? gameKey, CancellationToken ct = default, bool analyze = true)
     {
         if (gameKey is null || !KeyPattern().IsMatch(gameKey)) return null;
-        var study = await db.LineStudies.AsNoTracking().FirstOrDefaultAsync(s => s.UserId == userId && s.GameKey == gameKey, ct);
-        return study is null ? null : await ToDtoAsync(study, ct);
+        var study = await db.LineStudies.Include(s => s.Positions).FirstOrDefaultAsync(s => s.UserId == userId && s.GameKey == gameKey, ct);
+        if (study is null) return null;
+        // Aus einem Upload: die Stellungen kommen erst jetzt in die Warteschlange, wo jemand die Partie öffnet.
+        if (analyze && CheckedTreeOf(study) is { } tree && SyncPositions(study, tree))
+        {
+            try { await db.SaveChangesAsync(ct); }
+            catch (DbUpdateException) { db.ChangeTracker.Clear(); }   // zweimal gleichzeitig geöffnet: der andere Aufruf hat sie angelegt
+        }
+        return await ToDtoAsync(study, ct);
     }
 
     /// <summary>Anlegen oder ersetzen. <see cref="ArgumentException"/> bei ungültiger Kennung, Stellung oder ungültigem Baum und
     /// bei einer anderen Ausgangsstellung als der des gespeicherten Baums;
     /// <c>null</c> nur mit <see cref="SaveLineStudyRequest.CreateOnly"/>, wenn der Baum schon existiert (nichts geändert, F2-002).</summary>
-    public async Task<LineStudyDto?> SaveAsync(int userId, SaveLineStudyRequest req, CancellationToken ct = default)
+    public Task<LineStudyDto?> SaveAsync(int userId, SaveLineStudyRequest req, CancellationToken ct = default) => SaveAsync(userId, req, true, ct);
+
+    private async Task<LineStudyDto?> SaveAsync(int userId, SaveLineStudyRequest req, bool analyze, CancellationToken ct)
     {
         if (req.GameKey is null || !KeyPattern().IsMatch(req.GameKey)) throw new ArgumentException("Invalid game key");
         var startFen = FenListParser.NormalizeFen(req.StartFen) ?? throw new ArgumentException("Invalid FEN");
@@ -60,28 +74,40 @@ public partial class LineStudyService(AppDbContext db, AnalysisJobService jobs)
         // nicht hierher und ersetzt den gespeicherten nicht.
         if (study is not null && study.StartFen != startFen) throw new ArgumentException("The start position does not belong to this game");
         var now = DateTime.UtcNow;
+        var ownWork = LineStudyKey.HasOwnWork(req.GameKey, req.StartFen!, tree.Tree);
+        if (ownWork && study is not { HasOwnWork: true }) await EnsureRoomAsync(userId, ct);
         if (study is null)
         {
+            if (!ownWork) await TrimAsync(userId, ct);
             study = new LineStudy { UserId = userId, GameKey = req.GameKey, CreatedAt = now };
             db.LineStudies.Add(study);
-            await TrimAsync(userId, ct);
         }
+        study.HasOwnWork = ownWork;
         study.StartFen = startFen;
         study.Title = title ?? study.Title;
         study.TreeJson = JsonSerializer.Serialize(tree.Tree, TreeJson);
         study.Current = tree.Current;
         study.UpdatedAt = now;
 
-        // Jede Stellung des Baums einmal; was aus dem Baum verschwand und noch nicht gerechnet wird, fällt weg.
+        if (analyze) SyncPositions(study, tree);
+        await db.SaveChangesAsync(ct);
+        return await ToDtoAsync(study, ct);
+    }
+
+    /// <summary>Jede Stellung des Baums einmal; was aus dem Baum verschwand und noch nicht gerechnet wird, fällt weg.</summary>
+    /// <returns>Wurde etwas geändert?</returns>
+    private static bool SyncPositions(LineStudy study, AnalysisHistoryService.CheckedTree tree)
+    {
+        var now = DateTime.UtcNow;
         var wanted = new Dictionary<string, string>();
-        foreach (var fen in tree.Fens.Prepend(startFen))
+        foreach (var fen in tree.Fens.Prepend(study.StartFen))
             if (MarkedPositionService.KeyOf(fen) is { } key) wanted.TryAdd(key, fen);
-        foreach (var gone in study.Positions.Where(p => !wanted.ContainsKey(p.PositionKey) && p.Status == LineStudyPositionStatus.Pending).ToList())
-            study.Positions.Remove(gone);
+        var gone = study.Positions.Where(p => !wanted.ContainsKey(p.PositionKey) && p.Status == LineStudyPositionStatus.Pending).ToList();
+        foreach (var position in gone) study.Positions.Remove(position);
         var have = study.Positions.Select(p => p.PositionKey).ToHashSet();
-        foreach (var (key, fen) in wanted)
+        var missing = wanted.Where(w => !have.Contains(w.Key)).ToList();
+        foreach (var (key, fen) in missing)
         {
-            if (have.Contains(key)) continue;
             // Matt oder Patt: nichts zu rechnen — die Stellung ist sofort „gerechnet", ohne Kandidaten.
             var terminal = TacticsBoard.TryParse(fen) is { } b && b.LegalMoves().Count == 0;
             study.Positions.Add(new LineStudyPosition
@@ -91,8 +117,33 @@ public partial class LineStudyService(AppDbContext db, AnalysisJobService jobs)
                 CandidatesJson = terminal ? "[]" : null,
             });
         }
-        await db.SaveChangesAsync(ct);
-        return await ToDtoAsync(study, ct);
+        return gone.Count + missing.Count > 0;
+    }
+
+    private static AnalysisHistoryService.CheckedTree? CheckedTreeOf(LineStudy study)
+    {
+        try { return AnalysisHistoryService.CheckTree(study.StartFen, ParseTree(study.TreeJson), -1); }
+        catch (ArgumentException) { return null; }
+    }
+
+    /// <summary>Einen Baum an seiner Partie ablegen; gibt es dort schon eine Analyse, kommen beide zusammen (<see cref="LineStudyMerge"/>).
+    /// Die Partie ist die Hauptlinie. <c>null</c> = nichts Eigenes darin, nichts gespeichert.</summary>
+    /// <param name="analyze"><c>false</c>: die Engine rechnet die Stellungen erst, wenn jemand die Partie öffnet (Upload vieler Partien).</param>
+    public async Task<LineStudyDto?> MergeAsync(int userId, MergeLineStudyRequest req, CancellationToken ct = default, bool analyze = true)
+    {
+        var startFen = FenListParser.NormalizeFen(req.StartFen) ?? throw new ArgumentException("Invalid FEN");
+        EnsureSize(req.Tree);
+        var added = AnalysisHistoryService.CheckTree(startFen, req.Tree, req.Current);
+        var key = LineStudyKey.Of(req.StartFen!, added.Mainline);
+        if (!LineStudyKey.HasOwnWork(key, req.StartFen!, added.Tree)) return null;
+        var (tree, current) = (added.Tree, added.Current);
+        var stored = await db.LineStudies.AsNoTracking().FirstOrDefaultAsync(s => s.UserId == userId && s.GameKey == key, ct);
+        if (stored is not null) (tree, current) = LineStudyMerge.Merge(ParseTree(stored.TreeJson), added.Tree, stored.Current);
+        EnsureSize(tree);
+        return await SaveAsync(userId, new SaveLineStudyRequest
+        {
+            GameKey = key, StartFen = req.StartFen, Title = stored?.Title ?? req.Title, Tree = tree, Current = current,
+        }, analyze, ct);
     }
 
     /// <summary>Engine einschalten — ab jetzt gibt <see cref="EvalsAsync"/> die Zahlen heraus. <c>null</c> = fremd/unbekannt.</summary>
@@ -126,9 +177,7 @@ public partial class LineStudyService(AppDbContext db, AnalysisJobService jobs)
             if (ply is null) continue;
             byKey[r.PositionKey] = new LineStudyEvalDto { Cp = ply.Cp, Mate = ply.Mate, BestUci = ply.BestUci, Depth = r.Depth };
         }
-        AnalysisHistoryService.CheckedTree tree;
-        try { tree = AnalysisHistoryService.CheckTree(study.StartFen, ParseTree(study.TreeJson), -1); }
-        catch (ArgumentException) { return result; }
+        if (CheckedTreeOf(study) is not { } tree) return result;
         var fens = tree.Fens.Prepend(study.StartFen).ToList();
         for (var i = 0; i < fens.Count; i++)
         {
@@ -221,12 +270,37 @@ public partial class LineStudyService(AppDbContext db, AnalysisJobService jobs)
         catch (JsonException) { return new(); }
     }
 
+    private static void EnsureSize(AnalysisTreeDto? tree)
+    {
+        if (tree?.N?.Count > AnalysisHistoryService.MaxNodes)
+            throw new DomainValidationException($"The analysis would have more than {AnalysisHistoryService.MaxNodes} moves.") { Code = ApiErrorCodes.LineStudyTooLarge };
+    }
+
+    /// <summary>Bestand von vor der Spalte <see cref="LineStudy.HasOwnWork"/> einordnen (höchstens die 300 Bäume, die ein Konto damals hielt).</summary>
+    public async Task ResolveOwnWorkAsync(int userId, CancellationToken ct = default)
+    {
+        var open = await db.LineStudies.Where(s => s.UserId == userId && s.HasOwnWork == null).ToListAsync(ct);
+        if (open.Count == 0) return;
+        foreach (var study in open) study.HasOwnWork = LineStudyKey.HasOwnWork(study.GameKey, study.StartFen, ParseTree(study.TreeJson));
+        await db.SaveChangesAsync(ct);
+    }
+
+    private async Task EnsureRoomAsync(int userId, CancellationToken ct)
+    {
+        await ResolveOwnWorkAsync(userId, ct);
+        if (await db.LineStudies.CountAsync(s => s.UserId == userId && s.HasOwnWork == true, ct) >= OwnWorkLimit)
+            throw new DomainValidationException($"You already have {OwnWorkLimit} analysed games. This analysis was not saved.") { Code = ApiErrorCodes.LineStudyLimit };
+    }
+
+    /// <summary>Platz für einen weiteren unberührten Baum.</summary>
     private async Task TrimAsync(int userId, CancellationToken ct)
     {
-        var count = await db.LineStudies.CountAsync(s => s.UserId == userId, ct);
-        if (count < MaxStudiesPerUser) return;
-        var old = await db.LineStudies.Include(s => s.Positions).Where(s => s.UserId == userId)
-            .OrderBy(s => s.UpdatedAt).Take(count - MaxStudiesPerUser + 1).ToListAsync(ct);
+        await ResolveOwnWorkAsync(userId, ct);
+        var untouched = db.LineStudies.Where(s => s.UserId == userId && s.HasOwnWork == false);
+        var count = await untouched.CountAsync(ct);
+        if (count < MaxUntouchedPerUser) return;
+        var old = await untouched.Include(s => s.Positions).OrderBy(s => s.UpdatedAt).ThenBy(s => s.Id)
+            .Take(count - MaxUntouchedPerUser + 1).ToListAsync(ct);
         db.LineStudyPositions.RemoveRange(old.SelectMany(s => s.Positions));
         db.LineStudies.RemoveRange(old);
     }

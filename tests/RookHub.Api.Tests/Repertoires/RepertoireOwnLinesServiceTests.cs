@@ -74,6 +74,97 @@ public class RepertoireOwnLinesServiceTests : IDisposable
         Assert.Equal("unchanged", (await SaveAsync(user, rep, "e4 e5")).Result);
     }
 
+    private Task<OwnLineResultDto> DirectAsync(int userId, int repertoireId, string moves) =>
+        _service.SaveAsync(userId, repertoireId, new SaveOwnLineDto { Moves = [.. moves.Split(' ')], Color = "w", Supplement = true, Direct = true });
+
+    private static OwnLineDto Line(string moves) => new() { Moves = [.. moves.Split(' ')], Color = "w", Supplement = true };
+
+    [Fact]
+    public async Task Direct_AppendsToTheUploadedFile_AndTheOriginalStaysWordForWord()
+    {
+        var user = await UserAsync();
+        var rep = await RepertoireAsync(user);
+
+        Assert.Equal("added", (await DirectAsync(user, rep, "e4 e5 Nf3 Nc6 Bc4")).Result);
+        Assert.Equal("extended", (await DirectAsync(user, rep, "e4 e5 Nf3 Nc6 Bc4 Bc5")).Result);
+        Assert.Equal("unchanged", (await DirectAsync(user, rep, "e4 e5 Nf3 Nc6 Bc4 Bc5")).Result);
+        await _service.NoteAsync(user, rep, Line("e4 e5 Nf3 Nc6 Bc4"), new OwnLineNoteDto { Sign = "!", Comment = "Italienisch" });
+
+        var file = Assert.Single(await FilesAsync(rep));
+        Assert.StartsWith(CoursePgn, file.PgnContent);
+        Assert.Equal(CoursePgn, DirectLines.Split(file.PgnContent).Original.TrimEnd('\n') + "\n");
+        Assert.Equal(1, file.PgnContent.Split(DirectLines.Tag).Length - 1);
+        Assert.Contains("Bc4 $1 {Italienisch}", file.PgnContent);
+        Assert.Equal("Italienisch", (await _service.NoteAsync(user, rep, Line("e4 e5 Nf3 Nc6 Bc4"), null)).Comment);
+    }
+
+    [Fact]
+    public async Task Direct_RemoveTakesOnlyWhatWasWritten()
+    {
+        var user = await UserAsync();
+        var rep = await RepertoireAsync(user);
+        await DirectAsync(user, rep, "e4 e5 Nf3 Nc6 Bc4 Bc5");
+
+        await Assert.ThrowsAsync<ConflictException>(() => _service.RemoveAsync(user, rep, Line("e4 e5 Nf3 Nc6 Bb5"), dryRun: false));
+        Assert.Equal(1, (await _service.RemoveAsync(user, rep, Line("e4 e5 Nf3 Nc6 Bc4"), dryRun: true)).RemovedLines);
+        Assert.Contains("Bc4", (await FilesAsync(rep))[0].PgnContent);
+        Assert.Equal(1, (await _service.RemoveAsync(user, rep, Line("e4 e5 Nf3 Nc6 Bc4"), dryRun: false)).RemovedLines);
+        Assert.Equal(CoursePgn.Trim(), Assert.Single(await FilesAsync(rep)).PgnContent.Trim());
+    }
+
+    [Theory]
+    [InlineData("12345", "kurs.pgn", false)]
+    [InlineData(null, "chessable-12345.pgn", false)]
+    [InlineData(null, "chessly-spanisch.pgn", false)]
+    [InlineData(null, "kurs.pgn", true)]
+    public async Task Direct_CourseOrLocked_GoesToTheSupplementInstead(string? courseId, string fileName, bool locked)
+    {
+        var user = await UserAsync();
+        var rep = await RepertoireAsync(user, locked: locked);
+        var stored = await _db.Repertoires.Include(r => r.Files).SingleAsync(r => r.Id == rep);
+        (stored.ChessableCourseId, stored.OwnLinesAllowed) = (courseId, locked);
+        stored.Files.Single().FileName = fileName;
+        await _db.SaveChangesAsync();
+
+        await DirectAsync(user, rep, "d4 d5");
+
+        var files = await FilesAsync(rep);
+        Assert.Equal(CoursePgn, files.Single(f => !f.IsOwnLines).PgnContent);
+        Assert.Contains("1. d4 d5", files.Single(f => f.IsOwnLines).PgnContent);
+        Assert.False((await TestServices.Repertoire(_db).GetByIdAsync(rep, user)).DirectAllowed);
+    }
+
+    [Fact]
+    public async Task Direct_SeveralFiles_WritesWhereTheLineBelongs()
+    {
+        var user = await UserAsync();
+        var rep = await RepertoireAsync(user);
+        const string second = "[Event \"Zwei\"]\n[Black \"Damengambit\"]\n\n1. d4 d5 2. c4 e6 *\n";
+        _db.RepertoireFiles.Add(new RepertoireFile { RepertoireId = rep, FileName = "zwei.pgn", PgnContent = second });
+        await _db.SaveChangesAsync();
+
+        await DirectAsync(user, rep, "d4 d5 c4 c6");
+
+        var files = await FilesAsync(rep);
+        Assert.Equal(CoursePgn, files[0].PgnContent);
+        Assert.StartsWith(second, files[1].PgnContent);
+        Assert.Equal(2, files.Count);
+    }
+
+    [Fact]
+    public async Task Direct_OnlyTheOwnerSeesTheTag_AndNoDownloadCarriesIt()
+    {
+        var user = await UserAsync();
+        var rep = await RepertoireAsync(user);
+        await DirectAsync(user, rep, "d4 d5");
+        var service = TestServices.Repertoire(_db);
+
+        Assert.True((await service.GetByIdAsync(rep, user)).DirectAllowed);
+        Assert.Contains(DirectLines.Tag, await service.GetCombinedPgnAsync(rep, user, tagOwn: true));
+        Assert.DoesNotContain("RookHubOwn", await service.GetCombinedPgnAsync(rep, user));
+        Assert.DoesNotContain("RookHubOwn", (await service.DownloadFileAsync(rep, (await FilesAsync(rep))[0].Id, user)).Content);
+    }
+
     [Fact]
     public async Task Save_WritesOnlyTheOneOwnFile()
     {

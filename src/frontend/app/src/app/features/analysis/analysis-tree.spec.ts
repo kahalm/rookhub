@@ -82,10 +82,10 @@ describe('analysis-tree', () => {
     expect(annotated).toEqual({ p: 2, u: 'g1f3', s: true, g: '!?', v: '±', c: 'Druck auf e5' });
     const again = fromDto(START, toDto(root).tree).nodes[3]!;
     expect([again.glyph, again.evaluation, again.comment]).toEqual(['!?', '±', 'Druck auf e5']);
-    // PGN mit Pfeilen/Kreisen (1.085.0): nur [%cal]/[%csl] bleiben, als Kommentar des Knotens davor bzw. der Ausgangsstellung
+    // PGN mit Pfeilen/Kreisen (1.085.0): im Kommentar des Knotens davor bzw. der Ausgangsstellung
     const withShapes = parsePgnTree('{Plan [%csl Gd4]} 1. e4 {gut [%cal Ge7e5,Rd7d5]} e5 (1... c5 {[%csl Rc5]}) *')!;
-    expect(withShapes.root.comment).toBe('[%csl Gd4]');
-    expect(withShapes.root.children[0].comment).toBe('[%cal Ge7e5,Rd7d5]');
+    expect(withShapes.root.comment).toBe('Plan [%csl Gd4]');
+    expect(withShapes.root.children[0].comment).toBe('gut [%cal Ge7e5,Rd7d5]');
     expect(withShapes.root.children[0].children[1].comment).toBe('[%csl Rc5]');
     expect(withShapes.root.children[0].children[0].comment).toBeUndefined();
     // Kommentar der Ausgangsstellung (1.085.0) geht als `c` des Baums mit — vorher ging er beim Speichern verloren
@@ -166,6 +166,27 @@ describe('analysis-tree', () => {
     expect(sans(mainline(bad.root))).toEqual(['e4', 'e5', 'Nf3']);
     expect(bad.root.children[0].children.length).toBe(1);
     expect(parsePgnTree('[Event "x"]\n\n*')).toBeNull();
+  });
+
+  it('PGN: Kommentare, Symbole und Bewertungen hängen am richtigen Zug', () => {
+    const t = parsePgnTree(`{Vorwort} 1. e4! {[%clk 1:30:00] gut
+[%eval 0.3] so} e5 $6 $14 {eins} {zwei} ({statt dessen} 1... c5 {scharf [%cal Gc5d4]} 2. Nf3 (2. c3$5 $132) 2... d6) ({nur Text})
+2. Nf3 ?! $146 Nc6 ; bis hier Theorie
+3. Bb5+- *`)!;
+    const e4 = t.root.children[0], [e5, c5] = e4.children;
+    expect(t.root.comment).toBe('Vorwort');
+    expect([e4.glyph, e4.comment]).toEqual(['!', 'gut so']);
+    expect([e5.glyph, e5.evaluation, e5.comment]).toEqual(['?!', '⩲', 'eins zwei nur Text']);
+    expect(c5.comment).toBe('statt dessen scharf [%cal Gc5d4]');
+    expect([c5.children[1].glyph, c5.children[1].evaluation]).toEqual(['!?', '⇆']);
+    const nf3 = e5.children[0];
+    expect([nf3.san, nf3.glyph, nf3.comment]).toEqual(['Nf3', '?!', undefined]);
+    expect(nf3.children[0].comment).toBe('bis hier Theorie');
+    // Ein leerer Kommentar oder nur Uhren hinterlassen nichts, ein sehr langer wird gekürzt.
+    expect(parsePgnTree('1. e4 { [%clk 1:00:00] } *')!.root.children[0].comment).toBeUndefined();
+    expect(parsePgnTree(`1. e4 {${'x'.repeat(5000)}} *`)!.root.children[0].comment!.length).toBe(4000);
+    // Eine umbrochene Zeile, die nur aus einer Angabe besteht, ist keine Kopfzeile.
+    expect(parsePgnTree('1. e4 {Plan\n[%cal Ge2e4]\nfertig} *')!.root.children[0].comment).toBe('Plan [%cal Ge2e4] fertig');
   });
 
   it('PGN in einer einzigen Zeile: Namen, Ergebnis und Ausgangsstellung bleiben erhalten', () => {

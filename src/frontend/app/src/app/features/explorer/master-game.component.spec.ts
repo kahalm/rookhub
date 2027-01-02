@@ -9,7 +9,8 @@ import { AuthService } from '../../core/auth.service';
 import { routes } from '../../app.routes';
 import { MasterGameComponent, masterGameHeaders } from './master-game.component';
 import { plyOfFen } from './explorer-game.util';
-import { parseColor, resolveColor } from '../../testing/contrast';
+import { By } from '@angular/platform-browser';
+import { SharedGameComponent } from '../games/shared-game.component';
 import { useRealTranslations } from '../../testing/real-translations';
 import { inFrame } from '../../testing/phone-frame';
 
@@ -35,7 +36,7 @@ describe('MasterGameComponent', () => {
         provideHttpClient(), provideHttpClientTesting(),
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id }), queryParamMap: convertToParamMap(query),
           data: opts.source ? { source: opts.source } : {} } } },
-        { provide: AuthService, useValue: { isLoggedIn: opts.loggedIn ?? false, currentUser: null, currentUser$: { subscribe: () => ({ unsubscribe() { /* leer */ } }) } } },
+        { provide: AuthService, useValue: { isLoggedIn: opts.loggedIn ?? false, has: () => false, currentUser: null, currentUser$: { subscribe: () => ({ unsubscribe() { /* leer */ } }) } } },
         { provide: PreferencesService, useValue: { boardTheme: 'brown', pieceSet: 'cburnett' } },
       ],
     });
@@ -49,13 +50,13 @@ describe('MasterGameComponent', () => {
     http.expectOne('/api/explorer-games/masters/LZBtv84I').flush({ id: 'LZBtv84I', pgn: PGN });
     fixture.detectChanges();
 
-    const head = el.querySelector('.head-card')!.textContent!.replace(/\s+/g, ' ');
-    // Abstände zwischen Name, Elo und Ergebnis macht das CSS, nicht der Text.
-    expect(head).toContain('Carlsen, Magnus(2882) – Caruana, Fabiano(2818)½–½');
-    expect(head).toContain('games.masterGame.title · 7. Sinquefield Cup 2019 · Saint Louis USA · 2019');
-    const board = el.querySelector('app-summary-game-board')!;
-    expect(board.querySelectorAll('app-move-list .move, app-move-list button').length).toBeGreaterThan(0);
-    expect(el.querySelector('.nav-forward')).not.toBeNull();
+    const head = el.querySelector('.header-main')!.textContent!.replace(/\s+/g, ' ');
+    expect(head).toContain('Carlsen, Magnus (Elo 2882) – Caruana, Fabiano (Elo 2818)');
+    expect(Array.from(el.querySelectorAll('.meta > span')).map(x => x.textContent!.trim()))
+      .toEqual(['½–½', 'games.masterGame.title', '7. Sinquefield Cup 2019 · Saint Louis USA', '2019']);
+    expect(el.querySelectorAll('app-move-list .move').length).toBeGreaterThan(0);
+    expect(el.querySelectorAll('[role=tab]').length).toBe(3);
+    expect(el.querySelector('button.analyze')).toBeNull();
   });
 
   it('?ply= öffnet die Stellung nach so vielen Halbzügen; Unsinn wird ignoriert, zu viel endet am Schluss', () => {
@@ -64,7 +65,7 @@ describe('MasterGameComponent', () => {
       const { fixture, http } = render('LZBtv84I', { ply });
       http.expectOne('/api/explorer-games/masters/LZBtv84I').flush({ id: 'LZBtv84I', pgn: PGN });
       fixture.detectChanges();
-      return fixture.debugElement.children[0].query(d => d.name === 'app-summary-game-board').componentInstance.ply() as number;
+      return (fixture.debugElement.query(By.directive(SharedGameComponent)).componentInstance as SharedGameComponent).service.currentMoveIndex + 1;
     };
     expect(open('3')).toBe(3);
     expect(open('abc')).toBe(0);
@@ -100,7 +101,7 @@ describe('MasterGameComponent', () => {
     fixture.componentInstance.load();
     http.expectOne('/api/explorer-games/masters/LZBtv84I').flush({ id: 'LZBtv84I', pgn: PGN });
     fixture.detectChanges();
-    expect(el.querySelector('app-summary-game-board')).not.toBeNull();
+    expect(el.querySelector('app-shared-game')).not.toBeNull();
   });
 
   it('masterGameHeaders: Platzhalter fehlen, maskierte Anführungszeichen werden gelesen', () => {
@@ -142,8 +143,8 @@ describe('MasterGameComponent', () => {
     const { fixture, http, el } = render('NqQzxGhB', {}, { loggedIn: true, source: 'lichess' });
     http.expectOne('/api/explorer-games/lichess/NqQzxGhB').flush({ id: 'NqQzxGhB', pgn: PGN, guess: none });
     fixture.detectChanges();
-    expect(el.querySelector('a.external')?.getAttribute('href')).toBe('https://lichess.org/NqQzxGhB');
-    expect(el.querySelector('.meta')?.textContent).toContain('games.masterGame.lichessTitle');
+    expect(fixture.componentInstance.shown()!.sourceUrl).toBe('https://lichess.org/NqQzxGhB');
+    expect(el.querySelector('.meta .source')?.textContent).toBe('Lichess');
 
     (el.querySelector('button.guess-request') as HTMLButtonElement).click();
     const req = http.expectOne('/api/explorer-games/lichess/NqQzxGhB/request');
@@ -162,12 +163,12 @@ describe('MasterGameComponent', () => {
       http.expectOne('/api/explorer-games/lichess/NqQzxGhB').flush({ id: 'NqQzxGhB', pgn: PGN, guess: none });
       fixture.detectChanges();
       const tab = t.instant('guess.ownGames');
-      expect(el.querySelector('.head-card')!.parentElement!.textContent).withContext(lang).toContain(tab);
+      expect(el.querySelector('#board-panel-review')!.textContent).withContext(lang).toContain(tab);
       for (const key of ['guess.library.queued', 'guess.library.intro']) expect(t.instant(key)).withContext(lang + ' ' + key).toContain(tab);
     }
   });
 
-  it('d16: der Lichess-Link steht bei den Angaben; angemeldet ist der Kopf so hoch wie bei einer Meisterpartie, die Zugleiste im Bild', async () => {
+  it('d16: der Lichess-Link steht im ⋮; angemeldet ist der Kopf so hoch wie bei einer Meisterpartie, die Zugleiste im Bild', async () => {
     const measure = async (source: 'lichess' | 'masters') => {
       TestBed.resetTestingModule();
       const { fixture, http, el } = render('NqQzxGhB', {}, { loggedIn: true, source });
@@ -175,14 +176,15 @@ describe('MasterGameComponent', () => {
       http.expectOne(`/api/explorer-games/${source}/NqQzxGhB`).flush({ id: 'NqQzxGhB', pgn: PGN, guess: none });
       fixture.detectChanges();
       if (source === 'lichess') {
-        expect(el.querySelector('.guess a.external')).toBeNull();
-        expect(el.querySelector('.meta-line > a.external')).not.toBeNull();
+        el.querySelector<HTMLElement>('.game-menu')!.click();
+        fixture.detectChanges();
+        expect(document.querySelector('.original-item')?.getAttribute('href')).toBe('https://lichess.org/NqQzxGhB');
       }
       // 768 px Fenster minus 64 px App-Kopf.
       // Feste Pixelmaße des Karma-Fensters weg: im Rahmen folgt das Brett wieder seinem Kasten (aspect-ratio).
       el.querySelectorAll('cg-container').forEach(e => e.remove());
       el.querySelectorAll<HTMLElement>('.cg-square').forEach(e => { e.style.width = e.style.height = ''; });
-      const wide = inFrame(el, 1366, root => ({ head: root.querySelector('.head-card')!.getBoundingClientRect().height,
+      const wide = inFrame(el, 1366, root => ({ head: root.querySelector('.header')!.getBoundingClientRect().height,
         nav: root.querySelector('.nav')!.getBoundingClientRect().bottom - root.getBoundingClientRect().top }), 768);
       const phone = inFrame(el, 320, root => root.scrollWidth - root.clientWidth);
       return { ...wide, phone };
@@ -203,7 +205,7 @@ describe('MasterGameComponent', () => {
       .replace(/\[Site "[^"]*"\]/, '[Site "https://lichess.org/game/NqQzxGhB"]') });
     lichess.fixture.detectChanges();
     const meta = lichess.el.querySelector('.meta')!.textContent!;
-    expect(meta).toContain('Rated Blitz tournament · 2019');
+    expect(meta).toContain('Rated Blitz tournament');
     expect(meta).not.toContain('http');
     TestBed.resetTestingModule();
     const master = render('LZBtv84I');
@@ -224,34 +226,6 @@ describe('MasterGameComponent', () => {
     const route = routes.find(r => r.path === 'explorer/game/lichess/:id');
     expect(route?.canActivate).toBeUndefined();
     expect(route?.data?.['source']).toBe('lichess');
-  });
-
-  it('d14: „auf Lichess öffnen“ trägt die Akzentfarbe statt der Browser-Linkfarbe', () => {
-    const { fixture, http, el } = render('NqQzxGhB', {}, { source: 'lichess' });
-    http.expectOne('/api/explorer-games/lichess/NqQzxGhB').flush({ id: 'NqQzxGhB', pgn: PGN });
-    http.match(() => true);
-    document.body.appendChild(el);
-    try {
-      fixture.detectChanges();
-      expect(parseColor(getComputedStyle(el.querySelector('a.external')!).color)).toEqual(resolveColor('var(--rh-accent)'));
-    } finally { el.remove(); }
-  });
-
-  // d14-rk-partieseite-zugliste-abgeschnitten: die Seite ist einspaltig — die Zugliste läuft mit, kein Kasten im Kasten
-  it('lange Partie: die ganze Zugliste steht in der Karte, ohne eigenen Rollkasten', () => {
-    const { fixture, http, el } = render('LZBtv84I');
-    const moves = Array.from({ length: 80 }, (_, i) => `${i + 1}. ${i % 2 ? 'Ng1 Ng8' : 'Nf3 Nf6'}`).join(' ');
-    http.expectOne('/api/explorer-games/masters/LZBtv84I').flush({ id: 'LZBtv84I', pgn: `[White "A"]\n[Black "B"]\n[Result "*"]\n\n${moves} *` });
-    document.body.appendChild(el);
-    try {
-      fixture.detectChanges();
-      const box = el.querySelector<HTMLElement>('app-summary-game-board .moves')!;
-      expect(box.scrollHeight).withContext('nichts abgeschnitten').toBeLessThanOrEqual(box.clientHeight + 1);
-      expect(box.classList).not.toContain('rh-scroll-hint-y');
-      const card = el.querySelector('app-summary-game-board .side-card')!.getBoundingClientRect();
-      expect(card.height).toBeGreaterThan(1200);
-      expect(box.getBoundingClientRect().bottom).toBeLessThanOrEqual(card.bottom + 1);
-    } finally { el.remove(); }
   });
 
   it('plyOfFen: Zugnummer und Zugrecht', () => {

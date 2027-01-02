@@ -30,8 +30,8 @@ describe('i18n Design-Check d14', () => {
     for (const lang of ['en', 'de', 'hr', 'hu']) {
       expect((await load(lang))['profile.tokens.subtitle']).withContext(lang).toContain('RepCheck');
     }
-    for (const k of ['repertoire.list.sectionOtherHint', 'playerCard.lines.noRepertoire', 'deviations.noRepertoire']) {
-      expect(de[k]).withContext(k).toContain(`„${de['repertoire.dialog.useForExtension']}“`);
+    for (const k of ['playerCard.lines.noRepertoire', 'deviations.noRepertoire']) {
+      expect(de[k]).withContext(k).toContain(`„${de['repertoire.dialog.useForPreparation']}“`);
     }
   });
 

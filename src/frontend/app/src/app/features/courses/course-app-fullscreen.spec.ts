@@ -1,7 +1,7 @@
 import { Type } from '@angular/core';
 import { BookPuzzleComponent } from '../puzzles/book-puzzle.component';
 import { CalculationComponent } from './calc/calculation.component';
-import { CourseBrowseComponent } from './course-browse.component';
+import { LineViewComponent } from '../lines/line-view.component';
 
 /**
  * Kurs im App-Vollbild (Nutzermeldung 2026-12-13, Boox Tab X C 960 × 1280 / 1280 × 960): hochkant blieb das Brett neben
@@ -9,7 +9,6 @@ import { CourseBrowseComponent } from './course-browse.component';
  * Sass löst `calc()` innerhalb von `min()` auf.
  */
 const PORTRAIT = '(min-width: 900px) and (orientation: portrait)';
-const LANDSCAPE = '(min-width: 900px) and (orientation: landscape)';
 
 function block(cmp: Type<unknown>, cond: string): string {
   const s = ((cmp as unknown as { ɵcmp: { styles: string[] } }).ɵcmp.styles).join('\n')
@@ -23,8 +22,7 @@ function block(cmp: Type<unknown>, cond: string): string {
 }
 
 describe('Kurs-Seiten im App-Vollbild: Brett so groß wie die Fläche', () => {
-  for (const [name, cmp] of [['Löser', BookPuzzleComponent], ['Kalkulation', CalculationComponent],
-    ['Durchblättern', CourseBrowseComponent]] as [string, Type<unknown>][]) {
+  for (const [name, cmp] of [['Löser', BookPuzzleComponent], ['Kalkulation', CalculationComponent]] as [string, Type<unknown>][]) {
     it(`${name}: die Hochkant-Regeln gelten nur im App-Vollbild`, () => {
       const rules = block(cmp, PORTRAIT).match(/[^{}]+(?=\{)/g) ?? [];
       expect(rules.length).toBeGreaterThan(3);
@@ -47,11 +45,9 @@ describe('Kurs-Seiten im App-Vollbild: Brett so groß wie die Fläche', () => {
     expect(b).toMatch(/\.calc-side-col\{max-height:none;overflow:visible/);
   });
 
-  it('Durchblättern: hochkant einspaltig, quer Brett an der Höhe und alles Weitere daneben', () => {
-    expect(block(CourseBrowseComponent, PORTRAIT)).toMatch(/\.browse-body\{flex-direction:column/);
-    const q = block(CourseBrowseComponent, LANDSCAPE);
-    expect(q).toMatch(/\.board-wrap\{[^}]*width:min\(100vh-1rem,100vw-370px\)/);
-    expect(q).toMatch(/\.board-side\{[^}]*grid-column:2/);
-    expect(q).toMatch(/\.line-list\{[^}]*grid-column:2/);
+  it('Durchblättern (Linienansicht): hochkant nimmt das Brett die Breite, alles Weitere steht darunter', () => {
+    const rules = block(LineViewComponent, '(min-width: 769px) and (orientation: portrait)');
+    expect(rules).toMatch(/\.app-fullscreen[^{]*\.body[^{]*\{grid-template-columns:var\(--boards\);grid-template-areas:"board""notes"/);
+    for (const r of rules.match(/[^{}]+(?=\{)/g)!) expect(r).toContain('.app-fullscreen');
   });
 });

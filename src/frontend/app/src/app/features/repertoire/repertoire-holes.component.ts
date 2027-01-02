@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output, computed, inject, input, signal, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -20,6 +20,7 @@ import {
 } from './repertoire-explorer.service';
 import { explorerSummary } from './explorer-rating-range';
 import { openExplorerSettingsDialog } from './explorer-settings-dialog.component';
+import type { RepertoireScope } from '../../core/repertoire.service';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { formatCount } from '../../shared/format/count';
 import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
@@ -28,6 +29,8 @@ import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive'
 export interface HoleBoardView {
   fen: string;
   lastMove: [string, string];
+  /** Züge ab der Grundstellung bis VOR den fehlenden; fehlt bei einer Linie mit eigener Startstellung. */
+  path?: readonly string[];
 }
 
 /**
@@ -115,7 +118,9 @@ export interface HoleBoardView {
         }
 
         <div class="list-head">
-          @if (r.holes.length) {
+          @if (scope() && r.repertoires === 0) {
+            {{ 'repertoire.mergedHoles.noLines' | translate }}
+          } @else if (r.holes.length) {
             {{ (r.holes.length === 1 ? 'repertoire.holes.countOne' : 'repertoire.holes.count') | translate: { count: r.holes.length } }}
           } @else if (r.complete) {
             {{ 'repertoire.holes.none' | translate }}
@@ -143,6 +148,9 @@ export interface HoleBoardView {
         <!-- b1-rk-holes-intro-lokal: ein Satz passend zur Auswahl (lokal kein Lichess-Limit, Meister ohne Elo/Tempo);
              das Abfrage-Limit von lichess.org steht hinter dem ⓘ. -->
         <p class="intro">{{ introKey() | translate }}</p>
+        @if (!scope()) {
+          <p class="intro"><a class="all-link" [routerLink]="['/repertoires/holes']" [queryParams]="{ color: color() }">{{ 'repertoire.mergedHoles.all' | translate }}</a></p>
+        }
       }
     </div>
   `,
@@ -163,6 +171,7 @@ export interface HoleBoardView {
     .note { margin: 4px 8px; font-size: 12px; color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
     .note.warn { color: var(--mat-sys-error, #b00020); }
     .intro { margin: 12px 8px; font-size: 13px; color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
+    .all-link { color: var(--mat-sys-primary); }
     .list-head { padding: 4px 8px; font-size: 12px; font-weight: 500; }
     .list { flex: 1; overflow-y: auto; min-height: 0; }
     .hole { display: block; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer;
@@ -180,9 +189,13 @@ export interface HoleBoardView {
   `],
 })
 export class RepertoireHolesComponent implements OnInit, OnChanges, OnDestroy {
-  @Input({ required: true }) repertoireId!: number;
+  /** Eines von beiden: ein Repertoire samt `games`, oder die Auswahl des Gesamtbaums. */
+  @Input() repertoireId = 0;
+  readonly scope = input<RepertoireScope | null>(null);
   /** Linien des Repertoires ohne Info-Linien — daraus die Farbe je Kapitel (wie im Trainer). */
   @Input() games: ParsedGame[] = [];
+  /** Andere Farbe gewählt, nur mit `scope`. */
+  @Output() scopeColor = new EventEmitter<TrainColor>();
   @Output() holeSelected = new EventEmitter<HoleBoardView | null>();
   /** true, sobald eine Suche läuft oder ein Ergebnis steht; false nach dem Verwerfen (a1-rk-holes-karte-leer-hoch:
    *  vorher ist die Karte nur so hoch wie Auswahl + Suchknopf, danach braucht die Trefferliste die feste Höhe). */
@@ -233,6 +246,11 @@ export class RepertoireHolesComponent implements OnInit, OnChanges, OnDestroy {
   constructor(private explorer: RepertoireExplorerService) {}
 
   ngOnChanges(): void {
+    if (this.scope()) {
+      this.colorsPresent.set(['w', 'b']);
+      this.color.set(this.scope()!.color);
+      return;
+    }
     this.chapterColors = chapterColorsOf(this.repertoireId, this.games);
     const count = { w: 0, b: 0 };
     for (const g of this.games) count[this.chapterColors.get((g.headers['Black'] || '').trim()) ?? 'w']++;
@@ -260,6 +278,7 @@ export class RepertoireHolesComponent implements OnInit, OnChanges, OnDestroy {
     if (c === this.color()) return;
     this.color.set(c);
     this.clearResult();
+    if (this.scope()) this.scopeColor.emit(c);
   }
 
   /** ⚙: Einstellungen im Dialog ändern; übernommen → gespeichert, und eine schon laufende/stehende Suche beginnt neu. */
@@ -284,7 +303,7 @@ export class RepertoireHolesComponent implements OnInit, OnChanges, OnDestroy {
     this.select(null);
     this.running.set(true);
     this.searchActive.emit(true);
-    this.sub = this.explorer.run(this.repertoireId, {
+    this.sub = this.explorer.run(this.scope() ?? this.repertoireId, {
       color: this.color(),
       chapterColors: Object.fromEntries(this.chapterColors),
       source: s.source,
@@ -312,7 +331,8 @@ export class RepertoireHolesComponent implements OnInit, OnChanges, OnDestroy {
 
   select(h: RepertoireHole | null): void {
     this.selectedKey.set(h ? this.keyOf(h) : null);
-    this.holeSelected.emit(h ? positionAfterHole(h) : null);
+    const view = h && positionAfterHole(h);
+    this.holeSelected.emit(view ? { ...view, ...(h.startFen === null && { path: h.path }) } : null);
   }
 
   keyOf(h: RepertoireHole): string { return h.fen + '|' + h.uci; }

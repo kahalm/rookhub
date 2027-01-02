@@ -1,3 +1,4 @@
+import type { RoomRulesRequest } from './room-rules';
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { Observable, Subscription, map } from 'rxjs';
@@ -102,11 +103,12 @@ export class AnalysisRoomService {
     return { headers: h };
   }
 
-  create(startFen: string, tree: AnalysisTreeDto, current: string[], name: string | null, title: string | null = null):
+  create(startFen: string, tree: AnalysisTreeDto, current: string[], name: string | null, title: string | null = null,
+    rules?: RoomRulesRequest & { study: boolean }):
     Observable<AnalysisRoomDto> {
     return this.http.post<AnalysisRoomDto>('/api/analysis-rooms', {
       startFen, tree, current, participantId: this.participantId(), participantSecret: this.participantSecret(), name,
-      title: title?.trim() || null,
+      title: title?.trim() || null, ...rules,
     });
   }
 

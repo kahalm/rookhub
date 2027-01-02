@@ -485,7 +485,7 @@ public static partial class PgnParser
 
     /// <summary>SAN einzeln von Zug-Dekorationen bereinigen (0-0→O-O, Suffixe !?+# weg,
     /// Umwandlung → kanonisch "=Q"). Leer/Ergebnis → "".</summary>
-    private static string CleanSan(string token)
+    internal static string CleanSan(string token)
     {
         var t = token.Trim();
         if (t.Length == 0 || PgnTokens.IsResultToken(t) || IsDotsOnly(t)) return "";

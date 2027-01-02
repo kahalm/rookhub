@@ -6,6 +6,7 @@ import { lineKeyFromSans } from './repertoire-line-key.util';
 import { LineStateDto } from './repertoire-training.service';
 import { TOLERATED_HOLD_MS } from './repertoire-trainer-session';
 import { REPERTOIRE_OFFLINE_PREFIX } from '../../core/offline.service';
+import { signal } from '@angular/core';
 import { parsePgnText } from '../../shared/pgn-viewer/pgn-parser';
 import { Chess } from 'chess.js';
 import { DEFAULT_EXPLORER_SETTINGS, ExplorerAnalysisResult } from './repertoire-explorer.service';
@@ -483,12 +484,13 @@ describe('RepertoireTrainerComponent (line mode, due-strict pool)', () => {
     expect(c.phase).toBe('LINE_DONE');
     // Engine an (und verfügbar): bleibt stehen
     toLineEnd();
-    c.reviewEngineOn = true;
+    const on = signal(true);
+    (c as any).boardEngine = { on, toggle: () => undefined, show: () => undefined, release: () => undefined, session: () => null };
     spyOnProperty(c, 'reviewEngineAvailable', 'get').and.returnValue(true);
     c.onPlayClick();
     expect(c.phase).toBe('LINE_DONE');
     // nichts davon: Klick geht weiter
-    c.reviewEngineOn = false;
+    on.set(false);
     c.onPlayClick();
     expect(c.phase).not.toBe('LINE_DONE');
   });
@@ -539,12 +541,10 @@ describe('RepertoireTrainerComponent (line mode, due-strict pool)', () => {
     // currentPly=3 = Schwarz-Halbzug d6, an dem der Kommentar hängt.
     (c as any).session.currentPly = 3;
     expect(c.currentComment).toContain('Philidor Defence');
-    expect(c.commentParts(c.session.currentPly).length).toBeGreaterThan(0);
     expect(c.currentMovePrettyLabel).toBe('2…d6');
     // Am nächsten Halbzug (d4, Ply 4) gibt es keinen Kommentar mehr.
     (c as any).session.currentPly = 4;
     expect(c.currentComment).toBe('');
-    expect(c.commentParts(c.session.currentPly)).toEqual([]);
     expect(c.currentMovePrettyLabel).toBe('3.d4');
   });
 
@@ -1309,6 +1309,19 @@ describe('RepertoireTrainerComponent: Linie pausieren (Taste p, 0.889.0)', () =>
     expect(c.canSkip).toBeTrue();
   });
 
+  // „Üben“ in der Linienliste gibt es an jeder gelernten Linie, nicht nur an fälligen.
+  it('?line= auf eine gelernte, noch nicht fällige Linie: wird gezeigt; ohne ?line= bleibt sie weg', () => {
+    const later = Date.now() + 86_400_000;
+    const states = [state(KEY_A, PAST()), state(KEY_B, later)];
+    expect(setup({ line: KEY_B }, states).c.queue.length).toBe(1);
+    const { c } = setup({}, states);
+    expect([c.queue.length, key(c)]).toEqual([1, KEY_A]);
+  });
+
+  it('?line= auf eine noch nicht gelernte Linie fragt sie nicht ab', () => {
+    expect(setup({ line: KEY_B }, [state(KEY_A, PAST())]).c.phase).toBe('EMPTY');
+  });
+
   describe('Gegner-Modus', () => {
     const answer = (keys: string[]) => ({
       repertoires: [], repertoire: 1, color: 'w', colors: ['w', 'b'], games: 9, total: keys.length, more: 0,
@@ -1340,14 +1353,10 @@ describe('RepertoireTrainerComponent: Linie pausieren (Taste p, 0.889.0)', () =>
 });
 
 describe('RepertoireTrainerComponent: Nachbetrachtung nach dem Linienende (0.890.0)', () => {
-  function engineStub() {
-    const analysis$ = new Subject<any>();
-    return {
-      analysis$,
-      analyze: jasmine.createSpy('analyze').and.returnValue(Promise.resolve()),
-      stop: jasmine.createSpy('stop'),
-      setMultiPv: jasmine.createSpy('setMultiPv'),
-    };
+  /** Die Engine der Brettansicht: Schalter, gezeigte Stellung, freigeben. */
+  function engineStub(started = false) {
+    const on = signal(started);
+    return { on, toggle: () => on.update(v => !v), show: jasmine.createSpy('show'), release: jasmine.createSpy('release'), session: () => null };
   }
 
   function setup(engine: any = engineStub()) {
@@ -1363,7 +1372,7 @@ describe('RepertoireTrainerComponent: Nachbetrachtung nach dem Linienende (0.890
       { instant: (k: string) => k } as any, { markForCheck: () => {} } as any,
       { init: () => Promise.resolve(), getEval: () => Promise.resolve('') } as any, {} as any, { enqueue: () => {} } as any,
       NO_EXPLORER, NO_SNACKBAR, CONFIRM_YES, null);
-    (c as any).analysisEngine = engine;
+    (c as any).boardEngine = engine;
     c.ngOnInit();
     return { c, engine, reviewLine };
   }
@@ -1377,10 +1386,8 @@ describe('RepertoireTrainerComponent: Nachbetrachtung nach dem Linienende (0.890
 
   const key = (k: string) => new KeyboardEvent('keydown', { key: k, cancelable: true });
 
-  beforeEach(() => localStorage.removeItem('rookhub_rep_train_review_engine'));
   afterEach(() => {
     localStorage.removeItem('rookhub_rep_train_chaptercolor_1');
-    localStorage.removeItem('rookhub_rep_train_review_engine');
   });
 
   it('Pfeiltasten/Pos1/Ende klicken durch die Linie (verhindern den Standard), lösen aber kein „Weiter" aus', fakeAsync(() => {
@@ -1422,7 +1429,7 @@ describe('RepertoireTrainerComponent: Nachbetrachtung nach dem Linienende (0.890
 
   it('Umschalt+Pfeil geht an Anfang und Ende, die Übersicht nennt nur, was gerade geht', fakeAsync(() => {
     const { c } = setup();
-    expect(c.shortcuts()).toEqual(['hint', 'skip', 'pause', 'comments']);
+    expect(c.shortcuts()).toEqual(['hint', 'skip', 'pause', 'comments', 'split']);
     finishLine(c);
     const shift = (k: string) => new KeyboardEvent('keydown', { key: k, shiftKey: true, cancelable: true });
     c.onKeyDown(shift('ArrowLeft'));
@@ -1433,41 +1440,32 @@ describe('RepertoireTrainerComponent: Nachbetrachtung nach dem Linienende (0.890
     expect(c.shortcuts()).not.toContain('hint');
   }));
 
-  it('Engine-Schalter: Vorgabe aus; an → rechnet die angezeigte Stellung, folgt beim Durchklicken; Weiter stoppt; gemerkt', fakeAsync(() => {
+  it('Engine-Schalter: an → rechnet die angezeigte Stellung, folgt beim Durchklicken; Weiter gibt sie frei', fakeAsync(() => {
     const { c, engine } = setup();
     expect(c.reviewEngineOn).toBeFalse();
     finishLine(c);
-    expect(engine.analyze).not.toHaveBeenCalled();
+    expect(engine.show).not.toHaveBeenCalled();
     c.toggleReviewEngine();
-    expect(localStorage.getItem('rookhub_rep_train_review_engine')).toBe('1');
-    expect(engine.analyze).toHaveBeenCalledWith(c.fen);
-    engine.analysis$.next({ fen: c.fen, depth: 12, lines: [{ multipv: 1, depth: 12, scoreType: 'cp', score: 35, evalText: '+0.35', pvUci: ['d2d4'] }], running: true, nodes: 0, nps: 0 });
-    expect(c.reviewEvalText).toBe('+0.35');
-    expect(c.reviewBestLine).toContain('d4');
-    expect(c.reviewDepth).toBe(12);
+    expect(engine.show).toHaveBeenCalledWith(c.fen, true);
     c.reviewStep(-1);
-    expect(engine.analyze.calls.mostRecent().args[0]).toBe(c.fen);
-    expect(c.reviewEvalText).toBe('');                          // alte Bewertung gehört zur alten Stellung
+    expect(engine.show.calls.mostRecent().args[0]).toBe(c.fen);
     c.continueLine();
-    expect(engine.stop).toHaveBeenCalled();
-    expect(c.reviewEngineRunning).toBeFalse();
+    expect([engine.release.calls.count(), c.engine.running]).toEqual([1, false]);
     // nächste fertige Linie: Schalter steht noch → rechnet wieder
     finishLine(c);
-    expect(engine.analyze.calls.mostRecent().args[0]).toBe(c.fen);
+    expect(engine.show.calls.mostRecent().args[0]).toBe(c.fen);
     c.toggleReviewEngine();
-    expect(engine.stop).toHaveBeenCalledTimes(2);
-    expect(localStorage.getItem('rookhub_rep_train_review_engine')).toBe('0');
+    expect(engine.release).toHaveBeenCalledTimes(2);
     c.ngOnDestroy();
   }));
 
-  it('gemerkter Schalter startet die Engine am Linienende von selbst; ngOnDestroy stoppt sie', fakeAsync(() => {
-    localStorage.setItem('rookhub_rep_train_review_engine', '1');
-    const { c, engine } = setup();
-    expect(engine.analyze).not.toHaveBeenCalled();             // während des Spielens nie
+  it('eingeschaltete Engine beginnt am Linienende von selbst, nie während des Spielens; ngOnDestroy gibt sie frei', fakeAsync(() => {
+    const { c, engine } = setup(engineStub(true));
+    expect(engine.show).not.toHaveBeenCalled();
     finishLine(c);
-    expect(engine.analyze).toHaveBeenCalledTimes(1);
+    expect(engine.show).toHaveBeenCalledTimes(1);
     c.ngOnDestroy();
-    expect(engine.stop).toHaveBeenCalled();
+    expect(engine.release).toHaveBeenCalled();
   }));
 
   it('offline: kein Engine-Schalter (deaktiviert), Durchklicken geht', fakeAsync(() => {
@@ -1476,7 +1474,7 @@ describe('RepertoireTrainerComponent: Nachbetrachtung nach dem Linienende (0.890
     finishLine(c);
     expect(c.reviewEngineAvailable).toBeFalse();
     c.toggleReviewEngine();
-    expect(engine.analyze).not.toHaveBeenCalled();
+    expect(engine.show).not.toHaveBeenCalled();
     c.reviewStep(-1);
     expect(c.reviewPly).toBe(3);
   }));

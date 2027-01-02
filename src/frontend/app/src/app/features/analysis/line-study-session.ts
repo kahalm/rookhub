@@ -1,7 +1,7 @@
-import { Subscription, timer } from 'rxjs';
+import { Subscription, switchMap, timer } from 'rxjs';
 import { AnalysisNode, fromDto, toDto } from './analysis-tree';
 import { LineStudy, LineStudyEvals, LineStudyService } from './line-study.service';
-import { LineComparison, NodeEval, compareLines, flatNodes } from './line-study.util';
+import { LineComparison, NodeEval, compareLines, flatNodes, graft, notesOf } from './line-study.util';
 import { MOVE_CLASS_COLORS, formatEval } from '../games/game-review.util';
 import { MOVE_CLASS_SYMBOLS } from '../games/move-badge.util';
 
@@ -17,6 +17,18 @@ export interface LineStudyHost {
   changed(): void;
   /** Speichern gescheitert (F2-003) — die Änderung bleibt offen, der nächste Zug bzw. das Verlassen versucht es erneut. */
   saveFailed(err: unknown): void;
+}
+
+/** Speicherstand für die Anzeige: `new` = noch nichts Eigenes, sonst wie benannt. */
+export type LineStudyState = 'new' | 'loading' | 'saving' | 'saved' | 'failed' | 'loadFailed';
+
+export interface LineStudyOptions {
+  /**
+   * Partieseite: Ansehen legt keinen Baum an. {@link LineStudySession.start} statt `open`; der erste Stand geht mit `createOnly`
+   * hinaus. Gibt es den Baum doch schon, kommen die eigenen Änderungen in ihn hinein, statt ihn zu ersetzen.
+   */
+  lazy?: boolean;
+  saveDelayMs?: number;
 }
 
 /**
@@ -59,8 +71,34 @@ export class LineStudySession {
   /** „Engine einschalten“ kam während eines laufenden Speicherns — nach dem nächsten gelungenen Speichern ausführen (F2-004). */
   private afterSave?: () => void;
 
+  private loading = false;
+  private failed = false;
+  /** Anmerkungen, mit denen der Baum begann (aus dem PGN) — nur was danach kam, ist Eigenes ({@link graft}). */
+  private before: ReturnType<typeof notesOf> = new Map();
+
   constructor(private readonly api: LineStudyService, private readonly host: LineStudyHost,
-              readonly gameKey: string, private readonly gameUcis: readonly string[], private readonly title: string | null) {}
+              readonly gameKey: string, private readonly gameUcis: readonly string[], private readonly title: string | null,
+              private readonly options: LineStudyOptions = {}) {}
+
+  get state(): LineStudyState {
+    if (this.loadFailed) return 'loadFailed';
+    if (this.failed) return 'failed';
+    if (this.dirty || this.saving) return 'saving';
+    if (this.loading) return 'loading';
+    return this.id != null ? 'saved' : 'new';
+  }
+
+  /** Mit `lazy`: vorhandenen Baum laden; gibt es keinen, passiert bis zur ersten Änderung nichts. */
+  start(exists: boolean): void {
+    this.ownRoot = this.host.root();
+    this.before = notesOf(this.ownRoot);
+    if (exists || this.api.saving(this.gameKey)) this.open(); else this.loaded = true;
+  }
+
+  /** „Erneut versuchen“ am Speicherstand. */
+  retry(): void {
+    if (this.loadFailed) this.open(); else if (this.dirty) this.saveNow();
+  }
 
   /**
    * Vorhandenen Baum holen (dann aufs Brett) oder — NUR bei 404 — den Partie-Baum als neuen anlegen (`createOnly`: gibt es
@@ -68,35 +106,53 @@ export class LineStudySession {
    * und steht in {@link loadError}; ein erneuter Aufruf ist der Neuversuch (F2-002).
    */
   open(): void {
-    if (this.destroyed) return;
+    if (this.left()) return;
     this.loadError = null;
+    this.loading = true;
     this.ownRoot ??= this.host.root();
-    this.api.get(this.gameKey).subscribe({
+    if (this.options.lazy) this.host.changed();
+    this.api.get(this.gameKey, this.options.lazy ? { analyze: false } : undefined).subscribe({
       next: s => {
-        if (this.destroyed) return;
+        this.loading = false;
+        if (this.left()) return;
         this.loaded = true;
+        this.noteCurrent();
+        const own = this.options.lazy && this.dirty ? { root: this.ownRoot!, current: this.ownCurrent } : null;
         this.dirty = false;
         const { root, nodes } = fromDto(s.startFen, s.tree);
-        const current = s.current >= 0 ? nodes[s.current] ?? root : root;
+        let current = s.current >= 0 ? nodes[s.current] ?? root : root;
+        // Die Bewertungen zählen den Baum des Servers — vor dem Einmischen festhalten.
+        this.savedRoot = root;
+        this.savedFlat = flatNodes(root);
+        if (own) {
+          const at = graft(own.root, root, this.before);
+          current = (own.current && at.get(own.current)) ?? current;
+        }
         this.ownRoot = root;
         this.ownCurrent = current;
-        this.host.setTree(root, current);
+        if (!this.destroyed) this.host.setTree(root, current);
         this.accept(s, root);
+        if (own) { this.dirty = true; this.saveNow(); return; }
         if (this.revealed) this.host.revealed();
         this.refreshEvals();
       },
       error: err => {
-        if (this.destroyed) return;
+        this.loading = false;
+        if (this.left()) return;
         if ((err as { status?: number } | null)?.status === 404) {
           this.loaded = true;
-          this.saveNow(undefined, true);
+          if (!this.options.lazy || this.dirty) this.saveNow(undefined, true); else this.host.changed();
           return;
         }
+        if (this.destroyed) { this.host.saveFailed(err); return; }
         this.loadError = err ?? true;
         this.host.changed();
       },
     });
   }
+
+  /** Seite verlassen und nichts Eigenes mehr offen? Ein offener Stand wird auch danach noch eingemischt und gespeichert. */
+  private left(): boolean { return this.destroyed && !(this.options.lazy && this.dirty); }
 
   /** Gehört dieser Baum zur Sitzung? Vor {@link open} steht noch keiner fest. */
   takes(root: AnalysisNode): boolean { return this.ownRoot === null || this.ownRoot === root; }
@@ -114,9 +170,11 @@ export class LineStudySession {
     if (this.destroyed || !this.takes(this.host.root())) return;
     this.noteCurrent();
     this.dirty = true;
+    this.failed = false;
+    if (this.options.lazy) this.host.changed();   // Speicherstand
     if (!this.loaded) return;   // F2-002: ohne geladenen Stand nie speichern
     this.saveSub?.unsubscribe();
-    this.saveSub = timer(LineStudySession.SaveDelayMs).subscribe(() => this.saveNow());
+    this.saveSub = timer(this.options.saveDelayMs ?? LineStudySession.SaveDelayMs).subscribe(() => this.saveNow());
   }
 
   /** Beim Verlassen: ausstehende Änderung sofort schicken. */
@@ -128,7 +186,10 @@ export class LineStudySession {
   reveal(): void {
     if (this.id == null) return;
     this.saveSub?.unsubscribe();
-    const go = () => this.api.reveal(this.id!).subscribe({
+    // Lazy wurde nur gelesen (`analyze: false`): erst dieser Abruf stellt die Stellungen eines hochgeladenen Baums zum Rechnen an.
+    const reveal = () => this.options.lazy
+      ? this.api.get(this.gameKey).pipe(switchMap(() => this.api.reveal(this.id!))) : this.api.reveal(this.id!);
+    const go = () => reveal().subscribe({
       next: s => {
         this.accept(s, this.savedRoot);
         this.host.revealed();
@@ -152,9 +213,10 @@ export class LineStudySession {
     this.destroyed = true;
     this.saveSub?.unsubscribe();
     this.pollSub?.unsubscribe();
+    if (this.loadFailed && !this.left()) this.open();   // letzter Versuch für Züge, die ohne geladenen Baum entstanden
   }
 
-  private saveNow(after?: () => void, createOnly = false): void {
+  private saveNow(after?: () => void, createOnly = !!this.options.lazy && this.id == null): void {
     if (!this.loaded) return;
     if (this.saving) {
       // Läuft schon ein Speichern: offen halten und den Rückruf vormerken (F2-004) — er kommt nach dem nächsten Speichern.
@@ -167,7 +229,9 @@ export class LineStudySession {
     const { tree, current } = toDto(root, this.ownCurrent ?? root);
     const flat = flatNodes(root);
     this.dirty = false;
+    this.failed = false;
     this.saving = true;
+    if (this.options.lazy) this.host.changed();
     const req = { gameKey: this.gameKey, startFen: root.fen, title: this.title, tree, current, ...(createOnly ? { createOnly: true } : {}) };
     this.api.save(req).subscribe({
       next: s => {
@@ -191,6 +255,7 @@ export class LineStudySession {
         if (createOnly && (err as { status?: number } | null)?.status === 409) {
           // Zwischen 404 und Anlegen entstand der Baum (anderer Tab): den gespeicherten laden statt ihn zu ersetzen.
           this.loaded = false;
+          if (this.options.lazy) this.dirty = true;
           if (after || this.afterSave) { this.afterSave = undefined; this.revealPending = true; }
           this.open();
           return;
@@ -199,7 +264,9 @@ export class LineStudySession {
         if (this.destroyed && this.dirty) { this.saveNow(); return; }
         // F2-003: die Änderung bleibt offen — der nächste Zug (schedule) bzw. das Verlassen (flush) versucht es erneut.
         this.dirty = true;
+        this.failed = true;
         if (after) this.afterSave = after;
+        if (this.options.lazy) this.host.changed();
         this.host.saveFailed(err);   // auch nach dem Verlassen: die Meldung erscheint auf der nächsten Seite
       },
     });
@@ -223,7 +290,7 @@ export class LineStudySession {
 
   /** Fortschritt (und nach dem Einschalten die Bewertungen) holen; solange noch gerechnet wird, alle 15 s wieder. */
   private refreshEvals(): void {
-    if (this.id == null || this.destroyed) return;
+    if (this.id == null || this.destroyed || (this.options.lazy && !this.revealed)) return;   // Partieseite: erst mit sichtbaren Bewertungen
     this.pollSub?.unsubscribe();
     this.api.evals(this.id).subscribe({
       next: e => {

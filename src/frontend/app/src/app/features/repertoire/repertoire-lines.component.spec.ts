@@ -75,6 +75,22 @@ describe('RepertoireLinesComponent chapterGroups reactivity', () => {
     expect(training.getLineStates).toHaveBeenCalled();   // Reload nach der Aktion
   });
 
+  it('Zurücksetzen einer Linie fragt mit ihrem Namen und löscht nur ihren Stand', () => {
+    const training: any = {
+      getLineStates: () => of([]),
+      getFlashcardMarks: () => of({ lineKeys: [] }),
+      resetLines: jasmine.createSpy('reset').and.returnValue(of({ deleted: 1 })),
+    };
+    const ask = jasmine.createSpy('ask').and.returnValue(of(true));
+    const c = new RepertoireLinesComponent(training);
+    (c as unknown as { confirm: unknown }).confirm = { ask };
+    c.repertoireId = 7;
+    const one = line('A', 0);
+    c.resetLine(one, 'Muster');
+    expect(ask.calls.mostRecent().args.slice(0, 2)).toEqual(['repertoire.lines.sr.resetLineConfirm', { line: 'Muster' }]);
+    expect(training.resetLines).toHaveBeenCalledWith(7, [one.lineKey]);
+  });
+
   it('status reflects the loaded line state', () => {
     const past = new Date(Date.now() - 3600_000).toISOString();
     const training: any = {
@@ -90,7 +106,7 @@ describe('RepertoireLinesComponent chapterGroups reactivity', () => {
     expect(c.status(line('A', 0))).toBe('due');       // k0, in pool, due
     expect(c.status(line('A', 1))).toBe('paused');    // k1, paused
     expect(c.status(line('A', 2))).toBe('new');       // k2, kein Zustand
-    expect(c.badge(line('A', 0))).toBe('S3');
+    expect([0, 1, 2].map(i => c.level(line('A', i)))).toEqual([3, 1, 0]);
   });
 
   it('lineTitle lässt den Kapitelnamen weg, den Chessable als Schwarz-Kopf wiederholt', () => {
@@ -257,70 +273,8 @@ describe('Repertoire-Linie in der Leseansicht', () => {
   });
 });
 
-/** UI-Sweep z1 (z1-rk-rep-abfragen-doppelt): „Abfragen“ ist der Hauptknopf der Linienleiste. */
-describe('RepertoireLinesComponent Abfragen-Knopf', () => {
-  it('zeigt „Abfragen“ als gefüllten Hauptknopf neben „Lernen“', async () => {
-    const { TestBed } = await import('@angular/core/testing');
-    const { provideRouter } = await import('@angular/router');
-    const { provideNoopAnimations } = await import('@angular/platform-browser/animations');
-    const { provideTranslateService } = await import('@ngx-translate/core');
-    const { RepertoireTrainingService } = await import('./repertoire-training.service');
-    TestBed.configureTestingModule({
-      imports: [RepertoireLinesComponent],
-      providers: [provideRouter([]), provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }),
-        { provide: RepertoireTrainingService, useValue: { getLineStates: () => of([]), getFlashcardMarks: () => of({ lineKeys: [] }) } }],
-    });
-    const fixture = TestBed.createComponent(RepertoireLinesComponent);
-    fixture.componentInstance.repertoireId = 3;
-    fixture.componentInstance.lines = [line('A', 0)];
-    fixture.detectChanges();
-    const quiz = fixture.nativeElement.querySelectorAll('.course-bar a[href="/repertoires/3/train"]');
-    expect(quiz.length).toBe(1);
-    expect(quiz[0].hasAttribute('mat-flat-button')).toBeTrue();
-    expect(quiz[0].textContent).toContain('repertoire.lines.sr.reviewShort');
-  });
-});
-
-/** 0.996.0: „Reihenfolge im Training“ im ⋮ der Linienleiste (Detailseite) — der geteilte Dialog. */
-describe('RepertoireLinesComponent ⋮ „Reihenfolge im Training“', () => {
-  it('der Menüpunkt steht im ⋮ der Linienleiste und öffnet den Dialog für dieses Repertoire', async () => {
-    const { TestBed } = await import('@angular/core/testing');
-    const { provideRouter } = await import('@angular/router');
-    const { provideNoopAnimations } = await import('@angular/platform-browser/animations');
-    const { provideTranslateService } = await import('@ngx-translate/core');
-    const { MatDialog } = await import('@angular/material/dialog');
-    const { RepertoireTrainingService } = await import('./repertoire-training.service');
-    const { TrainOrderDialogComponent } = await import('./train-order-dialog.component');
-    const open = jasmine.createSpy('open').and.returnValue({ afterClosed: () => of(undefined) });
-    TestBed.configureTestingModule({
-      imports: [RepertoireLinesComponent],
-      providers: [provideRouter([]), provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }),
-        { provide: MatDialog, useValue: { open } },
-        { provide: RepertoireTrainingService, useValue: { getLineStates: () => of([]), getFlashcardMarks: () => of({ lineKeys: [] }) } }],
-    });
-    const fixture = TestBed.createComponent(RepertoireLinesComponent);
-    fixture.componentInstance.repertoireId = 3;
-    fixture.componentInstance.lines = [line('A', 0)];
-    fixture.detectChanges();
-
-    (fixture.nativeElement.querySelector('.course-bar button[mat-icon-button]') as HTMLElement).click();
-    fixture.detectChanges();
-    const items = Array.from(document.querySelectorAll<HTMLElement>('.mat-mdc-menu-item'));
-    const item = items.find(i => i.classList.contains('train-order-item'))!;
-    expect(item).withContext('Menüpunkt im ⋮').toBeTruthy();
-    expect(item.textContent).toContain('repertoire.trainOrder.title');
-    // Einstellung nach den Pool-Aktionen, vor „Teil-Repertoire“ (Export/Ableitung)
-    expect(items.indexOf(item)).toBe(items.length - 2);
-
-    item.click();
-
-    expect(open).toHaveBeenCalledTimes(1);
-    const [component, cfg] = open.calls.mostRecent().args;
-    expect(component).toBe(TrainOrderDialogComponent);
-    expect(cfg.data).toEqual({ repertoireId: 3 });        // der Dialog holt den Stand selbst
-    document.querySelectorAll('.cdk-overlay-container').forEach(o => o.innerHTML = '');
-  });
-
+/** „Reihenfolge im Training" (0.996.0): der geteilte Dialog; den Menüpunkt trägt der Kopf der Seite. */
+describe('RepertoireLinesComponent „Reihenfolge im Training“', () => {
   it('mit `new` gebaut (ohne Injektor) öffnet nichts und wirft nicht', () => {
     const c = makeComponent();
     c.repertoireId = 3;
@@ -393,6 +347,10 @@ describe('RepertoireLinesComponent viele Linien', () => {
     expect(more[0].textContent).toContain('repertoire.lines.showMoreOne');
     expect(el.querySelectorAll('.line-item').length).toBe(16);
 
+    expect(el.querySelector('.line-pick-hit')).withContext('Kästchen nur beim Auswählen').toBeNull();
+    fixture.componentInstance.picking = true;
+    fixture.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
     const hit = el.querySelector('.line-pick-hit') as HTMLElement;
     expect(hit.querySelector('input.line-pick')).not.toBeNull();
     const r = hit.getBoundingClientRect();
@@ -406,43 +364,82 @@ describe('RepertoireLinesComponent viele Linien', () => {
   });
 });
 
-// d4-rk-line-add-plus-unlabeled: „in den Übungspool“ ist ein beschrifteter Knopf (Symbol + „Üben“), nicht ein „+“ im
-// Stil der Status-Abzeichen, und hat eine 44-px-Trefferfläche.
-describe('RepertoireLinesComponent „Üben“-Knopf an neuen Linien (d4)', () => {
-  it('Symbol + Wort, kein Abzeichen, 44 × 44 px, nimmt die Linie in den Pool', async () => {
-    const { TestBed } = await import('@angular/core/testing');
-    const { provideRouter } = await import('@angular/router');
-    const { provideNoopAnimations } = await import('@angular/platform-browser/animations');
-    const { provideTranslateService } = await import('@ngx-translate/core');
-    const { RepertoireTrainingService } = await import('./repertoire-training.service');
-    const promote = jasmine.createSpy('promote').and.returnValue(of({ affected: 1 }));
+// #71: in jeder Zeile der Stand in Worten und die passende Aktion.
+describe('RepertoireLinesComponent Zeile: Stand und Knopf', () => {
+  const past = new Date(Date.now() - 3600_000).toISOString(), soon = new Date(Date.now() + 3600_000).toISOString();
+  const st = (lineKey: string, level: number, dueAt: string, extra = {}) =>
+    ({ lineKey, level, reps: level, lapses: 0, dueAt, lastReviewedAt: past, inPool: true, paused: false, ...extra });
+
+  function render(over: object = {}, marks: string[] = []) {
+    const setFlashcardMark = jasmine.createSpy('mark').and.returnValue(of({ marked: true }));
     TestBed.configureTestingModule({
       imports: [RepertoireLinesComponent],
       providers: [provideRouter([]), provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }),
-        { provide: RepertoireTrainingService, useValue: {
-          getLineStates: () => of([]), getFlashcardMarks: () => of({ lineKeys: [] }), promote,
-        } }],
+        { provide: RepertoireTrainingService, useValue: { setFlashcardMark, getFlashcardMarks: () => of({ lineKeys: marks }),
+          getLineStates: () => of([st('k0', 3, past), st('k1', 5, soon), st('k2', 4, past, { paused: true })]) } }],
     });
     const fixture = TestBed.createComponent(RepertoireLinesComponent);
-    fixture.componentInstance.repertoireId = 3;
-    fixture.componentInstance.lines = [line('A', 0)];
+    Object.assign(fixture.componentInstance, { repertoireId: 3, lines: [0, 1, 2, 3, 4].map(i => ({ ...line('A', i), isInfo: i === 4 })), ...over });
     fixture.detectChanges();
-    const el = fixture.nativeElement as HTMLElement;
-    document.body.appendChild(el);
-    try {
-      const add = el.querySelector('button.sr-add') as HTMLButtonElement;
-      expect(add).not.toBeNull();
-      expect(add.querySelector('.sr-badge')).toBeNull();
-      expect(add.querySelector('mat-icon')!.textContent!.trim()).toBe('playlist_add');
-      expect(add.querySelector('.sr-add-text')!.textContent!.trim()).toBe('repertoire.lines.sr.addShort');
-      expect(add.getAttribute('aria-label')).toBe('repertoire.lines.sr.addToPool');
-      const r = add.getBoundingClientRect();
-      expect(r.width).toBeGreaterThanOrEqual(44);
-      expect(r.height).toBeGreaterThanOrEqual(44);
-      add.click();
-      expect(promote).toHaveBeenCalled();
-    } finally {
-      el.remove();
+    return { fixture, c: fixture.componentInstance, setFlashcardMark, el: fixture.nativeElement as HTMLElement,
+      rows: () => [...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('.line-item')] };
+  }
+
+  it('fällig und neu getönt, gelernt und pausiert umrandet; neu lernt, alles andere übt genau diese Linie', () => {
+    const { rows } = render();
+    const seen = rows().map(row => {
+      const a = row.querySelector<HTMLAnchorElement>('a.line-action');
+      return [row.querySelector('.sr-badge')!.textContent!.replace(/\s+/g, ' ').trim(), a?.getAttribute('href') ?? null, a?.classList.contains('mat-tonal-button') ?? null];
+    });
+    const state = (s: string) => 'repertoire.lines.sr.state.' + s;
+    expect(seen).toEqual([
+      [`schedule${state('due')} S3`, '/repertoires/3/train?line=k0', true],
+      [`check_circle${state('scheduled')} S5`, '/repertoires/3/train?line=k1', false],
+      [`pause_circle${state('paused')} S4`, '/repertoires/3/train?line=k2', false],
+      [`add_circle_outline${state('new')}`, '/repertoires/3/train?mode=learn&line=k3', true],
+      ['inforepertoire.lines.info', null, null],
+    ]);
+  });
+
+  it('ein Klick auf die Zeile öffnet die Linie, der Name des Knopfs nennt sie', () => {
+    const { c, rows } = render();
+    const opened: number[] = [];
+    c.lineSelected.subscribe(i => opened.push(i));
+    rows()[1].querySelector<HTMLElement>('.line-main.rh-tile-target')!.click();
+    expect(opened).toEqual([1]);
+    expect(rows()[1].querySelector('.line-action')!.getAttribute('aria-label')).toBe('repertoire.lines.sr.addShort: W');
+  });
+
+  it('Markierung für Flashcards: Zeichen an der Linie, umschalten im ⋮', () => {
+    const { fixture, rows, setFlashcardMark } = render({}, ['k1']);
+    expect(rows().map(row => !!row.querySelector('.mark-badge'))).toEqual([false, true, false, false, false]);
+    rows()[0].querySelector<HTMLElement>('.line-menu-btn')!.click();
+    fixture.detectChanges();
+    document.querySelector<HTMLElement>('.mark-item')!.click();
+    expect(setFlashcardMark).toHaveBeenCalledOnceWith(3, 'k0', true);
+    document.querySelectorAll('.cdk-overlay-container').forEach(o => o.innerHTML = '');
+  });
+
+  it('Farbe am Kapitel nur, wenn sich die Kapitel darin unterscheiden', () => {
+    const same = render({ lines: [line('A', 0, 'w'), line('B', 1, 'w')] });
+    expect(same.el.querySelector('.chapter-color')).toBeNull();
+    TestBed.resetTestingModule();
+    const mixed = render({ lines: [line('A', 0, 'w'), line('B', 1, 'b')] });
+    expect([...mixed.el.querySelectorAll('.chapter-color')].map(x => x.textContent!.trim())).toEqual(['repertoire.lines.color.white', 'repertoire.lines.color.black']);
+  });
+
+  it('schmale Liste: Stand unter den Zügen, Knopf nur mit Symbol und mindestens 44 px breit; breit daneben', () => {
+    const { el } = render();
+    for (const [width, narrow] of [[358, true], [288, true], [170, true], [680, false]] as const) {
+      el.style.cssText = `display:block;width:${width}px`;
+      inFrame(el, 1200, root => {
+        const row = root.querySelector('.line-item')!, box = (s: string) => row.querySelector(s)!.getBoundingClientRect();
+        expect(box('.sr-badge').top >= box('.line-summary').bottom - 1).withContext(`${width}: Stand darunter`).toBe(narrow);
+        expect(getComputedStyle(row.querySelector('.act-label')!).display === 'none').withContext(`${width}: nur Symbol`).toBe(narrow);
+        expect(box('.line-action').width).toBeGreaterThanOrEqual(44);
+        expect(box('.line-main').width).withContext(`${width}: Platz für den Namen`).toBeGreaterThanOrEqual(100);
+        expect(box('.line-menu-btn').right).toBeLessThanOrEqual(root.querySelector('.lines-list')!.getBoundingClientRect().right + 1);
+      });
     }
   });
 });
@@ -506,7 +503,7 @@ describe('RepertoireLinesComponent „Fortschritt zurücksetzen" im Kapitelmenü
   });
 });
 
-/** Design-Check d14: Linienleiste am Handy ohne überlaufende Symbole, ⋮ der Linie: Üben vor Teilen/Export (DESIGN 5.5). */
+/** Design-Check d14: ⋮ der Linie: Üben vor Teilen/Export (DESIGN 5.5). */
 describe('RepertoireLinesComponent Design-Check d14', () => {
   async function render() {
     TestBed.configureTestingModule({
@@ -522,32 +519,12 @@ describe('RepertoireLinesComponent Design-Check d14', () => {
     return { fixture, el: fixture.nativeElement as HTMLElement };
   }
 
-  for (const width of [390, 360]) {
-    it(`Handy ${width} px: Inhalt der Leisten-Knöpfe hält Abstand zum Rand`, async () => {
-      const { el } = await render();
-      el.style.cssText = `display:block;width:${width - 32}px`;
-      inFrame(el, width, root => {
-        const buttons = Array.from(root.querySelectorAll<HTMLElement>('.course-bar .bar-btn'));
-        expect(buttons.length).toBeGreaterThan(1);
-        const bar = root.querySelector('.course-bar')!.getBoundingClientRect();
-        for (const b of buttons) {
-          const r = b.getBoundingClientRect();
-          expect(r.right).toBeLessThanOrEqual(bar.right);
-          for (const c of Array.from(b.querySelectorAll('mat-icon, .bar-label')).map(x => x.getBoundingClientRect()).filter(x => x.width > 0)) {
-            expect(c.left - r.left).toBeGreaterThanOrEqual(7);
-            expect(r.right - c.right).toBeGreaterThanOrEqual(7);
-          }
-        }
-      });
-    });
-  }
-
   it('⋮ einer Linie: Üben zuerst, Teilen und Herunterladen am Schluss', async () => {
     const { fixture, el } = await render();
     el.querySelector<HTMLElement>('.line-item button.mat-mdc-menu-trigger')!.click();
     fixture.detectChanges();
     const icons = Array.from(document.querySelectorAll('.mat-mdc-menu-item mat-icon')).map(i => i.textContent!.trim());
-    expect(icons).toEqual(['school', 'playlist_add', 'bolt', 'pause_circle', 'share', 'download']);
+    expect(icons).toEqual(['school', 'playlist_add', 'bolt', 'pause_circle', 'style', 'share', 'download']);
     document.querySelectorAll('.cdk-overlay-container').forEach(o => o.innerHTML = '');
   });
 });

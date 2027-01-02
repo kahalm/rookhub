@@ -49,7 +49,7 @@ weg, dort zeigt die Zugreihe den Drehknopf (`.flip-fs`). Analyseraum und Stellun
 
 ## App-Vollbild der Kurs-Seiten: quer daneben, hochkant darunter (1.150.4)
 
-Gilt für Kurs-/Buch-Löser, Durchblättern (`course-browse`) und Kalkulation, ab 900 px Breite (darunter sind sie ohnehin
+Gilt für Kurs-/Buch-Löser, Durchblättern (Linienansicht, dort schon ab 769 px, `features/lines/line-view.styles.ts`) und Kalkulation, ab 900 px Breite (darunter sind sie ohnehin
 einspaltig). Quer steht das Brett an der Fensterhöhe, alles Weitere daneben; hochkant über die volle Breite, alles
 Weitere darunter. Stil: `@media (min-width: 900px) and (orientation: portrait)` + `:host-context(.app-fullscreen)`;
 TypeScript: `singleColumnSignal()` (`shared/fullscreen/single-column.ts`). Beide Bedingungen gemeinsam ändern, sonst

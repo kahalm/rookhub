@@ -23,31 +23,6 @@ describe('SharedLineComponent', () => {
   });
 });
 
-/** UI-Sweep a1: Datum am Handy nie umbrechen (a1-rk-geteilte-linie-datum-handy), Tablet hochkant stapeln
- *  (a1-rk-geteilt-recon-tablet), ab 2400 px Brett bis Fensterhöhe (a1-rk-geteilt-brett-ultrawide). */
-describe('SharedLineComponent Layout', () => {
-  const css = ((SharedLineComponent as any).ɵcmp.styles as string[]).join('\n').replace(/%NS%/g, '').replace(/\s+/g, '')
-    .replace(/\[_ngcontent-%COMP%\]/g, '');
-  const block = (q: string) => {
-    const at = css.indexOf(`@media(${q})`);
-    expect(at).withContext(q).toBeGreaterThan(-1);
-    const next = css.indexOf('@media', at + 6);
-    return css.slice(at, next > -1 ? next : undefined);
-  };
-  it('Datum ohne Umbruch; am Handy bricht die Zeile um, statt den Namen zu kürzen', () => {
-    const base = css.slice(0, css.indexOf('@media'));
-    expect(base).toContain('.date{white-space:nowrap;}');
-    expect(css).not.toContain('.meta{flex-wrap:nowrap;}');
-    expect(css).not.toContain('text-overflow:ellipsis');
-  });
-  it('stapelt unter 900 px, Brett höchstens bis zur Fensterhöhe', () => {
-    expect(block('max-width:899.98px')).toMatch(/--board-size:max\(360px,(calc\()?100vh-260px\)?\)/);
-  });
-  it('ab 2400 px Brett bis Fensterhöhe (höchstens 1080 px)', () => {
-    expect(block('min-width:2400px')).toContain('--board-size:clamp(360px,calc(100vh-260px),1080px)');
-  });
-});
-
 /** Geteiltes Kapitel (0.915.0): mehrere Partien im PGN → Linienauswahl; Ablaufdatum im Kopf. */
 describe('SharedLineComponent Kapitel', () => {
   const chapterPgn = [
@@ -105,7 +80,6 @@ describe('SharedLineComponent Kapitel', () => {
     const dates = [...el.querySelectorAll<HTMLElement>('.date')];
     expect(dates.length).toBe(2);
     for (const d of dates) expect(d.offsetHeight).toBeLessThan(26);
-    expect(el.querySelector('.meta')!.classList).toContain('rh-dots');
   });
 
   it('Titel in der Notation der Oberfläche', async () => {
@@ -114,7 +88,7 @@ describe('SharedLineComponent Kapitel', () => {
     c.line = { ...c.line!, title: '1. e4 e5 2. Nf3' };
     fixture.changeDetectorRef.markForCheck();
     fixture.detectChanges();
-    expect((fixture.nativeElement as HTMLElement).querySelector('.header .title')!.textContent!.trim()).toBe('1. e4 e5 2. Sf3');
+    expect((fixture.nativeElement as HTMLElement).querySelector('.header h1')!.textContent!.trim()).toBe('1. e4 e5 2. Sf3');
   });
 
   it('Pfeil hoch/runter: Varianten zuerst, die Linie wechselt nur ohne Variante', async () => {
@@ -193,12 +167,5 @@ describe('SharedLineComponent ungültiger Link', () => {
     const el = await render(500);
     expect(el.querySelector('app-load-error')).not.toBeNull();
     expect(el.querySelector('app-share-unavailable')).toBeNull();
-  });
-
-  it('am Handy ist nur der Betrachter randlos', () => {
-    const css = ((SharedLineComponent as any).ɵcmp.styles as string[]).join('\n').replace(/\s+/g, '')
-      .replace(/\[_ngcontent-%COMP%\]/g, '');
-    expect(css).toContain('.shared-page:has(>.viewer){padding:0;}');
-    expect(css).not.toContain('.shared-page{padding:0;}');
   });
 });

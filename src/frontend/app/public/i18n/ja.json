@@ -916,11 +916,6 @@
       "uiScaleDiag": "端末チェック: 方式 {{mode}}、レイアウト {{layout}} px / 画面 {{screen}} px、拡大の反映: {{ok}}"
     },
     "displayNameHint": "「{{username}}」の代わりに他の人に表示されます。",
-    "analyzeChoice": {
-      "title": "対局を解析",
-      "ask": "毎回確認する",
-      "hint": "「対局を解析」の動作 – 確認する、常にエンジンあり、常にエンジンなし。すべての端末に適用されます。"
-    },
     "summaryLanguage": {
       "title": "対局要約の言語",
       "sameAsUi": "インターフェースと同じ",
@@ -1261,14 +1256,13 @@
       "fileCount": "{{count}} ファイル",
       "fileCountOne": "{{count}} ファイル",
       "public": "公開",
-      "private": "非公開",
       "searchPlaceholder": "レパートリーを検索…",
       "noMatch": "「{{query}}」に一致するレパートリーはありません。",
       "open": "開く",
       "empty": "レパートリーがまだありません。作成して始めましょう！",
       "loadFailed": "レパートリーの読み込みに失敗しました",
       "createFailed": "レパートリーの作成に失敗しました",
-      "deleteConfirm": "このレパートリーを削除しますか？",
+      "deleteConfirm": "レパートリー「{{name}}」を削除しますか？",
       "deleteFailed": "レパートリーの削除に失敗しました",
       "convertToCourse": "コースに変換",
       "convertedToCourse": "レパートリーをコースに移動しました: {{name}}",
@@ -1281,20 +1275,13 @@
       "newShort": "新規",
       "infoLabel": "RepCheckとこれらのセクションについて",
       "extHintLink": "ヘルプで詳しく見る",
-      "sectionExtension": "RepCheckと準備用",
-      "sectionExtensionHint": "RepCheck拡張機能がchess.com / Lichessで照合し、対戦相手の準備が相手向けのトレーニングラインとして提供するレパートリー。",
-      "sectionOther": "その他のレパートリー",
-      "sectionOtherHint": "RepCheckでも対戦相手の準備でも使われません。編集ダイアログで「拡張機能と準備に使う」をオンにすると、レパートリーが上に移動します。",
-      "extensionBadge": "RepCheck拡張機能と対戦相手の準備で使用",
       "sectionSharedWithMe": "共有されたもの",
       "sectionSharedWithMeHint": "他のメンバーがあなたと共有したレパートリー。",
       "offlineSaveTooltip": "レパートリーをオフライン保存（インターネットなしでトレーニング）",
       "offlineRemoveTooltip": "オフラインコピーを削除",
       "offlineSaved": "「{{name}}」をオフライン保存しました",
       "offlineRemoved": "「{{name}}」をオフラインから削除しました",
-      "offlineFailed": "レパートリーをオフライン保存できませんでした",
-      "sectionRecent": "先週",
-      "sectionRecentHint": "過去7日間にトレーニングまたは作成したもの。"
+      "offlineFailed": "レパートリーをオフライン保存できませんでした"
     },
     "detail": {
       "parsing": "レパートリーを読み込み中 … ライン {{done}} / {{total}}",
@@ -1310,8 +1297,6 @@
       "kind": "カテゴリー",
       "create": "作成",
       "editTitle": "レパートリーを編集",
-      "useForExtension": "拡張機能と準備に使う",
-      "useForExtensionHint": "オンにすると、ブラウザ拡張機能がこのレパートリーで逸脱を検出し、対戦相手の準備がそのラインを相手向けのトレーニングラインとして提供します。",
       "chessableCourseId": "ChessableコースID",
       "chessableCourseIdHint": "ChessableのURLにある数字のコースID（例: 12345）。このレパートリーをChessableコースに紐づけます。"
     },
@@ -1339,7 +1324,6 @@
       },
       "sr": {
         "reviewAll": "期限のラインを復習",
-        "reviewShort": "復習",
         "learnShort": "学習",
         "flashcardsShort": "フラッシュカード",
         "learnAll": "新しいラインを学習",
@@ -1350,12 +1334,8 @@
         "review": "復習",
         "addToPool": "練習プールに追加",
         "makeDue": "今すぐ期限にする",
-        "makeAllDue": "すべてを今すぐ期限にする",
-        "addAll": "すべてをプールに追加",
         "pause": "一時停止",
         "resume": "再開",
-        "pauseAll": "すべて一時停止",
-        "resumeAll": "すべて再開",
         "resetChapter": "進捗をリセット",
         "resetChapterConfirm": "章「{{chapter}}」の進捗をリセットしますか？{{count}} ラインのトレーニングデータが削除され、再び新規として扱われます。",
         "resetChapterConfirmOne": "章「{{chapter}}」の進捗をリセットしますか？このラインのトレーニングデータが削除され、再び新規として扱われます。",
@@ -1491,7 +1471,7 @@
         "eloOpen": "指定なし",
         "eloHint": "Lichess はレーティングを段階で区切ります：1800–2200 は 1800〜2199（両者の平均）です。",
         "mastersHint": "マスター対局はレーティング 2200 以上の選手による盤上対局です。レーティングも持ち時間も絞り込めません。",
-        "scope": "この端末では、穴探し、トレーナーの「よく指される順」、ツリーの人気度、解析ボードのエクスプローラーに適用されます。",
+        "scope": "アカウントのすべての端末で、穴探し、トレーナーの「よく指される順」、ツリーの人気度、解析ボードのエクスプローラーに適用されます。",
         "noSpeed": "持ち時間を少なくとも 1 つ選んでください。"
       },
       "summary": {
@@ -2101,14 +2081,12 @@
     "calculate": "計算",
     "browse": {
       "title": "閲覧",
-      "allChapters": "すべての章",
       "noChapter": "章なし",
       "lineCount": "{{count}} 件のライン",
       "lineCountOne": "{{count}} 件のライン",
       "empty": "このコースにはラインがありません。",
       "line": "ライン",
       "infoLine": "解説ライン（出題なし）",
-      "selectHint": "左側からラインを選んで表示します。",
       "play": "自動再生",
       "pause": "一時停止",
       "prevLine": "前のライン",
@@ -3439,7 +3417,6 @@
     "title": "保存した対局",
     "hint": "RepCheck ブラウザ拡張機能で chess.com や Lichess から保存した対局がここに表示されます。",
     "empty": "保存した対局はまだありません。",
-    "replay": "再生",
     "openInAnalysis": "解析で開く",
     "share": "共有リンクをコピー",
     "revokeShare": "共有リンクを取り消す",
@@ -3462,7 +3439,7 @@
     "notFound": "この対局は存在しないか、削除されました。",
     "clubNoAccess": "このクラブ対局はクラブのメンバーのみ閲覧できます。",
     "toMyGames": "自分の対局へ",
-    "deleteConfirm": "この保存した対局を削除しますか？",
+    "deleteConfirm": "対局「{{name}}」を削除しますか？保存した解析も削除されます。",
     "deleteError": "対局を削除できませんでした。",
     "shared": {
       "notFound": "この共有された対局は存在しないか、削除されました。"
@@ -3589,7 +3566,6 @@
       "master": "この局面に対するマスターのコメント付き: {{game}}",
       "masterBy": "{{name}} による注釈",
       "explaining": "解説を作成中…",
-      "bookHint": "レパートリー内（拡張と準備用にマーク済み）",
       "masterBookHint": "定跡(マスターの対局で指されている)",
       "lines": "コンピューターのライン",
       "arrow": "最善手の矢印",
@@ -3641,7 +3617,6 @@
       "dismissHint": "このミスを今後出題しません（例: 学ぶことがない場合）。対局ページで再表示できます。",
       "restore": "{{count}} 件非表示: 再表示",
       "collection": {
-        "short": "ミスを再挑戦",
         "button": "複数の対局のミスを再挑戦",
         "title": "複数の対局のミスを再挑戦",
         "hint": "プラットフォーム/リーグ、モード/シーズンを選択してください。選択内の解析済み対局の未解決ミスが、ひとつの盤で順番に出題されます。",
@@ -3679,7 +3654,6 @@
     },
     "col": {
       "players": "プレイヤー",
-      "result": "結果",
       "accuracy": "精度",
       "moves": "手数",
       "date": "日付"
@@ -3744,7 +3718,6 @@
     "pgnCopied": "PGN をコピーしました",
     "pgnCopyFailed": "PGN をコピーできませんでした",
     "pgnUpload": {
-      "short": "アップロード",
       "button": "PGN をアップロード",
       "title": "PGN をアップロード",
       "hint": "ファイルを選ぶか PGN を貼り付けてください。複数の対局も一度に扱えます。",
@@ -3769,12 +3742,8 @@
     },
     "clubImport": "クラブデータベースに追加（LeagueHub）",
     "analyzeChoice": {
-      "title": "対局を解析",
       "engine": "エンジンあり",
-      "engineDesc": "評価グラフ、手の分類、あなたのミス。これまでどおりです。",
-      "blind": "エンジンなし",
-      "blindDesc": "評価なしで対局と自分のラインをクリックして確認します。ラインは保存され、バックグラウンドで解析されます（対局の精度には含まれません）。エンジンはいつでもオン/オフできます。",
-      "remember": "選択を記憶する（プロフィールで変更可能）"
+      "blind": "エンジンなし"
     },
     "summary": {
       "title": "対局のまとめ",
@@ -4018,8 +3987,6 @@
       "progressShort": "{{done}}/{{total}} 解析済み",
       "bestShort": "{{best}}/{{rated}} が最善"
     },
-    "withoutEngine": "エンジンなし",
-    "withEngine": "エンジンあり",
     "liveLoadFailed": "ライブ対局を読み込めませんでした。",
     "nodesProgress": "{{nodes}}/{{goal}} ノード",
     "nodes": "ノード数"
@@ -5889,7 +5856,6 @@
       "against": "{{who}} に対する練習ライン",
       "title": "練習ライン",
       "sub": "– あなたのライン、可能性の高い順",
-      "noRepertoire": "対策用に有効になっているレパートリーがありません。RookHub の「レパートリー」→ 編集で「拡張機能と対策に使用」にチェックを入れてください。",
       "repertoire": "レパートリー",
       "basisWhite": "あなたが白 – 集計: {{who}} の黒番の対局 {{n}} 局。",
       "basisWhiteOne": "あなたが白 – 集計: {{who}} の黒番の対局 {{n}} 局。",

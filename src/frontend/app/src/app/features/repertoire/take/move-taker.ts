@@ -33,6 +33,8 @@ export interface MoveTakerPage {
   shared(): boolean;
   /** Die Zugfolge gehört jetzt zu diesem Repertoire. */
   taken(result: TakeMovesResult): void;
+  /** Notiz, die die Seite selbst zu einer Zugfolge hält; sie geht beim Übernehmen mit. */
+  noteAt?(moves: readonly string[]): MoveNote | null;
   /** Gespeicherte Notizen im Repertoire der Seite. */
   noted(moves: readonly string[], notes: readonly OwnLineNoteAt[]): void;
 }
@@ -60,7 +62,7 @@ export function injectMoveTaker(page: MoveTakerPage): MoveTaker {
     take: () => {
       const home = page.home(), moves = path();
       if (!home || !moves) return;
-      const notes = moves.flatMap((_, i) => { const n = drafts().get(notePath(moves.slice(0, i + 1))); return n ? [{ ply: i + 1, ...n }] : []; });
+      const notes = moves.flatMap((_, i) => { const to = moves.slice(0, i + 1), n = drafts().get(notePath(to)) ?? page.noteAt?.(to); return n ? [{ ply: i + 1, ...n }] : []; });
       injector!.get(TakeMovesService).open({ moves, color: home.color, home: home.repertoireId, content: home.content, ...(notes.length && { notes }) }).subscribe(result => {
         if (!result) return;
         done.set(result);

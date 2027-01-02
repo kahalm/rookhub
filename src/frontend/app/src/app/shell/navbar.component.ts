@@ -181,6 +181,7 @@ export function trackNavWidth(host: HTMLElement, destroyRef: DestroyRef): void {
           <!-- Gesamtbaum: hängt am Recht der Repertoires, kein eigener Menüpunkt in der MenuRegistry. -->
           @if (can('repertoires')) { <button mat-menu-item routerLink="/repertoires/tree">{{ 'repertoire.mergedTree.title' | translate }}</button> }
           @if (can('repertoires')) { <button mat-menu-item routerLink="/repertoires/check">{{ 'repertoire.gameCheck.title' | translate }}</button> }
+          @if (can('repertoires')) { <button mat-menu-item routerLink="/repertoires/holes">{{ 'repertoire.detail.modeHoles' | translate }}</button> }
           @if (can('guess')) { <button mat-menu-item routerLink="/guess">{{ 'nav.guess' | translate }}</button> }
           @if (can('endgames')) { <button mat-menu-item routerLink="/endgames">{{ 'nav.endgames' | translate }}</button> }
           @if (can('favorites')) { <button mat-menu-item routerLink="/favorites">{{ 'nav.favorites' | translate }}</button> }
@@ -243,6 +244,7 @@ export function trackNavWidth(host: HTMLElement, destroyRef: DestroyRef): void {
           @if (can('chessable')) { <button mat-menu-item routerLink="/chessable">{{ 'nav.chessable' | translate }}</button> }
           @if (can('install')) { <button mat-menu-item routerLink="/install">{{ 'nav.installApp' | translate }}</button> }
           @if (can('help')) { <button mat-menu-item routerLink="/help">{{ 'nav.help' | translate }}</button> }
+          <button mat-menu-item class="present-item" (click)="presentClick.emit()">{{ 'present.title' | translate }}</button>
           @if (keyboard) { <button mat-menu-item class="shortcuts-item" (click)="shortcutsClick.emit()">{{ 'shortcuts.title' | translate }}</button> }
           <!-- Rueckmeldung und Version: am Handy ist die Fusszeile aus, das Menue ist der einzige Weg (UX-053). -->
           <a mat-menu-item class="feedback-item" [href]="feedbackUrl" target="_blank" rel="noopener noreferrer">{{ 'app.feedback' | translate }}</a>
@@ -307,6 +309,7 @@ export function trackNavWidth(host: HTMLElement, destroyRef: DestroyRef): void {
           @if (can('endgames')) { <button mat-menu-item routerLink="/endgames">{{ 'nav.endgames' | translate }}</button> }
           @if (can('analysis')) { <button mat-menu-item routerLink="/analysis">{{ 'nav.analysis' | translate }}</button> }
           @if (can('help')) { <button mat-menu-item routerLink="/help">{{ 'nav.help' | translate }}</button> }
+          <button mat-menu-item class="present-item" (click)="presentClick.emit()">{{ 'present.title' | translate }}</button>
           @if (keyboard) { <button mat-menu-item class="shortcuts-item" (click)="shortcutsClick.emit()">{{ 'shortcuts.title' | translate }}</button> }
           <button mat-menu-item (click)="quickstartClick.emit()">{{ 'nav.info' | translate }}</button>
           <button mat-menu-item class="changelog-item" (click)="changelogClick.emit()">{{ 'nav.changelog' | translate }} <span class="menu-version">v{{ version }}</span></button>
@@ -545,6 +548,8 @@ export class NavbarComponent implements OnInit {
   @Output() changelogClick = new EventEmitter<void>();
   @Output() quickstartClick = new EventEmitter<void>();
   @Output() shortcutsClick = new EventEmitter<void>();
+  @Output() presentClick = new EventEmitter<void>();
+
   /** Das Tastatur-Symbol steht nur, solange auf der Seite eine Taste wirkt; der Eintrag im ☰ und `?` gehen überall. */
   protected readonly shortcuts = inject(ShortcutService);
   /** Nur mit Maus oder Touchpad, also wohl auch einer Tastatur: am Handy wäre „Tastenkürzel“ ein leerer Eintrag. */

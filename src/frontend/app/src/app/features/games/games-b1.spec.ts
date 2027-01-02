@@ -69,20 +69,9 @@ describe('UI-Sweep b1 — Partie-Seite (SharedGameComponent)', () => {
   });
 
   it('b1-rk-partie-zugliste-schatten: Zugliste mit Weiterscroll-Schatten in der Kartenfarbe (local + scroll)', () => {
-    const moves = all.match(/\.moves-section \{[^}]*\}/)![0];
-    expect(moves).toContain('var(--mat-sys-surface-container-low) 70%) center bottom / 100% 32px no-repeat local');
-    expect(moves).toMatch(/radial-gradient\(farthest-side at 50% 100%, color-mix\(in srgb, currentColor 30%, transparent\), transparent\) center bottom \/ 100% 14px no-repeat scroll/);
-  });
-
-  it('b1-rk-partie-zugliste-schatten (Nachprüfung): .moves-section scrollt selbst — die Zugliste darin als Block ohne feste Höhe', () => {
-    expect(all).toMatch(/\.moves-section > app-move-list(\[[^\]]*\])? \{ display: block; \}/);
-    expect(all).toMatch(/\.moves-section \{[^}]*overflow: auto/);
-  });
-
-  it('d15-rk-partieseite-zugliste-kasten-handy: einspaltig läuft die Zugliste ohne eigenen Kasten mit der Seite', () => {
-    const moves = block(all, '@media (max-width: 768px)').match(/\.moves-section \{[^}]*overflow[^}]*\}/)![0];
-    expect(moves).toContain('contain: none; min-height: 0; overflow: visible; background: none');
-    expect(moves).not.toMatch(/\d+d?vh/);
+    const list = all.match(/\.moves-section(\[[^\]]*\])? > :is\(app-move-list[^{]*\{[^}]*\}/)![0];
+    expect(list).toContain('var(--mat-sys-surface-container-low) 70%) left 0 bottom / 100% 32px no-repeat local');
+    expect(list).toMatch(/radial-gradient\(farthest-side at 50% 100%, color-mix\(in srgb, currentColor 30%, transparent\), transparent\) left 0 bottom \/ 100% 14px no-repeat scroll/);
   });
 
   it('b1-rk-partie-grund-unter-knopf (Nachprüfung): ⋮ ohne Sonderabstand hinter der Hülle', () => {
@@ -95,10 +84,9 @@ describe('UI-Sweep b1 — Partie-Seite (SharedGameComponent)', () => {
 describe('UI-Sweep b1 — Gespeicherte Partien (GamesListComponent)', () => {
   it('b1-rk-breitstufe-zeilen-auseinander: ab 2400 px wachsen die Zahlenspalten mit, darunter bleibt das feste Raster', () => {
     const all = css(GamesListComponent);
-    // 0.954.0: die Aktionsspalte trägt zusätzlich den Platz des Zusammenfassungs-Symbols (88 → 128 px).
     const wide = block(all, '@media (min-width: 2400px)');
-    expect(wide).toContain('grid-template-columns: 78px minmax(0, 1.4fr) minmax(72px, 0.5fr) minmax(84px, 0.5fr) minmax(48px, 0.5fr) minmax(104px, 0.5fr) 128px');
-    expect(all.replace(wide, '')).toContain('grid-template-columns: 78px minmax(0, 1fr) 72px 84px 48px 104px 128px');
+    expect(wide).toContain('grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.2fr) minmax(80px, 0.5fr) minmax(88px, 0.5fr)');
+    expect(all.replace(wide, '')).toContain('grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 80px 88px 44px 104px 40px 140px 48px');
   });
 
   it('b1-rk-games-menue-loeschen-rot: „Löschen" im ⋮ trägt .delete-item (rotes Symbol), kein color="warn"', async () => {

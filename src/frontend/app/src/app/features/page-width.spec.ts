@@ -1,7 +1,6 @@
 import { Type } from '@angular/core';
 import { CourseListComponent } from './courses/course-list.component';
 import { CourseDetailComponent } from './courses/course-detail.component';
-import { CourseBrowseComponent } from './courses/course-browse.component';
 import { RepertoireListComponent } from './repertoire/repertoire-list.component';
 import { RepertoireDetailComponent } from './repertoire/repertoire-detail.component';
 import { RepertoireTrainerComponent } from './repertoire/repertoire-trainer.component';
@@ -40,7 +39,6 @@ import { TrainingDrillComponent } from './training-videos/training-drill.compone
 const PAGES: [string, Type<unknown>, string][] = [
   ['Kursliste', CourseListComponent, 'courses-container'],
   ['Kursdetail', CourseDetailComponent, 'detail-page'],
-  ['Durchsehen', CourseBrowseComponent, 'browse-container'],
   ['Repertoireliste', RepertoireListComponent, 'repertoire-container'],
   ['Repertoire-Detail', RepertoireDetailComponent, 'detail-container'],
   ['Repertoire-Trainer', RepertoireTrainerComponent, 'trainer'],
@@ -102,15 +100,11 @@ const WIDE_PAGES: [string, Type<unknown>, string][] = [
   // a1-rk-analyse-unterseiten-ultrawide: Brettseiten Partie-Analyse und „Züge vergleichen".
   ['Partie-Analyse', GameAnalysisDetailComponent, 'gad-container'],
   ['Züge vergleichen', MoveComparisonComponent, 'cmp-page'],
-  // a1-rk-browse-breitstufe: Linien durchsehen (Gesamt, Kapitel, Studienbuch) ist eine Brettseite.
-  ['Durchsehen', CourseBrowseComponent, 'browse-container'],
   // a1-rk-games-ultrawide-schmal / a1-rk-guess-brett-ultrawide / a1-rk-prep-ultrawide.
   ['Gespeicherte Partien', GamesListComponent, 'games-page'],
   ['Punktepartie-Brett', GuessBoardComponent, 'gb-container'],
   ['Endspiel-Übung', EndgamePlayComponent, 'play-page'],
   ['Spielervorbereitung', PrepPlayerComponent, 'prep'],
-  // a1-rk-trainer-ultrawide-brett: Repertoire-Trainer ist eine Brettseite.
-  ['Repertoire-Trainer', RepertoireTrainerComponent, 'trainer'],
   ['Gesamtbaum', MergedTreeComponent, 'merged-tree'],
   // a1-rk-endless-verlauf-ultrawide (Tabellenseite) / a1-rk-ws-detail-bretter-klein (Aufgabenblatt bearbeiten).
   ['Endlos-Verlauf', EndlessHistoryComponent, 'history-container'],
@@ -142,10 +136,8 @@ describe('Breitbild-Stufe ≥ 2400 px (--page-max-width-wide, u1-x-breite-stufe)
     });
   }
 
-  it('Repertoireliste: ab 2400 px breitere Kartenspalten — seit d12 über das gemeinsame .overview-grid (styles)', () => {
-    // alles-voll-2: 300 px ergaben sechs Spalten mit abgeschnittenen Titeln; die Breitbild-Regel steht jetzt EINMAL in
-    // src/_overview.scss (Wache overview-consistency.spec.ts), die Komponente hat keine eigene mehr.
-    expect(compactCss(RepertoireListComponent)).not.toContain('minmax(');
+  it('Repertoireliste: kein eigenes Kartenraster (Zeilen, _row-list.scss)', () => {
+    expect(compactCss(RepertoireListComponent)).not.toContain('auto-fill');
   });
 
   it('styles.scss: Token = --page-max-width unter 2400 px, 1880 px ab 2400 px', () => {

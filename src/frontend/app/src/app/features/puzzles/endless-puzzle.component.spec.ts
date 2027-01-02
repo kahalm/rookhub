@@ -11,7 +11,7 @@ import { EndlessConfigComponent } from './endless-config.component';
 import { By } from '@angular/platform-browser';
 import { chainRatingAt, CHAIN_FLAT_STEP, CHAIN_T1_INDEX, CHAIN_T2_INDEX } from './endless-prefetch.util';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
-import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { Injector, NO_ERRORS_SCHEMA, runInInjectionContext } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TestBed, discardPeriodicTasks, fakeAsync, tick } from '@angular/core/testing';
@@ -133,9 +133,9 @@ function makeComponent(params: Record<string, string> = {}, solveMode: any = mak
   const chainService = new EndlessChainService(puzzleService);
   const worksheets: any = { sendAndNotify: jasmine.createSpy('sendAndNotify') };
   const run = makeEndlessRunStore({ storage, puzzleService, auth, chainService });
-  const c: any = new EndlessPuzzleComponent(
+  const c: any = runInInjectionContext(Injector.create({ providers: [] }), () => new EndlessPuzzleComponent(
     puzzleService, stockfish, auth, prefs, router, route, dialog, translate, snackBar, offlineQueue, longSolve, favorites, solveMode, worksheets, run
-  );
+  ));
   c.location = { replaceState: jasmine.createSpy('replaceState') };
   return c;
 }

@@ -33,9 +33,10 @@ export class RoomLauncherService {
 
   open(launch: RoomLaunch): void {
     const data: RoomLaunch = { ...launch, title: launch.title?.trim() || this.fallbackTitle() };
+    const router = this.injector.get(Router), from = router.url;
     this.injector.get(MatDialog).open(RoomCreateDialogComponent, { data, autoFocus: 'dialog', maxWidth: '94vw' })
       .afterClosed().subscribe((r: { token: string } | null | undefined) => {
-        if (r?.token) void this.injector.get(Router).navigate(['/analysis/room', r.token], { state: { share: true } });
+        if (r?.token) void router.navigate(['/analysis/room', r.token], { state: { share: true, from } });
       });
   }
 }

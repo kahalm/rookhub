@@ -62,7 +62,7 @@ const LONG_PRESS_SLOP_PX = 10;
           </div>
           @if (inlineComments()) {
             @for (c of rowComments(r); track $index) {
-              <div class="row-cmt"><span class="row-cmt-move">{{ c.label | san:'text' }}</span> <span class="row-cmt-text">{{ c.text }}</span></div>
+              <div class="row-cmt"><span class="row-cmt-move">{{ c.label | san:'text' }}</span>&ngsp;<span class="row-cmt-text">{{ c.text }}</span></div>
             }
           }
         } @else {
@@ -78,7 +78,7 @@ const LONG_PRESS_SLOP_PX = 10;
                           (keydown)="onKey($event, t.node)"
                           (click)="pick(t.node)" (contextmenu)="onContextMenu($event, t.node)"
                           (pointerdown)="onPointerDown($event, t.node)" (pointermove)="onPointerMove($event)"
-                          (pointerup)="clearPress()" (pointercancel)="clearPress()">{{ t.label | san:'text' }}{{ t.node.glyph ?? '' }}@if (!hideEngine() && t.node.verdict; as vd) {<span class="vd" [style.color]="vd.color" [title]="verdictTitle(vd)">{{ vd.symbol }}</span>}@if (t.node.evaluation) {<span class="ann"> {{ t.node.evaluation }}</span>}@if (t.node.starred) {<span class="star">★</span>}@if (!hideEngine() && t.node.evalText) {<span class="vev"> {{ t.node.evalText }}</span>}@if (shown(t.node.comment); as tc) {<span class="cmt"> {{ tc }}</span>}</span><ng-container *ngTemplateOutlet="marks; context: { $implicit: t.node }" />
+                          (pointerup)="clearPress()" (pointercancel)="clearPress()">{{ t.label | san:'text' }}{{ t.node.glyph ?? '' }}@if (t.node.addedBy) {<span class="new" [title]="'analysisRoom.addedHere' | translate"></span><span class="sr-only">{{ 'analysisRoom.addedHere' | translate }}</span>}@if (!hideEngine() && t.node.verdict; as vd) {<span class="vd" [style.color]="vd.color" [title]="verdictTitle(vd)">{{ vd.symbol }}</span>}@if (t.node.evaluation) {<span class="ann"> {{ t.node.evaluation }}</span>}@if (t.node.starred) {<span class="star">★</span>}@if (!hideEngine() && t.node.evalText) {<span class="vev"> {{ t.node.evalText }}</span>}@if (shown(t.node.comment); as tc) {<span class="cmt"> {{ tc }}</span>}</span><ng-container *ngTemplateOutlet="marks; context: { $implicit: t.node }" />
                   } @else if (t.kind === 'open') {
                     <span class="paren">(</span>
                   } @else {
@@ -105,7 +105,7 @@ const LONG_PRESS_SLOP_PX = 10;
               (click)="pick(c)" (contextmenu)="onContextMenu($event, c)"
               (pointerdown)="onPointerDown($event, c)" (pointermove)="onPointerMove($event)"
               (pointerup)="clearPress()" (pointercancel)="clearPress()">
-          <span class="san">{{ c.san | san }}{{ c.glyph ?? '' }}@if (!hideEngine() && c.verdict; as vd) {<span class="vd" [style.color]="vd.color" [title]="verdictTitle(vd)">{{ vd.symbol }}</span>}@if (c.evaluation) {<span class="ann"> {{ c.evaluation }}</span>}@if (c.starred) {<span class="star">★</span>}</span>
+          <span class="san">{{ c.san | san }}{{ c.glyph ?? '' }}@if (c.addedBy) {<span class="new" [title]="'analysisRoom.addedHere' | translate"></span><span class="sr-only">{{ 'analysisRoom.addedHere' | translate }}</span>}@if (!hideEngine() && c.verdict; as vd) {<span class="vd" [style.color]="vd.color" [title]="verdictTitle(vd)">{{ vd.symbol }}</span>}@if (c.evaluation) {<span class="ann"> {{ c.evaluation }}</span>}@if (c.starred) {<span class="star">★</span>}</span>
           @if (!hideEngine() && c.evalText) { <span class="ev">{{ c.evalText }}</span> }
           <!-- Zeit für den Zug der geladenen Partie (1.078.0, wie die Zugliste der Partieseite; Restzeit im Tooltip) -->
           @if (times.get(c); as t) { <span class="clk" [attr.title]="clockTitle(t)" [attr.aria-label]="clockLabel(t)">{{ clockText(t) }}</span> }
@@ -188,6 +188,8 @@ const LONG_PRESS_SLOP_PX = 10;
       color: color-mix(in srgb, var(--rh-ink) 62%, transparent); }
     .ev + .clk { margin-left: 0; }
     .ev { font-size: .78rem; color: color-mix(in srgb, var(--rh-ink) 55%, transparent); white-space: nowrap; }
+    /* Im Analyseraum neu dazugekommen. */
+    .new { display: inline-block; width: 6px; height: 6px; margin-left: 3px; border-radius: 50%; background: currentColor; vertical-align: super; }
     .star { color: #f9a825; font-size: .75rem; margin-left: 2px; }
     .vars { padding: 4px 8px 6px 10px; border-left: 2px solid color-mix(in srgb, currentColor 18%, transparent);
       background: color-mix(in srgb, currentColor 4%, transparent); font-size: .88rem; }

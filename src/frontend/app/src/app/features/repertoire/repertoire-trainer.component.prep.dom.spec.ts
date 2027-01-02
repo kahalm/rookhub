@@ -86,7 +86,7 @@ describe('RepertoireTrainerComponent — gespeicherter Gegner (gerendert)', () =
     // A später fällig, B fällig (Stufe 1), C untrainiert → C (neu) vor B; A kommt nicht
     const el = await render([state('A', 2, at(48 * 3_600_000)), state('B', 1, at(-3_600_000))]);
     expect(queue()).toBe('CB');
-    expect(el.querySelector('.counts span')!.textContent).toContain('repertoireTrainer.lineProgress');
+    expect(el.querySelector('.counts')!.textContent).toContain('repertoireTrainer.lineProgress');
     expect(el.querySelector('.line-label')!.textContent).toContain('C');
     const order = el.querySelector('.bar .order-btn')!;
     expect(order).withContext('gegen den gespeicherten Gegner gilt die Einstellung').not.toBeNull();

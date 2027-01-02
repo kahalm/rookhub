@@ -23,8 +23,7 @@ describe('Nachprüfung a1 (0.763.1)', () => {
 
   it('Partie-Kopf am Tablet: steht nur das ⋮, bleibt es neben dem Titel (keine eigene Zeile)', () => {
     const c = css(SharedGameComponent);
-    expect(c).toContain(':not(:has(>:not(.game-menu,mat-menu)))');
-    expect(c).toMatch(/grid-template-columns:auto minmax\(0,1fr\)auto|grid-template-columns:autominmax\(0,1fr\)auto/);
+    expect(c).toMatch(/\.header(\[[^\]]*\])?\{display:grid;grid-template-columns:autominmax\(min\(100%,280px\),1fr\)auto;/);
   });
 
   // Falz-Runde 16.10.: die Einleitung steht jetzt in der Formularkarte (0 0 12px), den Abstand unter der Knopfzeile hält

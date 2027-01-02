@@ -1,0 +1,98 @@
+@let c = cursor();
+@let s = store();
+<div class="shared-page">
+  <mat-card class="viewer" [class.split]="view.split()" [class.hand]="view.size() !== null" [style.--hand]="view.size() === null ? null : view.size() + 'px'"
+            [class.below]="layout() === 'below'" [class.columns]="layout() === 'columns'">
+    <div class="header">
+      <ng-content select=".back" />
+      <div class="header-main">
+        <h1>{{ title() | san:'text' }}</h1>
+        <span class="meta"><ng-content select="[line-meta]" />@for (chip of chips(); track $index) { <span [class.event]="chip.length > 24">{{ chip | san:'text' }}</span> }</span>
+      </div>
+      <div class="header-actions">
+        <ng-content select="[line-actions]" />
+        @if (roomPossible()) {
+          <button mat-icon-button type="button" class="room-btn wide-only" (click)="openRoom()" [attr.aria-keyshortcuts]="'room' | shortcutKey: true" [appIconLabel]="'analysisRoom.start' | translate"><mat-icon>groups</mat-icon></button>
+        }
+        <button mat-icon-button type="button" class="present-btn wide-only" [class.on]="!!present.link()" [attr.aria-pressed]="!!present.link()" (click)="present.link() ? present.stop() : present.open()"
+                [attr.aria-keyshortcuts]="'present' | shortcutKey: true" [appIconLabel]="(present.link() ? 'present.end' : 'present.title') | translate"><mat-icon>present_to_all</mat-icon></button>
+        <button mat-icon-button type="button" class="view-btn wide-only" (click)="view.customize()" [attr.aria-keyshortcuts]="'customize' | shortcutKey: true" [appIconLabel]="'boardView.title' | translate"><mat-icon>tune</mat-icon></button>
+        <button mat-icon-button type="button" class="game-menu narrow-only" [matMenuTriggerFor]="more" [appIconLabel]="'common.moreActions' | translate"><mat-icon>more_vert</mat-icon></button>
+        <mat-menu #more="matMenu">
+          @if (roomPossible()) { <button mat-menu-item type="button" (click)="openRoom()"><mat-icon>groups</mat-icon><span>{{ 'analysisRoom.start' | translate }}</span></button> }
+          @if (!present.link()) { <button mat-menu-item type="button" (click)="present.open()"><mat-icon>present_to_all</mat-icon><span>{{ 'present.title' | translate }}</span></button> }
+          <button mat-menu-item type="button" (click)="view.customize()"><mat-icon>tune</mat-icon><span>{{ 'boardView.title' | translate }}</span></button>
+        </mat-menu>
+      </div>
+    </div>
+    <div class="body">
+      <div class="board-section">
+        <div class="boards">
+          <div class="board-wrap" #firstBoard>
+            @let main = apart() ? c.mainPosition() : c.position();
+            <span class="board-name">{{ (apart() ? ('boardView.main' | translate: { move: mainName() }) : name() || ('gameAnalysis.startPosition' | translate)) | san:'text' }}</span>
+            <app-chess-board appBoardTapNav [taskKey]="store()" (tapBack)="c.previous()" (tapForward)="c.next()" [(turned)]="turned" [fenTool]="false" [fen]="main.fen" [lastMove]="main.lastMove" [flipped]="flipped()"
+                             [playable]="playable()" [clickToMove]="!coarse" [arrows]="apart() ? mainArrows() : arrows()" [circles]="circles()" (userMove)="play($event, true)" />
+          </div>
+          @if (view.split()) {
+            @let second = secondPosition();
+            <app-second-board [title]="secondTitle()" [fen]="second.fen" [lastMove]="second.lastMove" [flipped]="flipped()" [(turned)]="turned" [clickToMove]="!coarse"
+                              [arrows]="apart() ? arrows() : []" [mode]="view.mode()" (modeChange)="view.setMode($event)" (pin)="view.pin()" (userMove)="play($event)" />
+          }
+        </div>
+        <div class="nav">
+          <app-move-nav keys [atStart]="c.atStart()" [atEnd]="c.atEnd()" (first)="c.first()" (previous)="c.previous()" (next)="c.next()" (last)="c.last()" />
+          <button mat-icon-button type="button" class="nav-game" (click)="toLine()" [disabled]="!c.away()" [attr.aria-keyshortcuts]="'out' | shortcutKey: true" [appIconLabel]="'boardView.backToMain' | translate"><mat-icon>keyboard_return</mat-icon></button>
+          <span class="nav-break"></span>
+          <button mat-icon-button type="button" class="nav-tool live-toggle" [class.on]="engine.on()" [attr.aria-pressed]="engine.on()" (click)="engine.toggle()"
+                  [attr.aria-keyshortcuts]="'engine' | shortcutKey: true" [appIconLabel]="'games.live.engineMenu' | translate"><mat-icon>memory</mat-icon></button>
+          <button mat-icon-button type="button" class="nav-tool split-toggle" [class.on]="view.split()" [attr.aria-pressed]="view.split()" (click)="view.toggleSplit()"
+                  [attr.aria-keyshortcuts]="'split' | shortcutKey: true" [appIconLabel]="'boardView.split' | translate"><mat-icon>splitscreen</mat-icon></button>
+          @if (!phone() && commented()) {
+            <button mat-icon-button type="button" class="nav-tool beside" [class.on]="!inText()" [attr.aria-pressed]="!inText()" (click)="toggleInText()" [appIconLabel]="'reading.commentBeside' | translate"><mat-icon>chat_bubble_outline</mat-icon></button>
+            @if (!inText() && !view.split()) { <app-board-layout-menu /> }
+          }
+          <app-position-menu class="nav-menu" [fen]="c.position().fen" [orientation]="flipped() !== turned() ? 'black' : 'white'" />
+        </div>
+      </div>
+      <app-board-grip class="grip" [board]="firstBoard" [boards]="view.split() ? 2 : 1" (sizing)="view.sizing($event)" (sized)="view.sized($event)" />
+      @if (layout() === 'columns' && !inTextShown()) { <div class="middle"><ng-container [ngTemplateOutlet]="commentBox" /></div> }
+      @let beside = layout() === 'beside' && !inTextShown();
+      @if (engine.on() || c.preview() || beside) {
+        <div class="moves-top">
+          @if (beside) { <ng-container [ngTemplateOutlet]="commentBox" /> }
+          @if (engine.on()) { <app-board-engine-panel [fen]="c.position().fen" [compact]="phone()" (movesPicked)="c.explore($event)" /> }
+          @if (c.own(); as own) { <app-own-moves [moves]="own" [active]="c.part()" (pick)="c.pick($event)" /> }
+          @else if (c.preview()) {
+            <button mat-button type="button" class="preview" (click)="c.out()"><mat-icon>arrow_back</mat-icon>{{ 'reading.backToMove' | translate }}</button>
+          }
+        </div>
+      }
+      <div class="notes-section" [class.tab-off]="!tabs.movesShown()">
+        @if (layout() === 'below' && !inTextShown()) { <ng-container [ngTemplateOutlet]="commentBox" /> }
+        <!-- Ohne Zug gibt es in den Ergänzungen nichts anzumerken; der Platz bleibt, damit nichts springt. -->
+        @if (notable()) { <app-line-notes [class.idle]="!path().length && !s.startNote" [store]="s" [path]="path()" [name]="name()" [taker]="taker()" (goTo)="show($event)" /> }
+      </div>
+      <div class="moves-section" id="board-panel-moves" [class.tab-off]="!tabs.movesShown()" role="tabpanel" aria-labelledby="board-tab-moves">
+        <app-game-study-head [state]="s.state()" [target]="s.target ?? 'games.ownAnalysis'" (retry)="s.retry()" />
+        <div class="moves-scroll">
+          <ng-content select="[line-lead]" />
+          <app-reading-moves [cursor]="c" [split]="split()" [inText]="inTextShown()" />
+          <ng-content select="[line-foot]" />
+        </div>
+      </div>
+      <div class="side-section rh-scroll-hint-y" [class.open]="tabs.active() !== 'moves'">
+        <app-board-tabs class="study-tabs" [state]="tabs">
+          <ng-container ngProjectAs="[tab=lines]"><ng-content select="[line-list]" /></ng-container>
+          <ng-container ngProjectAs="[tab=lookup]">
+            @if (tabs.active() === 'lookup') {
+              @if (loggedIn) { <app-opening-explorer [fen]="c.position().fen" [wide]="true" (playMove)="playSans([$event])" /> }
+              <app-position-lookup-tabs [fen]="c.position().fen" (playMoves)="playSans($event)" />
+            }
+          </ng-container>
+        </app-board-tabs>
+      </div>
+    </div>
+  </mat-card>
+</div>
+<ng-template #commentBox><div class="comment-box rh-scroll-hint-y"><app-reading-comment [cursor]="c" [split]="split()" /></div></ng-template>

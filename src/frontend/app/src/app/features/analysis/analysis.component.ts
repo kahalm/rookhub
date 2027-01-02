@@ -1,4 +1,6 @@
-import { Component, HostListener, OnDestroy, OnInit, ChangeDetectionStrategy, ChangeDetectorRef, Inject, LOCALE_ID } from '@angular/core';
+import { HasPresentation, PresentView } from '../../shared/present/present-frame';
+import { treePresentView } from './analysis-present';
+import { Component, HostListener, OnDestroy, OnInit, ChangeDetectionStrategy, ChangeDetectorRef, Inject, ElementRef, Injector, LOCALE_ID, inject, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, ParamMap, Router } from '@angular/router';
@@ -23,7 +25,6 @@ import { BoardPhotoButtonComponent } from './board-photo/board-photo-button.comp
 import { PositionSetupComponent } from './position-setup.component';
 import { AnalysisEngineService, AnalysisLine, RemoteInterruption } from './analysis-engine.service';
 import { ExternalEngineService, ExternalEngineInfo, isLc0Engine } from './external-engine.service';
-import { mediaSignal } from '../../shared/layout/wide-media';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { SnackbarService } from '../../core/snackbar.service';
 import { PositionLookupTabsComponent } from './position-lookup/position-lookup-tabs.component';
@@ -41,8 +42,7 @@ import { AnalysisHistorySaver } from './analysis-history-saver';
 import { AnalysisCompare } from './analysis-compare';
 import {
   AnalysisNode, addMove, createRoot, fromDto, isWithin, mainline, mainlineAt, makeMainline, numberedSan, parsePgnTree, playSan, playUci, promote,
-  removeNode,
-} from './analysis-tree';
+  removeNode, MAX_COMMENT_LENGTH, branchPoint } from './analysis-tree';
 import { AnalysisLineModel, boardMove, playLine } from './analysis-line-model';
 import {
   AnalysisHeading, AnalysisHeadingView, AnalysisTitleHint, analysisHeading, analysisHeadingView, joinTitleParts, pgnTitle, titleHintFromQuery,
@@ -60,7 +60,7 @@ import { MaiaSparring } from './maia/maia-sparring';
 import { MaiaSparringCardComponent } from './maia/maia-sparring-card.component';
 import { TablebasePanelComponent, TablebaseVerdict } from './tablebase-panel.component';
 import { isBoardHotkey } from '../../shared/keyboard.util';
-import { ShortcutId, available } from '../../shared/shortcuts/shortcuts';
+import { ShortcutId, available, shortcutOf } from '../../shared/shortcuts/shortcuts';
 import { fullscreenSupported } from '../../shared/fullscreen/fullscreen.util';
 import { NextMoveChoice } from './next-move-choice';
 import { analysisHotkey } from './analysis-hotkeys';
@@ -73,7 +73,21 @@ import { LoadErrorComponent } from '../../shared/load-error/load-error.component
 import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
 import { apiErrorText } from '../../core/api-error';
 import { EvalPeekComponent } from './eval-peek.component';
-import { StartRoomButtonComponent } from './room/start-room-button.component';
+import { NgTemplateOutlet } from '@angular/common';
+import { MatMenuModule } from '@angular/material/menu';
+import { of } from 'rxjs';
+import { RoomLauncherService } from './room/room-launcher.service';
+import { PresentService } from '../../shared/present/present.service';
+import { BOARD_FRAME_STYLES } from '../../shared/board-view/board-frame.styles';
+import { BoardGripComponent } from '../../shared/board-view/board-grip.component';
+import { BoardTabsComponent } from '../../shared/board-view/board-tabs.component';
+import { BoardTabsState } from '../../shared/board-view/board-tabs-state';
+import { BoardViewController, ShownPosition } from '../../shared/board-view/board-view-controller';
+import { BoardViewService } from '../../shared/board-view/board-view.service';
+import { SecondBoardComponent } from '../../shared/board-view/second-board.component';
+import { moveName } from '../../shared/board-view/move-name';
+import { BoardArrow, UserBoardMove } from '../../shared/pgn-viewer/chess-board.component';
+import { TABLEBASE_MAX_PIECES, tablebasePieceCount } from './tablebase.service';
 import { parseCalCsl } from '../../shared/pgn-viewer/pgn-shapes';
 import { wrongSideInCheck } from '../../shared/chess/legal-moves';
 import { SanPipe } from '../../shared/chess/san.pipe';
@@ -82,6 +96,13 @@ import { MoveNavComponent } from '../../shared/move-nav/move-nav.component';
 import { ShortcutKeyPipe } from '../../shared/shortcuts/shortcut-key.pipe';
 
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+
+/** Was das erste Brett zeigt. */
+interface FirstBoard { node: AnalysisNode; fen: string; turnColor: Color; dests: Map<Key, Key[]>; lastMove?: [Key, Key]; isCheck: boolean; shapes: DrawShape[] }
+
+const lastMoveOf = (n: AnalysisNode): [Key, Key] | undefined => n.parent ? [n.uci.substring(0, 2) as Key, n.uci.substring(2, 4) as Key] : undefined;
+/** Wiederholt die Tastatur eine dieser Tasten, schaltet sie nicht hin und her. */
+const VIEW_KEYS: ReadonlySet<ShortcutId> = new Set(['engine', 'evals', 'split', 'pin', 'tabMoves', 'tabReview', 'tabLookup', 'customize', 'note', 'out', 'room']);
 
 @Component({
   changeDetection: ChangeDetectionStrategy.Default,
@@ -93,16 +114,28 @@ const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
     PositionLookupTabsComponent, OpeningExplorerComponent, PositionMenuComponent, MarkPositionButtonComponent, AnalysisMoveTreeComponent,
     IconLabelDirective, MaiaSparringCardComponent, TablebasePanelComponent, LineStudyCardComponent,
     CalcAnnotateCardComponent, AnalysisGameActionsComponent, AnalysisTakeButtonComponent, LoadErrorComponent, HelpHintComponent, EvalPeekComponent,
-    StartRoomButtonComponent, BoardPhotoButtonComponent, MoveNavComponent],
+    BoardPhotoButtonComponent, MoveNavComponent, NgTemplateOutlet, MatMenuModule, BoardTabsComponent, BoardGripComponent, SecondBoardComponent],
   templateUrl: './analysis.component.html',
+  styles: [BOARD_FRAME_STYLES],
   styleUrl: './analysis.component.scss',
 })
-export class AnalysisComponent implements OnInit, OnDestroy {
+export class AnalysisComponent implements OnInit, OnDestroy, HasPresentation {
   /** Das Brett trägt oben die Vollbild-Knopfzeile (nur wo der Browser Element-Vollbild kann) — die Bewertungsleiste
    *  rückt um deren Höhe nach unten und fluchtet so mit dem Brett (d9-rk-analyse-bewertungsleiste-ueberstand). */
   readonly fsRow = fullscreenSupported();
-  /** Breitbild-Stufe (u1-rk-analyse-3spalten, ab 2400 px): drei Spalten, der Explorer steht offen in der dritten. */
-  readonly wideLayout = mediaSignal();
+  readonly present = inject(PresentService);
+  private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  /** Reiter, zweites Brett, Brettgröße und die eigenen Einstellungen dazu, wie an der Partie. */
+  readonly view: BoardViewController = new BoardViewController({
+    area: () => 'positions',
+    shown: () => ({ fen: this.boardFen, lastMove: this.lastMove, name: this.positionName(this.currentNode) }),
+    setEvals: on => { if (on === this.blind) this.toggleNoEngine(); },
+    dialogClosed: () => this.cdr.markForCheck(),
+  }, inject(BoardViewService), inject(MatDialog),
+  // „Nachschlagen“ gibt es nur mit Konto: die Quellen brauchen eines.
+  new BoardTabsState(inject(AuthService).isLoggedIn ? ['moves', 'setup', 'lookup'] : ['moves', 'setup'], 'rookhub_analysis_tab'));
+  readonly tabs = this.view.tabs;
   /** Herkunft für den „+"-Knopf (0.749.0): das Analysebrett kennt keine Partie. */
   readonly boardMarkOrigin: MarkOrigin = { context: 'board' };
   /** Zugbaum, Linie und Stelle darauf ({@link AnalysisLineModel}); `root`/`line`/`ply`/`treeVersion` reichen durch. */
@@ -178,8 +211,6 @@ export class AnalysisComponent implements OnInit, OnDestroy {
   /** „Ohne Engine“ auf dem freien Brett (0.895.0, `?blind=1` ohne Partie): dasselbe Ausblenden, aber ohne Linien-Baum —
    *  oben umschaltbar ({@link toggleNoEngine}), die Adresse zieht mit. */
   noEngine = false;
-  /** Partieseite der Partie (`?game=`, 0.900.0): „Mit Engine“ oben führt dorthin (Kurve, Klassen), statt hier aufzudecken. */
-  gamePage: string | null = null;
   /** Repertoire, aus dem man kommt (`?rep=`). */
   repertoireId: number | null = null;
   /** Engine-Schalter vor „Ohne Engine“ — beim Zurückschalten wieder so (die gespeicherte Einstellung bleibt unberührt). */
@@ -294,6 +325,8 @@ export class AnalysisComponent implements OnInit, OnDestroy {
     this.loadKey = analysisLoadKey(this.route.snapshot.queryParamMap);
     this.loadInitialPosition(p, titleHintFromState(window.history.state) ?? titleHintFromQuery(this.route.snapshot.queryParamMap));
     this.querySub = this.route.queryParamMap.subscribe(m => this.reloadOnQueryChange(m));
+    // `?blind=1` geht der eigenen Einstellung vor.
+    this.view.open(of(true), evals => { if (!evals && !this.blind) this.toggleNoEngine(); this.cdr.markForCheck(); });
   }
 
   /**
@@ -340,7 +373,6 @@ export class AnalysisComponent implements OnInit, OnDestroy {
     this.model.root = createRoot(p.fen ?? START_FEN);
     if (p.orientation) this.orientation = p.orientation;
     if (p.returnTo) this.returnTo = p.returnTo;
-    this.gamePage = p.gamePage;
     this.repertoireId = p.repertoireId;
     if (p.engine) this.picker.requestedId = p.engine;
     if (p.depth != null) this.depthSetting = p.depth;
@@ -491,11 +523,7 @@ export class AnalysisComponent implements OnInit, OnDestroy {
 
   /** Oben „Ohne Engine“ / „Mit Engine“ (0.895.0, mit Linien-Baum seit 0.898.0): umschalten und `?blind=1` in der Adresse
    *  mitführen (ersetzt den Eintrag; der Router-State mit der Partie bleibt fürs Neuladen erhalten). */
-  toggleNoEngine(here = false): void {
-    // Ohne Engine, von einer Partieseite gekommen: „Mit Engine“ oben = zurück auf die Partieseite (Wunsch 2026-11-08). Die
-    // Linien speichert die Sitzung beim Verlassen (ngOnDestroy → flush). Die Leiste deckt dagegen HIER auf (`here`) — für die
-    // Bewertungen der eigenen Linien.
-    if (this.blind && this.gamePage && !here) { void this.router.navigateByUrl(this.gamePage); return; }
+  toggleNoEngine(): void {
     if (this.study) {
       if (this.studyEngineHidden) this.revealStudy(); else this.hideStudyEngine();
     } else {
@@ -523,6 +551,7 @@ export class AnalysisComponent implements OnInit, OnDestroy {
 
   // Eigene Anmerkungen am Zug (0.855.2, Wunsch 2026-10-27: „Bewertungsbuttons analog zum Kalk-Modus fehlen, auch Kommentare zu
   // Stellungen wären gut") — dieselbe Karte wie im Kalkulations-Modus, gespeichert im Linien-Baum.
+  readonly maxCommentLength = MAX_COMMENT_LENGTH;
   private commentDraft: { node: AnalysisNode; text: string } | null = null;
   /** Kommentar-Entwurf des aktuellen Zugs (ungespeichert bis Enter/Verlassen des Felds). */
   get commentText(): string {
@@ -601,7 +630,6 @@ export class AnalysisComponent implements OnInit, OnDestroy {
   private setTree(root: AnalysisNode, current: AnalysisNode = root): void {
     if (this.study && !this.study.takes(root)) {
       this.endStudy();
-      this.gamePage = null;   // die Partieseite gehörte zur Partie davor
       this.startPly = null;
     }
     this.spar.onNewTree();   // beendet ein Sparring (Maia-Regel 9), „Partie analysieren" verfällt
@@ -624,13 +652,129 @@ export class AnalysisComponent implements OnInit, OnDestroy {
     this.goToNode(node);
   }
 
+  // ---- Ansicht: zweites Brett, Rückweg zur Hauptvariante ----
+  get splitShown(): boolean { return this.view.split() && !this.editing; }
+  /** Der Zug auf dem Brett gehört zu einer Nebenvariante. */
+  get inVariation(): boolean { return branchPoint(this.currentNode) !== this.currentNode; }
+  backToMainline(): void { this.goToNode(branchPoint(this.currentNode)); }
+
+  /** „3.Bc4“; an der Ausgangsstellung ihr Name. */
+  positionName(node: AnalysisNode): string { return moveName(node.fen, node.san) || this.translate.instant('gameAnalysis.startPosition'); }
+
+  /** Das erste Brett: neben der Variante zeigt es, wo sie abzweigt, sonst den Zug selbst. */
+  firstBoard(): FirstBoard {
+    const node = this.splitShown && this.view.mode() === 'line' ? branchPoint(this.currentNode) : this.currentNode;
+    if (node === this.currentNode) {
+      return { node, fen: this.boardFen, turnColor: this.turnColor, dests: this.dests, lastMove: this.lastMove, isCheck: this.isCheck, shapes: this.shapes };
+    }
+    if (this.branch?.node !== node) {
+      const c = new Chess(node.fen);
+      this.branch = { node, fen: node.fen, turnColor: c.turn() === 'w' ? 'white' : 'black', dests: legalDests(c), lastMove: lastMoveOf(node), isCheck: c.isCheck(),
+        shapes: parseCalCsl(node.comment ?? '') };
+    }
+    return this.branch;
+  }
+  private branch: FirstBoard | null = null;
+
+  secondPosition(): ShownPosition {
+    return (this.view.mode() === 'pin' ? this.view.pinned() : null) ?? { fen: this.boardFen, lastMove: this.lastMove, name: this.positionName(this.currentNode) };
+  }
+  secondTitle(): string {
+    if (this.view.mode() === 'pin') return this.view.pinned()?.name ?? '';
+    return this.translate.instant(this.inVariation ? 'boardView.line' : 'boardView.lineEmpty', { move: this.positionName(this.currentNode) });
+  }
+  /** Die Engine-Pfeile gehören zur Variante; ohne sie stehen sie schon auf dem ersten Brett. */
+  secondArrows(): readonly BoardArrow[] {
+    if (!this.inVariation) return [];
+    if (this.arrowsOf !== this.engineShapes) {
+      this.arrowsOf = this.engineShapes;
+      this.arrows = this.engineShapes.flatMap(s => s.dest ? [{ from: s.orig, to: s.dest, brush: s.brush }] : []);
+    }
+    return this.arrows;
+  }
+  private arrowsOf: DrawShape[] | null = null;
+  private arrows: BoardArrow[] = [];
+
+  /** Ein Zug am ersten Brett beginnt am Abzweig eine neue Variante. */
+  onFirstBoardMove(ev: { orig: Key; dest: Key; promotion?: string }): void {
+    const node = this.firstBoard().node;
+    if (node !== this.currentNode) this.goToNode(node);
+    this.onMove(ev);
+  }
+  onSecondBoardMove(m: UserBoardMove): void { this.onMove({ orig: m.from as Key, dest: m.to as Key, promotion: m.promotion }); }
+
+  /** Die Zeile über den Reitern gibt es nur, wenn etwas darin steht. */
+  get topShown(): boolean {
+    return !!this.study?.loadFailed || !!this.study?.total || this.engineCrashed || this.engineShown || this.tablebaseShown
+      || (!this.editing && this.maiaCardVisible && !this.blind) || this.clubEntry;
+  }
+  /** Im Sparring steht die Karte da und sagt, dass die Engine pausiert. */
+  get engineShown(): boolean { return !this.blind && (this.engineOn || !!this.spar.sparring); }
+  get tablebaseShown(): boolean {
+    const n = tablebasePieceCount(this.currentFen);
+    return !this.blind && !this.terminal && !this.spar.sparring && !this.editing && n > 0 && n <= TABLEBASE_MAX_PIECES;
+  }
+
+  /** Engine-Knopf unter dem Brett; ausgeblendete Bewertungen kommen dabei zurück, sonst rechnete sie unsichtbar. */
+  toggleEngine(): void {
+    if (this.spar.sparring) return;
+    if (this.blind) { this.toggleNoEngine(); if (this.engineOn) return; }
+    this.engineOn = !this.engineOn;
+    this.onEngineToggle();
+  }
+
+  startRoom(): void {
+    if (!this.editing) this.injector.get(RoomLauncherService).open({ title: this.roomTitle, root: this.root, current: this.currentNode });
+  }
+
+  readonly boardEl = viewChild<ElementRef<HTMLElement>>('firstBoardEl');
+  private readonly board = viewChild(AnalysisBoardComponent);
+  presentView(): PresentView | null {
+    if (this.editing) return null;
+    const node = this.currentNode;
+    return treePresentView(this.root, node, {
+      fen: this.boardFen, flipped: this.orientation === 'black', title: this.headingText, move: node.parent ? numberedSan(node) : null, lastMove: this.lastMove,
+      comment: node.comment, evaluation: this.evalKnown && !this.blind ? this.evalText : null,
+      lines: this.blind ? [] : this.displayLines, depth: this.depth,
+    }, [...parseCalCsl(node.comment ?? ''), ...this.board()?.drawn() ?? []], this.engineShapes);
+  }
+
   shortcuts(): ShortcutId[] {
     const n = this.currentNode;
-    return available([!!n.parent, 'previous', 'first'], [n.children.length > 0, 'next', 'last'], [!!siblingLine(n, 1), 'variantDown'], [!!siblingLine(n, -1), 'variantUp'], [!this.study, 'star']);
+    if (this.editing) return [];
+    return available([true, 'evals', 'split', 'pin', 'tabMoves', 'tabReview', 'customize', 'room'], [!this.spar.sparring, 'engine'], [this.tabs.ids.includes('lookup'), 'tabLookup'], [this.tabs.movesShown(), 'note'], [this.inVariation, 'out'],
+      [!!n.parent, 'previous', 'first'], [n.children.length > 0, 'next', 'last'], [!!siblingLine(n, 1), 'variantDown'], [!!siblingLine(n, -1), 'variantUp'], [!this.study, 'star']);
+  }
+
+  /** Tasten der Ansicht, dieselben wie an der Partie; eine offene Zugwahl behält Esc. */
+  private viewShortcut(e: KeyboardEvent): boolean {
+    const id = shortcutOf(e);
+    if (!id || (id === 'out' && this.nextChoice) || !this.shortcuts().includes(id)) return false;
+    if (e.repeat) return VIEW_KEYS.has(id);
+    switch (id) {
+      case 'engine': this.toggleEngine(); return true;
+      case 'evals': this.toggleNoEngine(); return true;
+      case 'split': this.view.toggleSplit(); return true;
+      case 'pin': this.view.pin(); return true;
+      case 'tabMoves': case 'tabReview': case 'tabLookup': return this.tabs.selectByKey(id);
+      case 'customize': this.view.customize(); return true;
+      case 'note': return this.focusNote();
+      case 'out': this.backToMainline(); return true;
+      case 'room': this.startRoom(); return true;
+      default: return false;
+    }
+  }
+
+  private focusNote(): boolean {
+    const field = this.host.nativeElement.querySelector<HTMLTextAreaElement>('.notes-section textarea');
+    if (!field?.offsetParent) return false;
+    field.focus();
+    return true;
   }
 
   @HostListener('window:keydown', ['$event'])
   onKey(e: KeyboardEvent): void {
+    if (isBoardHotkey(e) && this.viewShortcut(e)) { e.preventDefault(); return; }
     const k = isBoardHotkey(e) ? analysisHotkey(e, this.nextChoice, this.currentNode, !this.study) : null;
     if (!k) return;
     e.preventDefault();
@@ -687,8 +831,8 @@ export class AnalysisComponent implements OnInit, OnDestroy {
     this.turnColor = c.turn() === 'w' ? 'white' : 'black';
     this.isCheck = c.isCheck();
     this.dests = legalDests(c);
-    const lm = this.ply > 0 ? this.currentNode.uci : undefined;
-    this.lastMove = lm ? [lm.substring(0, 2) as Key, lm.substring(2, 4) as Key] : undefined;
+    this.lastMove = lastMoveOf(this.currentNode);
+    this.branch = null;
     this.engineShapes = [];
     this.drawShapes();
     this.displayLines = [];

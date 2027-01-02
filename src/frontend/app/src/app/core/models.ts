@@ -154,6 +154,14 @@ export interface Repertoire {
   fileCount: number;
   /** Soll dieses Repertoire von der Browser-Extension/dem Userscript genutzt werden? */
   useForExtension: boolean;
+  /** Bietet die Spielervorbereitung seine Linien an? */
+  useForPreparation?: boolean;
+  /** Zum Wiederholen vorgemerkt; fehlt (alte Offline-Kopie) = ja. */
+  useForReview?: boolean;
+  /** Jetzt fällige Linien, null = nicht zum Wiederholen vorgemerkt. */
+  dueCount?: number | null;
+  /** Farbe der Linien (festgelegt oder erkannt), null = unbekannt. */
+  lineColor?: 'w' | 'b' | 'both' | null;
   /** Showstopper: veraltete Aufbereitung, die sich hier NICHT automatisch beheben lässt — die Karte
    *  zeigt dafür ein (!). Hilft nur: das Repertoire über die RepCheck-Erweiterung neu holen. */
   needsReimport?: boolean;
@@ -162,6 +170,8 @@ export interface Repertoire {
   chessableCourseId: string | null;
   /** true = von einem anderen Nutzer mit mir geteilt (ich bin nicht der Besitzer). */
   isShared?: boolean;
+  /** Aus der Gegnervorbereitung entstanden („Prep: …“). */
+  isPreparation?: boolean;
   /** Benutzername des Teilenden (nur wenn isShared) — für das „von X"-Badge. */
   sharedByUsername?: string | null;
   /** Letztes Training des Nutzers in diesem Repertoire (ISO), null = nie — Bereich „Letzte Woche". */
@@ -191,11 +201,15 @@ export interface RepertoireDetail {
   kind: RepertoireKind;
   files: RepertoireFile[];
   useForExtension: boolean;
+  useForPreparation?: boolean;
+  useForReview?: boolean;
   createdAt: string;
   updatedAt: string;
   chessableCourseId: string | null;
   /** true = Aufrufer ist Besitzer (darf bearbeiten); false = nur geteilt (nur ansehen/trainieren). */
   isOwner?: boolean;
+  /** Komplett eigenes Repertoire: eigene Züge dürfen direkt in die hochgeladene Datei. */
+  directAllowed?: boolean;
   ownEditsLocked?: boolean;
   /** Trotz Sperre: eigene Züge gehen in die Ergänzung. */
   ownLinesAllowed?: boolean;

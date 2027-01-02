@@ -439,7 +439,7 @@ public class AnalysisRoomPhase3Tests : IDisposable
             new AnalysisTreeDto { C = "  Anna: Plan [%cal Ge2e4]  ", N = [new() { P = -1, U = "e2e4" }] }, 0);
         Assert.Equal("Anna: Plan [%cal Ge2e4]", checkedTree.Tree.C);
         Assert.Equal(AnalysisHistoryService.MaxCommentLength, AnalysisHistoryService.CheckTree(RoomChess.StartFen,
-            new AnalysisTreeDto { C = new string('x', 900) }, -1).Tree.C!.Length);
+            new AnalysisTreeDto { C = new string('x', AnalysisHistoryService.MaxCommentLength + 1) }, -1).Tree.C!.Length);
         Assert.Null(AnalysisHistoryService.CheckTree(RoomChess.StartFen, new AnalysisTreeDto { C = "   " }, -1).Tree.C);
     }
 }

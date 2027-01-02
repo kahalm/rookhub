@@ -916,11 +916,6 @@
       "uiScaleDiag": "Cihaz kontrolü: yöntem {{mode}}, {{screen}} px ekranın {{layout}} px düzeni, büyütme etkili oldu: {{ok}}"
     },
     "displayNameHint": "Başkalarına “{{username}}” yerine gösterilir.",
-    "analyzeChoice": {
-      "title": "Oyunu analiz et",
-      "ask": "Her seferinde sor",
-      "hint": "“Oyunu analiz et”in ne yapacağı – sor, her zaman motorlu veya her zaman motorsuz. Tüm cihazlarınızda geçerlidir."
-    },
     "summaryLanguage": {
       "title": "Oyun özetlerinin dili",
       "sameAsUi": "Arayüz diliyle aynı",
@@ -1261,14 +1256,13 @@
       "fileCount": "{{count}} dosya",
       "fileCountOne": "{{count}} dosya",
       "public": "Herkese açık",
-      "private": "Gizli",
       "searchPlaceholder": "Repertuar ara…",
       "noMatch": "\"{{query}}\" ile eşleşen repertuar yok.",
       "open": "Aç",
       "empty": "Henüz repertuar yok. Başlamak için bir tane oluşturun!",
       "loadFailed": "Repertuarlar yüklenemedi",
       "createFailed": "Repertuar oluşturulamadı",
-      "deleteConfirm": "Bu repertuar silinsin mi?",
+      "deleteConfirm": "“{{name}}” repertuarı silinsin mi?",
       "deleteFailed": "Repertuar silinemedi",
       "convertToCourse": "Kursa dönüştür",
       "convertedToCourse": "Repertuar kursa taşındı: {{name}}",
@@ -1281,20 +1275,13 @@
       "newShort": "Yeni",
       "infoLabel": "RepCheck ve bu bölümler hakkında",
       "extHintLink": "Yardımda daha fazlasını öğrenin",
-      "sectionExtension": "RepCheck ve hazırlık için",
-      "sectionExtensionHint": "RepCheck uzantısının chess.com / Lichess üzerinde karşılaştırma yaptığı ve oyuncu hazırlığının bir rakibe karşı antrenman varyantı olarak sunduğu repertuarlar.",
-      "sectionOther": "Diğer repertuarlar",
-      "sectionOtherHint": "Ne RepCheck ne de oyuncu hazırlığı tarafından kullanılır. Bir repertuarı yukarı taşımak için düzenleme penceresinde \"Uzantı ve hazırlık için kullan\" seçeneğini açın.",
-      "extensionBadge": "RepCheck uzantısı ve oyuncu hazırlığı tarafından kullanılıyor",
       "sectionSharedWithMe": "Benimle paylaşılanlar",
       "sectionSharedWithMeHint": "Diğer üyelerin sizinle paylaştığı repertuarlar.",
       "offlineSaveTooltip": "Repertuarı çevrimdışı kaydet (internetsiz antrenman)",
       "offlineRemoveTooltip": "Çevrimdışı kopyayı kaldır",
       "offlineSaved": "\"{{name}}\" çevrimdışı kaydedildi",
       "offlineRemoved": "\"{{name}}\" çevrimdışından kaldırıldı",
-      "offlineFailed": "Repertuar çevrimdışı kaydedilemedi",
-      "sectionRecent": "Geçen hafta",
-      "sectionRecentHint": "Son 7 günde çalışılan veya oluşturulan."
+      "offlineFailed": "Repertuar çevrimdışı kaydedilemedi"
     },
     "detail": {
       "parsing": "Repertuar okunuyor … {{total}} varyanttan {{done}}",
@@ -1310,8 +1297,6 @@
       "kind": "Kategori",
       "create": "Oluştur",
       "editTitle": "Repertuarı düzenle",
-      "useForExtension": "Uzantı ve hazırlık için kullan",
-      "useForExtensionHint": "Etkinleştirildiğinde tarayıcı uzantısı sapma tespiti için bu repertuarı kullanır ve oyuncu hazırlığı varyantlarını bir rakibe karşı antrenman varyantı olarak sunar.",
       "chessableCourseId": "Chessable kurs kimliği",
       "chessableCourseIdHint": "Chessable URL'sindeki sayısal kurs kimliği (ör. 12345). Bu repertuarı bir Chessable kursuna bağlar."
     },
@@ -1339,7 +1324,6 @@
       },
       "sr": {
         "reviewAll": "Vadesi gelen varyantları tekrarla",
-        "reviewShort": "Tekrarla",
         "learnShort": "Öğren",
         "flashcardsShort": "Bilgi kartları",
         "learnAll": "Yeni varyantları öğren",
@@ -1350,12 +1334,8 @@
         "review": "Tekrarla",
         "addToPool": "Alıştırma havuzuna ekle",
         "makeDue": "Şimdi vadesi gelsin",
-        "makeAllDue": "Hepsinin vadesi şimdi gelsin",
-        "addAll": "Hepsini havuza ekle",
         "pause": "Duraklat",
         "resume": "Devam et",
-        "pauseAll": "Hepsini duraklat",
-        "resumeAll": "Hepsini sürdür",
         "resetChapter": "İlerlemeyi sıfırla",
         "resetChapterConfirm": "“{{chapter}}” bölümündeki ilerleme sıfırlansın mı? {{count}} varyantın antrenman verileri silinecek ve bunlar yeniden yeni sayılacak.",
         "resetChapterConfirmOne": "“{{chapter}}” bölümündeki ilerleme sıfırlansın mı? Bu varyantın antrenman verileri silinecek ve yeniden yeni sayılacak.",
@@ -1491,7 +1471,7 @@
         "eloOpen": "fark etmez",
         "eloHint": "Lichess puanları basamaklara ayırır: 1800–2200, 1800 ile 2199 arası demektir (iki oyuncunun ortalaması).",
         "mastersHint": "Usta oyunları, 2200 ve üzeri puanlı oyuncuların tahta başı oyunlarıdır – orada ne puan ne de tempo filtrelenebilir.",
-        "scope": "Bu cihazda delik bulucu, antrenördeki „En sık önce”, ağaçtaki popülerlik ve analiz tahtasındaki explorer için geçerlidir.",
+        "scope": "Hesabında, tüm cihazlarında delik bulucu, antrenördeki „En sık önce”, ağaçtaki popülerlik ve analiz tahtasındaki explorer için geçerlidir.",
         "noSpeed": "En az bir tempo seçin."
       },
       "summary": {
@@ -2101,14 +2081,12 @@
     "calculate": "Hesapla",
     "browse": {
       "title": "Göz at",
-      "allChapters": "Tüm bölümler",
       "noChapter": "Bölümsüz",
       "lineCount": "{{count}} varyant",
       "lineCountOne": "{{count}} varyant",
       "empty": "Bu kursta varyant yok.",
       "line": "Varyant",
       "infoLine": "Açıklama varyantı (soru yok)",
-      "selectHint": "Görüntülemek için soldan bir varyant seçin.",
       "play": "Otomatik oynat",
       "pause": "Duraklat",
       "prevLine": "Önceki varyant",
@@ -3439,7 +3417,6 @@
     "title": "Kayıtlı oyunlar",
     "hint": "RepCheck tarayıcı eklentisiyle chess.com veya Lichess'ten kaydettiğiniz oyunlar burada görünür.",
     "empty": "Henüz kayıtlı oyun yok.",
-    "replay": "Tekrar oynat",
     "openInAnalysis": "Analizde aç",
     "share": "Paylaşım bağlantısını kopyala",
     "revokeShare": "Paylaşım bağlantısını iptal et",
@@ -3462,7 +3439,7 @@
     "notFound": "Bu oyun mevcut değil veya kaldırıldı.",
     "clubNoAccess": "Bu kulüp oyununu yalnızca kulüp üyeleri görebilir.",
     "toMyGames": "Oyunlarıma",
-    "deleteConfirm": "Bu kayıtlı oyun silinsin mi?",
+    "deleteConfirm": "“{{name}}” oyunu silinsin mi? Kayıtlı analizi de silinir.",
     "deleteError": "Oyun silinemedi.",
     "shared": {
       "notFound": "Bu paylaşılan oyun mevcut değil veya kaldırıldı."
@@ -3589,7 +3566,6 @@
       "master": "Bu pozisyondaki bir usta yorumuyla yazıldı: {{game}}",
       "masterBy": "açıklayan: {{name}}",
       "explaining": "Açıklamalar yazılıyor …",
-      "bookHint": "Repertuarınızda (eklenti ve hazırlık için işaretli)",
       "masterBookHint": "Açılış teorisi (usta oyunlarında oynanmış)",
       "lines": "Bilgisayar varyantları",
       "arrow": "En iyi hamle oku",
@@ -3641,7 +3617,6 @@
       "dismissHint": "Bu hatayı bir daha sorma – ör. ondan bir şey öğrenmiyorsanız. Oyun sayfasında yeniden gösterilebilir.",
       "restore": "{{count}} gizli – yeniden göster",
       "collection": {
-        "short": "Hataları tekrar oyna",
         "button": "Birden fazla oyundaki hataları tekrar oyna",
         "title": "Birden fazla oyundaki hataları tekrar oyna",
         "hint": "Bir platform/lig ve/veya mod/sezon seçin: bu seçimdeki analiz edilmiş oyunlarınızın tüm açık hataları tek bir tahtada art arda gelir.",
@@ -3679,7 +3654,6 @@
     },
     "col": {
       "players": "Oyuncular",
-      "result": "Sonuç",
       "accuracy": "İsabet",
       "moves": "Hamleler",
       "date": "Tarih"
@@ -3744,7 +3718,6 @@
     "pgnCopied": "PGN kopyalandı",
     "pgnCopyFailed": "PGN kopyalanamadı",
     "pgnUpload": {
-      "short": "Yükle",
       "button": "PGN yükle",
       "title": "PGN yükle",
       "hint": "Bir dosya seçin veya PGN'i yapıştırın – aynı anda birkaç oyun da olur.",
@@ -3769,12 +3742,8 @@
     },
     "clubImport": "Kulüp veritabanına ekle (LeagueHub)",
     "analyzeChoice": {
-      "title": "Oyunu analiz et",
       "engine": "Motorla",
-      "engineDesc": "Değerlendirme grafiği, hamle sınıfları ve hatalarınız – eskisi gibi.",
-      "blind": "Motorsuz",
-      "blindDesc": "Oyunda ve kendi varyantlarınızda değerlendirme olmadan gezinin. Bunlar sizin için kaydedilir ve arka planda analiz edilir (oyunun isabetine dahil değil); motoru istediğiniz zaman açıp kapatın.",
-      "remember": "Seçimimi hatırla (profilinizde değiştirin)"
+      "blind": "Motorsuz"
     },
     "summary": {
       "title": "Oyun özeti",
@@ -4018,8 +3987,6 @@
       "progressShort": "{{done}}/{{total}} analiz edildi",
       "bestShort": "{{best}}/{{rated}} en iyi"
     },
-    "withoutEngine": "Motorsuz",
-    "withEngine": "Motorla",
     "liveLoadFailed": "Canlı oyun yüklenemedi.",
     "nodesProgress": "{{nodes}}/{{goal}} düğüm",
     "nodes": "Düğüm"
@@ -5889,7 +5856,6 @@
       "against": "{{who}} karşısında antrenman varyantları",
       "title": "Antrenman varyantları",
       "sub": "– sizin varyantlarınız, en olası olan önce",
-      "noRepertoire": "Hazırlık için etkinleştirilmiş repertuar yok. RookHub'da “Repertuarlar” → Düzenle altında “Eklenti ve hazırlık için kullan” seçeneğini işaretleyin.",
       "repertoire": "Repertuar",
       "basisWhite": "Siz Beyazla – sayılan: {{who}} oyuncusunun Siyahla {{n}} oyunu.",
       "basisWhiteOne": "Siz Beyazla – sayılan: {{who}} oyuncusunun Siyahla {{n}} oyunu.",

@@ -2,10 +2,10 @@ import { NO_ERRORS_SCHEMA, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink, provideRouter } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
-import { MatMenuModule } from '@angular/material/menu';
-import { TestBed } from '@angular/core/testing';
-import { provideTranslateService, TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { SanPipe } from '../../shared/chess/san.pipe';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { provideTranslateService, TranslatePipe } from '@ngx-translate/core';
 import { CourseLanguageService } from './course-language.service';
 import { of, throwError } from 'rxjs';
 import { CourseBrowseComponent } from './course-browse.component';
@@ -16,19 +16,10 @@ import { SnackbarService } from '../../core/snackbar.service';
 import { AuthService } from '../../core/auth.service';
 import { FavoritesService } from '../../core/favorites.service';
 import { WorksheetService } from '../worksheets/worksheet.service';
-import { SendToWorksheetComponent } from '../worksheets/send-to-worksheet.component';
-import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
-import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
-import { BoardTapComponent } from '../../shared/move-nav/board-tap.component';
-import { PuzzleBoardComponent } from '../puzzles/puzzle-board.component';
-import { MoveNavComponent } from '../../shared/move-nav/move-nav.component';
-import { inFrame } from '../../testing/phone-frame';
-import { setDarkTheme, textContrast } from '../../testing/contrast';
 
 /**
- * Durchsehen-Ansicht: Gruppierung nach Kapitel, Kapitel-Filter, Zug-Durchsicht (goTo) inkl.
- * Kommentar-Rückwärtssuche und Orientierung aus der Startstellung, plus Linien-Navigation.
+ * Durchsehen-Ansicht: Gruppierung nach Kapitel, Kapitel-Filter, Orientierung, Linienwechsel. Lesen und Anmerken
+ * prüft `line-view.spec.ts`, den Aufbau der Linie `course-reading.spec.ts`.
  */
 describe('CourseBrowseComponent', () => {
   const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -59,11 +50,13 @@ describe('CourseBrowseComponent', () => {
     const favorites: any = opts.favService ?? { list: () => of(opts.favorites ?? []), add: () => of(true), remove: () => of(false) };
     const dialog: any = opts.dialog ?? { open: () => {} };
     const worksheets: any = { sendAndNotify: jasmine.createSpy('sendAndNotify') };
-    const comp = new CourseBrowseComponent(
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [{ provide: AuthService, useValue: { isLoggedIn: false } }, provideHttpClient(), provideHttpClientTesting(), provideTranslateService()] });
+    const comp = TestBed.runInInjectionContext(() => new CourseBrowseComponent(
       route, {} as any, courseService, { info: () => {} } as any, { instant: (k: string) => k } as any,
       auth, favorites, dialog, worksheets,
       new CourseLanguageService({ currentLang: () => 'de', getFallbackLang: () => 'en' } as any),
-    );
+    ));
     comp.ngOnInit();
     return comp;
   }
@@ -99,8 +92,7 @@ describe('CourseBrowseComponent', () => {
     expect(comp.groups.map(g => g.name)).toEqual(['Intro', 'Tactics']);
     expect(comp.groups[0].lines.length).toBe(2);
     expect(comp.selected?.id).toBe(1);
-    expect(comp.totalPlies).toBe(2);
-    expect(comp.sanMoves).toEqual(['e4', 'e5']);
+    expect(comp.reading.line().moves.map(m => m.san)).toEqual(['e4', 'e5']);
   });
 
   // Falz-Runde 16.10.: einspaltig (Handy 16–27 Bildschirme) sind die Kapitel Aufklapper
@@ -159,68 +151,47 @@ describe('CourseBrowseComponent', () => {
     expect(comp.lines).toEqual([]);
   });
 
-  it('steps through the line and resolves comments backwards; orientation from the start FEN', () => {
-    // Durchklicken 31.12.2026: der Kommentar einer von Hand eingefügten Stellung war nirgends zu sehen.
-    expect(build([line({ id: 1, moves: '', comment: 'Matt in 1' })]).comment).toBe('Matt in 1');
-    const comp = build([line({ id: 1, moveComments: { '-1': 'intro', '0': 'good' } })]);
-    expect(comp.orientation).toBe('white'); // white to move in the start position
-
-    comp.goTo(0);
-    expect(comp.comment).toBe('intro');   // ply -1 (intro)
-    comp.goTo(1);
-    expect(comp.comment).toBe('good');     // ply 0
-    comp.goTo(2);
-    expect(comp.comment).toBe('good');     // ply 1 has none → keeps last seen
-    expect(comp.lastMove).toEqual(['e7', 'e5']);
+  it('Schwarz am Zug: das Brett steht andersherum', () => {
+    expect(build([line({ id: 1 })]).orientation).toBe('white');
+    expect(build([line({ id: 1, fen: 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 23', moves: 'e7e5' })]).orientation).toBe('black');
   });
 
-  it('turns playable moves in a comment into clickable variation chips and previews them', () => {
-    const comp = build([line({ id: 1, moveComments: { '-1': 'Instead 1.d4 is also good.' } })]);
-    comp.goTo(0);
-    expect(comp.comment).toContain('d4');
-
-    const segs = comp.commentBlocks.flat();
-    const chip = segs.find(s => s.move);
-    expect(chip).toBeTruthy();
-    expect(chip!.move).toContain('d4');
-
-    comp.previewVariationMove(chip!);
-    expect(comp.variationPreview).not.toBeNull();
-    expect(comp.variationPreview!.fen).toBe(chip!.fen!);
-
-    comp.goTo(1); // stepping ends the preview
-    expect(comp.variationPreview).toBeNull();
+  it('der Kommentar einer von Hand eingefügten Stellung ist zu lesen', () => {
+    expect(build([line({ id: 1, moves: '', comment: 'Matt in 1' })]).reading.line().intro).toBe('Matt in 1');
   });
 
-  it('numbers the move strip from the line FEN (Black to move, move 23), not „1." with White first', () => {
-    // Chessable-Kurslinie ab einer Partiestellung: Schwarz am Zug im 23. Zug.
-    const fen = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 23';
-    const comp = build([line({ id: 1, fen, moves: 'e7e5 g1f3 b8c6' })]);
-    expect(comp.sanMoves).toEqual(['e5', 'Nf3', 'Nc6']);
-    expect(comp.moveNumbers).toEqual(['23…', '24.', null]);
-
-    // Linie ab der Grundstellung: wie bisher „1." vor Weiß.
-    const start = build([line({ id: 2 })]);
-    expect(start.moveNumbers).toEqual(['1.', null]);
+  it('die Rundenangabe wiederholt nicht die Nummer der Linie', () => {
+    const comp = build([line({ id: 1, round: '1' }), line({ id: 2, round: '7.3' })]);
+    expect(comp.lines.map(l => comp.lineLabel(l))).toEqual([null, '7.3']);
   });
 
-  it('renders an illegal-FEN pattern line (no king) without throwing, stepping by coordinates', () => {
-    // Chessable-Muster-/Info-Diagramme sind bewusst illegal (hier ohne Könige); chess.js verwirft sie.
-    const badFen = '8/5pp1/6P1/8/8/8/8/7R w - - 0 1';
-    const comp = build([line({
-      id: 1, fen: badFen, moves: 'h1h8 g6f7',
-      moveComments: { '-1': 'Pattern: 1.Rh8+ wins.' },
-    })]);
-    expect(comp.selected?.id).toBe(1);
-    expect(comp.orientation).toBe('white');       // aus dem 2. FEN-Feld
-    expect(comp.sanMoves).toEqual(['h1h8', 'g6f7']);   // kein SAN ableitbar → roher UCI-Zug
-    expect(comp.boardFen).toBe(badFen);
-    expect(() => comp.commentBlocks).not.toThrow();
-    comp.goTo(1);
-    expect(comp.boardFen).toBe('7R/5pp1/6P1/8/8/8/8/8 b - - 0 1');
-    expect(comp.lastMove).toEqual(['h1', 'h8']);
-    expect(comp.comment).toBe('Pattern: 1.Rh8+ wins.');
+  it('Muster-Diagramm ohne König: ansehen ja, darauf ziehen und speichern nein', () => {
+    const comp = build([line({ id: 1, fen: '8/5pp1/6P1/8/8/8/8/7R w - - 0 1', moves: 'h1h8 g6f7' }), line({ id: 2 })]);
+    expect([comp.playable, comp.store()!.state()]).toEqual([false, null]);
+    comp.nextLine();
+    expect(comp.playable).toBeTrue();
   });
+
+  it('Aufgabenblatt: Stellung auf dem Brett mit dem Rest der Kurslinie; in einer Variante ohne Lösung', () => {
+    const comp = build([line({ id: 4, moves: 'e2e4 e7e5 g1f3', moveComments: { '0': 'Auch 1. d4 geht.' } })]);
+    const sent = () => ((comp as any).worksheets.sendAndNotify as jasmine.Spy).calls.mostRecent().args[1][0];
+    comp.reading.goTo(0, 0);
+    comp.sendPositionToWorksheet(null);
+    expect([sent().orientation, sent().solutionMoves, sent().sourceId]).toEqual(['black', 'e7e5 g1f3', 4]);
+    comp.reading.down(comp.splitComment);
+    comp.sendPositionToWorksheet(null);
+    expect([sent().fen.split(' ')[0], sent().solutionMoves]).toEqual(['rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR', '']);
+  });
+
+  it('spielt die Linie ab und hält an, sobald man selbst blättert', fakeAsync(() => {
+    const comp = build([line({ id: 1, moves: 'e2e4 e7e5 g1f3 b8c6' })]);
+    comp.toggleAutoplay();
+    tick(2200);
+    expect([comp.reading.index(), comp.autoplay()]).toEqual([1, true]);
+    comp.reading.goTo(0, 0);
+    tick(1100);
+    expect([comp.reading.index(), comp.autoplay()]).toEqual([0, false]);
+  }));
 
   it('reports per-line status (solved ✓ / failed ✗ / none) from the loaded line status', () => {
     const comp = build(
@@ -288,12 +259,13 @@ describe('CourseBrowseComponent', () => {
         getFlashcardMarks: () => of({ lineIds: [] }),
         getTranslations: () => of({ sourceLanguage: 'en', languages: [{ language: 'de', linesTranslated: 2, linesTotal: 2 }] }),
       };
-      const comp = new CourseBrowseComponent(
+      TestBed.configureTestingModule({ providers: [{ provide: AuthService, useValue: { isLoggedIn: false } }, provideHttpClient(), provideHttpClientTesting(), provideTranslateService()] });
+      const comp = TestBed.runInInjectionContext(() => new CourseBrowseComponent(
         route, {} as any, courseService, { info: () => {} } as any,
         { instant: (k: string) => k } as any, { isLoggedIn: true } as any, { list: () => of([]) } as any, {} as any,
         { sendAndNotify: () => {} } as any,
         new CourseLanguageService({ currentLang: () => 'de', getFallbackLang: () => 'en' } as any),
-      );
+      ));
       comp.ngOnInit();
       return { comp, langs };
     }
@@ -335,40 +307,28 @@ describe('CourseBrowseComponent', () => {
         line({ id: 2, moves: 'e2e4 e7e5 g1f3', moveComments: { '1': lang === 'en' ? 'english' : 'deutsch' } }),
       ]);
       comp.selectLine(comp.lines[1]);
-      comp.goTo(2);
-      expect(comp.comment).toBe('deutsch');
+      comp.reading.goTo(0, 1);
+      expect(comp.reading.move()?.comment).toBe('deutsch');
       comp.pickLanguage('en');
       expect(langs).toEqual(['de', 'en']);
       expect(comp.selected?.id).toBe(2);
-      expect(comp.plyIndex).toBe(2);
-      expect(comp.comment).toBe('english');
+      expect(comp.reading.index()).toBe(1);
+      expect(comp.reading.move()?.comment).toBe('english');
     });
   });
 
-  it('Tasten: ↓/→/Esc gehen durch die Varianten im Kommentar, Bild↓ wechselt immer die Linie, ↓ nur ohne Variante', () => {
-    const comp = build([line({ id: 1, moveComments: { '-1': 'Instead 1.d4 is also good, or 1.c4 e5.' } }), line({ id: 2 }), line({ id: 3 })]);
-    const press = (key: string, shiftKey = false) => comp.onKeyDown(new KeyboardEvent('keydown', { key, shiftKey, cancelable: true }));
-    press('ArrowDown');
-    expect([comp.selected?.id, comp.variationPreview?.lastMove]).toEqual([1, ['d2', 'd4']] as never);
-    press('ArrowDown');
-    expect(comp.variationPreview?.lastMove).toEqual(['c2', 'c4']);
-    press('ArrowRight');
-    expect(comp.variationPreview?.lastMove).toEqual(['e7', 'e5']);
-    press('Escape');
-    expect([comp.variationPreview, comp.plyIndex]).toEqual([null, 0]);
-    press('End');
-    expect(comp.plyIndex).toBe(2);
+  it('Tasten: Bild↓ und Umschalt+↓ wechseln immer die Linie, ↓ nur ohne Variante', () => {
+    const comp = build([line({ id: 1, moveComments: { '-1': 'Instead 1.d4 is also good.' } }), line({ id: 2 }), line({ id: 3 })]);
+    const press = (key: string, shiftKey = false) => { const e = new KeyboardEvent('keydown', { key, shiftKey, cancelable: true }); comp.onKeyDown(e); return e.defaultPrevented; };
+    expect([press('ArrowDown'), comp.selected?.id]).withContext('die Variante gehört der Ansicht').toEqual([false, 1]);
     press('PageDown');
     expect(comp.selected?.id).toBe(2);
     press('ArrowDown');
     expect(comp.selected?.id).toBe(3);
-    press('PageUp');
-    expect(comp.selected?.id).toBe(2);
-    press('ArrowUp', true);
-    press('ArrowDown');
-    expect([comp.selected?.id, !!comp.variationPreview]).toEqual([1, true]);
-    press('ArrowDown', true);
-    expect([comp.selected?.id, comp.variationPreview]).withContext('Umschalt+↓ auch aus der Variante').toEqual([2, null]);
+    press('PageUp'); press('ArrowUp', true);
+    expect(comp.selected?.id).toBe(1);
+    comp.reading.down(comp.splitComment);
+    expect([press('ArrowUp'), press('ArrowDown', true), comp.selected?.id]).withContext('Umschalt+↓ auch aus der Variante').toEqual([false, true, 2]);
   });
 
   // Codereview 2026-09-29 (F3-015): Pfeil runter im offenen Menue „An Aufgabenblatt" waehlte das Ziel UND sprang zur
@@ -403,44 +363,8 @@ describe('CourseBrowseComponent', () => {
   });
 });
 
-/** UI-Sweep 2026-10-11 (d2-rk-browse-*): Brett ist die Hauptsache — am Handy vor der Liste, groß mit der Höhe wachsend. */
 describe('CourseBrowseComponent Layout', () => {
   const css = ((CourseBrowseComponent as any).ɵcmp.styles as string[]).join('\n').replace(/\s+/g, ' ');
-  it('Linienliste rollt nie waagrecht', () => {
-    expect(css).toMatch(/\.line-list[^{]*\{[^}]*overflow: hidden auto/);
-  });
-  it('stellt einspaltig das Brett vor die Linienliste und kürzt am Handy den Titel', () => {
-    const single = css.slice(css.indexOf('@media (max-width: 899.98px)'));
-    expect(single).toMatch(/\.board-pane[^{]*\{ ?order: -1/);
-    const mobile = css.slice(css.indexOf('@media (max-width: 768px)'));
-    expect(mobile).toContain('text-overflow: ellipsis');
-  });
-  // b1-rk-browse-tablet-eng (DESIGN 4.2/5.12): einspaltig bis 899.98 px, Brett mittig bis Fensterhöhe.
-  // b1-rk-browse-liste-kasten-einspaltig (DESIGN 5.3): einspaltig läuft die Liste mit der Seite, Kapitelköpfe kleben.
-  it('einspaltig bis 899.98 px: Liste ohne eigenen Kasten, Brett bis Fensterhöhe, Kapitelköpfe kleben', () => {
-    const plain = css.replace(/\[_ngcontent-%COMP%\]/g, '').replace(/%NS%/g, '');
-    const at = plain.indexOf('@media (max-width: 899.98px)');
-    expect(at).toBeGreaterThan(-1);
-    const single = plain.slice(at, plain.indexOf('@media', at + 10));
-    expect(single).toMatch(/\.browse-body \{ ?flex-direction: column/);
-    expect(single).toMatch(/\.line-list \{[^}]*max-height: none;[^}]*overflow: visible/);
-    expect(single).not.toContain('260px');
-    expect(single).toMatch(/\.chapter-head \{[^}]*position: sticky; top: 0/);
-    expect(single).toMatch(/\.board-pane \{ ?--browse-board: ?min\(100%, ?max\(320px, ?(calc\()?100vh - 300px\)?\)\)/);
-    // die 768-px-Stufe stellt das Layout nicht mehr um
-    const tab = plain.slice(plain.indexOf('@media (max-width: 768px)'));
-    expect(tab.slice(0, tab.indexOf('}', tab.indexOf('}') + 1))).not.toContain('flex-direction');
-  });
-  // UI-Sweep z1 (z1-rk-browse-titel) + z3 (z3-rk-browse-symbolknopf): unter 600 px Titel auf zwei Zeilen,
-  // die Flashcards-Knöpfe wandern ausgeschrieben ins ⋮-Menü.
-  it('lässt dem Titel am Handy zwei Zeilen und legt Flashcards ins ⋮-Menü', () => {
-    const phone = css.slice(css.indexOf('@media (max-width: 599.98px)'));
-    expect(phone).toContain('-webkit-line-clamp: 2');
-    expect(phone).toMatch(/\.fc-btn[^{]*\{ ?display: none/);
-    expect(phone).toMatch(/\.fc-menu-btn[^{]*\{ ?display: inline-flex/);
-    const desk = css.slice(0, css.indexOf('@media (max-width: 599.98px)'));
-    expect(desk).toMatch(/\.fc-menu-btn[^{]*\{ ?display: none/);
-  });
   // d5-rk-browse-linienzeile-tippziel-klein: am Handy/Touch Linienzeile, Kästchen-Trefferfläche und Herz/Teilen ≥ 44 px.
   it('gibt Linienzeilen am Handy/Touch 44-px-Tippziele', () => {
     const plain = css.replace(/\[_ngcontent-%COMP%\]/g, '').replace(/%NS%/g, '');
@@ -463,7 +387,7 @@ describe('CourseBrowseComponent Layout', () => {
           getBookPuzzles: () => of([{ id: 7, lineId: 'l', bookFileName: 'b.pgn', round: '1', fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', moves: 'e2e4' }]),
           getChapters: () => of([]), getLineStatus: () => of({ solvedIds: [], failedIds: [] }),
           getFlashcardMarks: () => of({ lineIds: [] }), setFlashcardMark: setMark } },
-        { provide: PreferencesService, useValue: { boardTheme: 'brown', pieceSet: 'cburnett' } },
+        provideHttpClient(), provideHttpClientTesting(), { provide: PreferencesService, useValue: { boardTheme: 'brown', pieceSet: 'cburnett' } },
         { provide: SnackbarService, useValue: { info: () => {} } },
         { provide: AuthService, useValue: { isLoggedIn: false } },
         { provide: FavoritesService, useValue: { list: () => of([]) } },
@@ -471,7 +395,7 @@ describe('CourseBrowseComponent Layout', () => {
         { provide: WorksheetService, useValue: {} },
       ],
     });
-    TestBed.overrideComponent(CourseBrowseComponent, { set: { imports: [CommonModule, TranslatePipe, MatMenuModule, SanPipe], schemas: [NO_ERRORS_SCHEMA] } });
+    TestBed.overrideComponent(CourseBrowseComponent, { set: { imports: [CommonModule, TranslatePipe], schemas: [NO_ERRORS_SCHEMA] } });
     const fixture = TestBed.createComponent(CourseBrowseComponent);
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
@@ -494,7 +418,7 @@ describe('CourseBrowseComponent Layout', () => {
           getBookPuzzles: () => of([{ id: 7, lineId: 'l', bookFileName: 'b.pgn', round: '1', fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', moves: '' }]),
           getChapters: () => of([]), getLineStatus: () => of({ solvedIds: [], failedIds: [] }),
           getFlashcardMarks: () => of({ lineIds: [] }), setFlashcardMark: () => of({ marked: true }) } },
-        { provide: PreferencesService, useValue: { boardTheme: 'brown', pieceSet: 'cburnett' } },
+        provideHttpClient(), provideHttpClientTesting(), { provide: PreferencesService, useValue: { boardTheme: 'brown', pieceSet: 'cburnett' } },
         { provide: SnackbarService, useValue: { info: () => {} } },
         { provide: AuthService, useValue: { isLoggedIn: false } },
         { provide: FavoritesService, useValue: { list: () => of([]) } },
@@ -502,11 +426,11 @@ describe('CourseBrowseComponent Layout', () => {
         { provide: WorksheetService, useValue: {} },
       ],
     });
-    TestBed.overrideComponent(CourseBrowseComponent, { set: { imports: [CommonModule, TranslatePipe, MatMenuModule, SanPipe], schemas: [NO_ERRORS_SCHEMA] } });
+    TestBed.overrideComponent(CourseBrowseComponent, { set: { imports: [CommonModule, TranslatePipe], schemas: [NO_ERRORS_SCHEMA] } });
     const fixture = TestBed.createComponent(CourseBrowseComponent);
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
-    const play = el.querySelector('.controls > button') as HTMLButtonElement;
+    const play = el.querySelector('button.autoplay') as HTMLButtonElement;
     expect(play.querySelector('mat-icon')!.textContent).toContain('play_arrow');
     expect(play.disabled).toBeTrue();
     TestBed.resetTestingModule();
@@ -524,7 +448,7 @@ describe('CourseBrowseComponent Layout', () => {
           getBookPuzzles: () => of([{ id: 7, lineId: 'l', bookFileName: 'b.pgn', round: '1', fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', moves: 'e2e4' }]),
           getChapters: () => of([]), getLineStatus: () => of({ solvedIds: [7], failedIds: [] }),
           getFlashcardMarks: () => of({ lineIds: [] }), setFlashcardMark: () => of({ marked: true }) } },
-        { provide: PreferencesService, useValue: { boardTheme: 'brown', pieceSet: 'cburnett' } },
+        provideHttpClient(), provideHttpClientTesting(), { provide: PreferencesService, useValue: { boardTheme: 'brown', pieceSet: 'cburnett' } },
         { provide: SnackbarService, useValue: { info: () => {} } },
         { provide: AuthService, useValue: { isLoggedIn: false } },
         { provide: FavoritesService, useValue: { list: () => of([]) } },
@@ -532,7 +456,7 @@ describe('CourseBrowseComponent Layout', () => {
         { provide: WorksheetService, useValue: {} },
       ],
     });
-    TestBed.overrideComponent(CourseBrowseComponent, { set: { imports: [CommonModule, TranslatePipe, MatMenuModule, SanPipe], schemas: [NO_ERRORS_SCHEMA] } });
+    TestBed.overrideComponent(CourseBrowseComponent, { set: { imports: [CommonModule, TranslatePipe], schemas: [NO_ERRORS_SCHEMA] } });
     const fixture = TestBed.createComponent(CourseBrowseComponent);
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
@@ -541,53 +465,6 @@ describe('CourseBrowseComponent Layout', () => {
     expect(item.getAttribute('aria-current')).toBe('true');
     expect(item.querySelector('.status-icon .sr-only')!.textContent!.trim()).toBe('courses.browse.solved');
     TestBed.resetTestingModule();
-  });
-
-  // UI-Sweep v1 (v1-rk-browse-zugliste-handy-abgeschnitten): Zugleiste ohne eigenen Scrollkasten (DESIGN 5.11).
-  it('sperrt die Zugleiste nicht in einen Scrollkasten', () => {
-    const plain = css.replace(/\[_ngcontent-%COMP%\]/g, '');
-    const strip = plain.match(/\.move-strip \{[^}]*\}/)![0];
-    expect(strip).not.toContain('max-height');
-    expect(strip).not.toContain('overflow');
-  });
-  // v1-rk-course-comment-ueberschrift-angeklebt: abgesetzte Kapitelüberschrift im Kommentar fett.
-  it('setzt eine Überschrift im Kommentar fett', () => {
-    expect(css.replace(/\[_ngcontent-%COMP%\]/g, '')).toMatch(/\.comment-card p\.cmt-heading[^{]*\{[^}]*font-weight: 700/);
-  });
-  // v1-rk-browse-zugliste-englische-notation: Zugleiste in den Figurenbuchstaben der Oberflächensprache (DESIGN 5.14).
-  it('gibt die Zugleiste über die SanPipe aus (deutsch „Sc3")', () => {
-    const deps = (CourseBrowseComponent as any).ɵcmp.dependencies;
-    const list = typeof deps === 'function' ? deps() : deps;
-    expect(list.some((d: any) => d === SanPipe || d?.ɵpipe?.name === 'san')).toBeTrue();
-    TestBed.resetTestingModule();
-    TestBed.configureTestingModule({ providers: [provideTranslateService({ fallbackLang: 'en' })] });
-    TestBed.inject(TranslateService).use('de');
-    const pipe = TestBed.runInInjectionContext(() => new SanPipe());
-    expect(pipe.transform('Nc3')).toBe('Sc3');
-  });
-  // a1-rk-browse-laptop-linienknoepfe-falz: Untergrenze 400 px statt 560 px — am Laptop (768 px hoch) folgt das Brett
-  // der Höhe, „Vorige/Nächste Linie“ bleiben über der Falz.
-  it('bindet die Brettbreite an die Fensterhöhe (bis 820 px, Untergrenze 400 px)', () => {
-    expect(css).toMatch(/\.board-pane[^{]*\{[^}]*browse-board: ?min\(60vw, ?max\(400px, ?(calc\()?100vh - 324px[^}]*820px/);
-    expect(css).not.toContain('max(560px');
-  });
-  // a1-rk-zugnummer-allein: Zugnummer und weißer Zug in einem nicht umbrechenden Stück (DESIGN 5.13).
-  it('hält Zugnummer und weißen Zug beim Umbruch zusammen', () => {
-    const plain = css.replace(/\[_ngcontent-%COMP%\]/g, '');
-    expect(plain).toMatch(/\.move-pair \{[^}]*display: inline-flex[^}]*white-space: nowrap/);
-    const def = (CourseBrowseComponent as any).ɵcmp;
-    const consts = typeof def.consts === 'function' ? def.consts() : def.consts;
-    expect(JSON.stringify(consts)).toContain('move-pair');
-  });
-  // a1-rk-browse-breitstufe (DESIGN 4.1): ab 2400 px breites Token, Brett + Zugleiste + Kommentar bis Fensterhöhe.
-  it('nimmt ab 2400 px die Breitbild-Stufe, Brett höchstens bis zur Fensterhöhe', () => {
-    const plain = css.replace(/\[_ngcontent-%COMP%\]/g, '').replace(/%NS%/g, '');
-    const at = plain.indexOf('@media (min-width: 2400px)');
-    expect(at).toBeGreaterThan(-1);
-    const wide = plain.slice(at);
-    expect(wide).toMatch(/\.browse-container \{ ?max-width: min\(var\(--page-max-width-wide, 1880px\), 96vw\)/);
-    expect(wide).toMatch(/\.board-pane \{ ?--browse-board: ?min\(60vw, ?(calc\()?100vh - 324px\)?\)/);
-    expect(plain.slice(0, at)).not.toContain('--page-max-width-wide');
   });
 
   // Nutzerwunsch 29.11.: Linie → Linienübersicht des Kurses → Kursliste. Der Pfeil führt eine Stufe hoch zur Kursseite,
@@ -605,7 +482,7 @@ describe('CourseBrowseComponent Layout', () => {
             getBookPuzzles: () => of([]), getChapters: () => of([{ index: 2, name: 'Intro' }]),
             getLineStatus: () => of({ solvedIds: [], failedIds: [] }),
             getFlashcardMarks: () => of({ lineIds: [] }), setFlashcardMark: () => of({ marked: true }) } },
-          { provide: PreferencesService, useValue: { boardTheme: 'brown', pieceSet: 'cburnett' } },
+          provideHttpClient(), provideHttpClientTesting(), { provide: PreferencesService, useValue: { boardTheme: 'brown', pieceSet: 'cburnett' } },
           { provide: SnackbarService, useValue: { info: () => {} } },
           { provide: AuthService, useValue: { isLoggedIn: true } },
           { provide: FavoritesService, useValue: { list: () => of([]) } },
@@ -613,127 +490,13 @@ describe('CourseBrowseComponent Layout', () => {
           { provide: WorksheetService, useValue: {} },
         ],
       });
-      TestBed.overrideComponent(CourseBrowseComponent, { set: { imports: [CommonModule, TranslatePipe, MatMenuModule, SanPipe, RouterLink], schemas: [NO_ERRORS_SCHEMA] } });
+      TestBed.overrideComponent(CourseBrowseComponent, { set: { imports: [CommonModule, TranslatePipe, RouterLink], schemas: [NO_ERRORS_SCHEMA] } });
       const fixture = TestBed.createComponent(CourseBrowseComponent);
       fixture.detectChanges();
-      const back = (fixture.nativeElement as HTMLElement).querySelector('.browse-head a.back-btn') as HTMLAnchorElement;
+      const back = (fixture.nativeElement as HTMLElement).querySelector('a.back-btn') as HTMLAnchorElement;
       expect(back).withContext('Zurück-Pfeil als Link').not.toBeNull();
       expect(back.getAttribute('href')).toBe(href);
       TestBed.resetTestingModule();
     });
   }
-
-  // Mit app-move-nav ist die Leiste 348 px (Maus) bzw. 364 px (Finger) breit: sie ragte am Handy aus dem Fenster und im
-  // App-Vollbild quer (Spalte 342 px) links aus der Spalte. Gemessen mit den echten Knöpfen und Stilen im iframe.
-  describe('Zugleiste im Fenster', () => {
-    function render(): HTMLElement {
-      TestBed.resetTestingModule();
-      TestBed.configureTestingModule({
-        providers: [
-          provideTranslateService({ fallbackLang: 'en' }),
-          { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: (k: string) => k === 'bookId' ? '5' : null } } } },
-          { provide: Router, useValue: {} },
-          { provide: CourseService, useValue: {
-            getBookPuzzles: () => of([{ id: 7, lineId: 'l', bookFileName: 'b.pgn', round: '1',
-              fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', moves: 'e2e4 e7e5' }]), getChapters: () => of([]),
-            getLineStatus: () => of({ solvedIds: [], failedIds: [] }), getFlashcardMarks: () => of({ lineIds: [] }) } },
-          { provide: PreferencesService, useValue: { boardTheme: 'brown', pieceSet: 'cburnett' } },
-          { provide: SnackbarService, useValue: { info: () => {} } },
-          { provide: AuthService, useValue: { isLoggedIn: false } },
-          { provide: FavoritesService, useValue: { list: () => of([]) } },
-          { provide: MatDialog, useValue: { open: () => {} } },
-          { provide: WorksheetService, useValue: {} },
-        ],
-      });
-      TestBed.overrideComponent(CourseBrowseComponent, { set: { schemas: [NO_ERRORS_SCHEMA], imports: [CommonModule, TranslatePipe,
-        MatMenuModule, MatButtonModule, MatIconModule, IconLabelDirective, SanPipe, MoveNavComponent, BoardTapComponent, PuzzleBoardComponent, SendToWorksheetComponent] } });
-      const fixture = TestBed.createComponent(CourseBrowseComponent);
-      fixture.detectChanges();
-      return fixture.nativeElement as HTMLElement;
-    }
-
-    function bar(root: HTMLElement) {
-      const buttons = [...root.querySelectorAll<HTMLElement>('.controls button')].map(b => b.getBoundingClientRect());
-      return {
-        count: buttons.length, left: Math.min(...buttons.map(r => r.left)), right: Math.max(...buttons.map(r => r.right)),
-        nav: root.querySelector('.nav-end')!.getBoundingClientRect().width, rows: new Set(buttons.map(r => Math.round(r.top + r.height / 2))).size,
-        column: root.querySelector('.board-side')!.getBoundingClientRect(), board: root.querySelector('.board-wrap')!.getBoundingClientRect().width,
-      };
-    }
-
-    afterEach(() => TestBed.resetTestingModule());
-
-    it('d16: einspaltig ragt die Linienliste nicht über die Seite', () => {
-      for (const width of [390, 820]) {
-        const m = inFrame(render(), width, root => ({
-          list: root.querySelector('.line-list')!.getBoundingClientRect().right,
-          body: root.querySelector('.browse-body')!.getBoundingClientRect().right,
-        }));
-        expect(m.list).withContext(width + ' px').toBeLessThanOrEqual(m.body + 0.5);
-      }
-    });
-
-    it('d16: Teilen-Symbol deutlich sichtbar (≥ 3:1, hell und dunkel)', () => {
-      const el = render();
-      document.body.appendChild(el);
-      try {
-        for (const dark of [false, true]) {
-          const was = setDarkTheme(dark);
-          try { expect(textContrast(el.querySelector('.line-action')!)).withContext(dark ? 'dunkel' : 'hell').toBeGreaterThanOrEqual(3); }
-          finally { setDarkTheme(was); }
-        }
-      } finally { el.remove(); }
-    });
-
-    // d15-rk-browse-zugfolge-brettkante / -linienliste-ohne-weiterscroll-schatten
-    for (const [width, height] of [[820, 1180], [1366, 768], [1920, 1080]]) {
-      it(`${width} × ${height}: die Zugfolge beginnt und endet an der Brettkante; Schatten nur neben dem Brett`, () => {
-        const m = inFrame(render(), width, root => ({
-          board: root.querySelector('.board-wrap')!.getBoundingClientRect(), strip: root.querySelector('.move-strip')!.getBoundingClientRect(),
-          shadow: getComputedStyle(root.querySelector('aside.line-list.rh-scroll-hint-y')!).backgroundImage,
-        }), height);
-        expect(Math.abs(m.strip.left - m.board.left)).toBeLessThanOrEqual(1);
-        expect(Math.abs(m.strip.right - m.board.right)).toBeLessThanOrEqual(1);
-        if (width < 900) expect(m.shadow).toBe('none'); else expect(m.shadow).toContain('radial-gradient');
-      });
-    }
-
-    it('Tippzonen am Handy genau über dem Brett, nicht über dem, was darunter steht', () => {
-      const m = inFrame(render(), 390, root => {
-        // Das Brett ist quadratisch und so breit wie seine Hülle; seine eigene Höhe trägt es in der Kopie noch von der breiten Seite.
-        const size = root.querySelector('.board-wrap')!.getBoundingClientRect().width, bottom = root.querySelector('.cg-wrap')!.getBoundingClientRect().bottom;
-        return [...root.querySelectorAll('.board-tap')].map(z => z.getBoundingClientRect())
-          .map(z => [z.width > 0, Math.abs(z.height - size) < 2, Math.abs(z.bottom - bottom) < 2]);
-      }, 844, true);
-      expect(m).toEqual([[true, true, true], [true, true, true]]);
-    });
-
-    for (const finger of [true, false]) {
-      const pointer = finger ? 'Finger' : 'Maus';
-      for (const width of [260, 320, 340, 360, 390, 412]) {
-        it(`${width} px, ${pointer}: kein Knopf außerhalb, Tippflächen unverändert`, () => {
-          const m = inFrame(render(), width, bar, 844, finger);
-          expect(m.count).toBe(6);
-          expect(m.left).toBeGreaterThanOrEqual(0);
-          expect(m.right).toBeLessThanOrEqual(width);
-          expect(m.nav).toBe(finger ? 48 : 44);
-          if (width >= 360) expect(m.rows).withContext('Zeilen').toBe(1);
-        });
-      }
-
-      for (const [width, height] of [[960, 720], [1024, 768], [1280, 960]]) {
-        it(`App-Vollbild quer ${width} × ${height}, ${pointer}: eine Zeile, ganz in der Spalte, Brett so groß wie vorher`, () => {
-          const el = render();
-          el.classList.add('app-fullscreen');
-          const m = inFrame(el, width, bar, height, finger);
-          expect(m.left).toBeGreaterThanOrEqual(m.column.left);
-          expect(m.right).toBeLessThanOrEqual(m.column.right);
-          expect(m.column.right).toBeLessThanOrEqual(width);
-          expect(m.rows).toBe(1);
-          expect(m.nav).toBe(finger ? 48 : 44);
-          expect(Math.round(m.board)).toBe(Math.min(height - 16, width - 370));
-        });
-      }
-    }
-  });
 });

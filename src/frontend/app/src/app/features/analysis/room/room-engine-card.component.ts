@@ -1,10 +1,8 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { TranslatePipe } from '@ngx-translate/core';
-import { HelpHintComponent } from '../../../shared/help-hint/help-hint.component';
 import { SanPipe } from '../../../shared/chess/san.pipe';
 import { EngineDisplayLine, uciLineToSan } from '../engine-lines.util';
 import type { AnalysisLine } from '../analysis-engine.service';
@@ -43,7 +41,6 @@ export function toSharedLines(lines: readonly AnalysisLine[]): SharedEngineLine[
 
 /**
  * Engine im Analyseraum (Phase 3) — alles, was über die eigene Engine-Karte hinausgeht:
- * - Leitung/Besitz: Engine-Stufe für alle anderen („Frei“, „Nur Bewertung“, „Aus“);
  * - Leitung: „Meine Engine zeigen“ (die eigene Ausgabe geht gedrosselt an alle);
  * - alle anderen: die geteilten Linien als „Engine von X“ (nur zur selben Stellung) bzw. der Hinweis, dass die Engine aus ist.
  * Reine Darstellung; die Raumseite schickt die Operationen.
@@ -52,22 +49,11 @@ export function toSharedLines(lines: readonly AnalysisLine[]): SharedEngineLine[
   selector: 'app-room-engine-card',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonToggleModule, MatCardModule, MatIconModule, MatSlideToggleModule, TranslatePipe, HelpHintComponent, SanPipe],
+  imports: [MatCardModule, MatIconModule, MatSlideToggleModule, TranslatePipe, SanPipe],
   template: `
-    @if (canSetLevel() || canShare() || shared() || sharingElsewhere() || level() !== 'free') {
+    @if (canShare() || shared() || sharingElsewhere() || level() !== 'free') {
       <mat-card class="room-engine-card"><mat-card-content>
-        @if (canSetLevel()) {
-          <div class="level-row">
-            <span class="level-label" id="room-engine-level">{{ 'analysisRoom.engine.level' | translate }}</span>
-            <mat-button-toggle-group class="level" [value]="level()" (change)="levelChange.emit($event.value)"
-                                     aria-labelledby="room-engine-level">
-              <mat-button-toggle value="free">{{ 'analysisRoom.engine.free' | translate }}</mat-button-toggle>
-              <mat-button-toggle value="eval">{{ 'analysisRoom.engine.eval' | translate }}</mat-button-toggle>
-              <mat-button-toggle value="off">{{ 'analysisRoom.engine.off' | translate }}</mat-button-toggle>
-            </mat-button-toggle-group>
-            <app-help-hint [text]="'analysisRoom.engine.levelHint' | translate" />
-          </div>
-        } @else if (level() !== 'free') {
+        @if (level() !== 'free' && !canShare()) {
           <p class="locked" role="status"><mat-icon aria-hidden="true">lock</mat-icon>
             {{ (level() === 'off' ? 'analysisRoom.engine.lockedOff' : 'analysisRoom.engine.lockedEval') | translate }}</p>
         }
@@ -100,8 +86,6 @@ export function toSharedLines(lines: readonly AnalysisLine[]): SharedEngineLine[
   `,
   styles: [`
     :host { display: block; }
-    .level-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
-    .level-label { font-weight: 500; }
     .locked { display: flex; align-items: center; gap: 6px; margin: 0 0 4px; }
     .share-toggle { display: block; }
     .hint { margin: 4px 0 0; color: var(--mat-sys-on-surface-variant); font-size: 0.875rem; }
@@ -117,7 +101,6 @@ export function toSharedLines(lines: readonly AnalysisLine[]): SharedEngineLine[
 })
 export class RoomEngineCardComponent {
   readonly level = input<RoomEngineLevel>('free');
-  readonly canSetLevel = input(false);
   readonly canShare = input(false);
   readonly sharing = input(false);
   readonly ownEngineOn = input(false);
@@ -126,6 +109,5 @@ export class RoomEngineCardComponent {
   readonly lines = input<EngineDisplayLine[]>([]);
   /** Jemand teilt, aber zu einer anderen Stellung. */
   readonly sharingElsewhere = input(false);
-  readonly levelChange = output<RoomEngineLevel>();
   readonly shareChange = output<boolean>();
 }

@@ -1,6 +1,7 @@
 import { parsePgnText } from '../../shared/pgn-viewer/pgn-parser';
 import { TrainerKeyActions, handleTrainerKey, trainerShortcuts } from './repertoire-trainer-keys';
 import { TrainerReading } from './repertoire-trainer-reading';
+import { TrainerFrame } from './repertoire-trainer-frame';
 import { LineComments } from './reading-comment.util';
 import { TrainerPeek } from './repertoire-trainer-peek';
 import { TrainerSteps } from './repertoire-trainer-steps';
@@ -32,7 +33,7 @@ describe('Tasten im Repertoire-Trainer', () => {
         line: () => s.currentLine, ply: () => s.movesInLine.length - 1, parts: ply => comments.parts(s.currentLine, ply),
         show: (ply, parts, part) => peek.showCommentMove(s.currentLine!, ply, parts, part, null), endPeek: () => peek.close(),
       }),
-      learning: false, taker: { can: () => true, take: () => undefined, taken: () => null, draft: () => null, canNote: () => true, note: line => calls.push(`kommentar ${line}`) },
+      lookupFree: false, frame: new TrainerFrame(() => false), canSplit: true, toggleSecondBoard: () => calls.push('zwei'), taker: { can: () => true, take: () => undefined, taken: () => null, draft: () => null, canNote: () => true, note: line => calls.push(`kommentar ${line}`) },
     };
   });
 
@@ -55,10 +56,19 @@ describe('Tasten im Repertoire-Trainer', () => {
     if (page.peek.isOpen) expect(offered('out', 'advance', 'hint', 'engine')).toEqual(['out', 'advance']);
   });
 
-  it('N = Kommentar, nur beim Lernen; auf dem zweiten Brett selbst gezogen gehört er dorthin', () => {
+  it('Z = zweites Brett; die Reiter erst, wenn sie nichts mehr verraten', () => {
     s.start(parsePgnText(PGN));
-    expect(press('n')).toBeFalse();
-    page.learning = true;
+    press('z');
+    expect([calls, press('3'), page.frame.lookup]).toEqual([['zwei'], false, false]);
+    page.lookupFree = true;
+    expect([press('3'), page.frame.lookup]).toEqual([true, true]);
+    press('1');
+    expect(page.frame.lookup).toBeFalse();
+    localStorage.removeItem('rookhub_trainer_tab');
+  });
+
+  it('N = Kommentar; auf dem zweiten Brett selbst gezogen gehört er dorthin', () => {
+    s.start(parsePgnText(PGN));
     move('e2', 'e4');
     timers.splice(0).forEach(t => t());
     press('n');

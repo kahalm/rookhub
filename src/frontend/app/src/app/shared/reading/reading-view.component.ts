@@ -26,6 +26,7 @@ import { ReadingCursor } from './reading-cursor';
 import { readingKey, readingShortcuts } from './reading-keys';
 import { ReadingMovesComponent } from './reading-moves.component';
 import { CommentSplitter, moveLabel } from './reading.util';
+import { NoteLineComponent } from './note-line.component';
 import { VariationBoardComponent, VariationStep } from './variation-board.component';
 
 /** `1` = Kommentare stehen im Text der Notation, sonst neben dem Brett. */
@@ -58,20 +59,22 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     NgComponentOutlet, NgTemplateOutlet, EngineToggleComponent, MatButtonModule, MatIconModule, TranslatePipe, SanPipe, IconLabelDirective, ChessBoardComponent, BoardTapComponent, MoveNavComponent,
-    BottomTabsComponent, ReadingCommentComponent, ReadingMovesComponent, VariationBoardComponent, HeightHandleComponent, BoardLayoutMenuComponent, ShortcutKeyPipe,
+    BottomTabsComponent, ReadingCommentComponent, ReadingMovesComponent, VariationBoardComponent, NoteLineComponent, HeightHandleComponent, BoardLayoutMenuComponent, ShortcutKeyPipe,
   ],
   host: { '[class.phone]': 'phone()', '[class.flow]': 'flow()', '[class.engine-on]': '!!engine()?.on()', '[class.below]': "layout() === 'below'", '[class.columns]': "layout() === 'columns'", '(window:keydown)': 'onKeyDown($event)' },
   template: `
     @let c = cursor();
     <div class="board-col">
       @let main = apart() ? c.mainPosition() : c.position();
-      <div class="boards" [class.pair]="pair()">
+      <div class="boards" [class.pair]="pair()" [class.beside]="beside()">
         <div class="board-wrap">
+          @if (beside()) { <span class="board-name">{{ 'boardView.main' | translate: { move: mainName() } | san:'text' }}</span> }
           <app-chess-board [fen]="main.fen" [lastMove]="main.lastMove" [flipped]="flipped()" [arrows]="apart() ? mainArrows() : arrows()" [badge]="badge()" [fullscreenMode]="pair() ? 'none' : 'board'"
-                           [playable]="second() === 'pair' && !apart()" [clickToMove]="false" (userMove)="c.explore([$event.san])" />
+                           [playable]="!!second() && !apart()" [clickToMove]="false" (userMove)="c.explore([$event.san])" />
           <app-board-tap [always]="phone()" (previous)="mainStep(-1)" (next)="mainStep(1)" />
         </div>
-        @if (pair()) { <app-variation-board compact [view]="variation()!" (play)="c.explore([$event.san], $event.fen)" [taker]="taker()" [flipped]="flipped()" [arrows]="arrows()" (step)="onVariation($event)" (pick)="c.pick($event)" /> }
+        @if (pair()) { <app-variation-board [view]="variation()!" (play)="c.explore([$event.san], $event.fen)" [taker]="taker()" [flipped]="flipped()" [arrows]="arrows()" (step)="onVariation($event)" (pick)="c.pick($event)" /> }
+        @if (beside()) { <app-variation-board part="board" [view]="variation()!" (play)="c.explore([$event.san], $event.fen)" [flipped]="flipped()" [arrows]="apart() ? arrows() : []" /> }
       </div>
       <div class="nav">
         <div class="switches">
@@ -88,9 +91,10 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
           @if (!phone() && !inDialog && !flow()) { <app-board-layout-menu /> }
         </div>
         <div class="steps">
-          <app-move-nav keys [atStart]="mainAtStart()" [atEnd]="mainAtEnd()" (first)="mainStep(-1 / 0)" (previous)="mainStep(-1)" (next)="mainStep(1)" (last)="mainStep(1 / 0)" />
+          <app-move-nav keys [class.big]="flow()" [atStart]="c.atStart()" [atEnd]="c.atEnd()" (first)="mainStep(-1 / 0)" (previous)="mainStep(-1)" (next)="mainStep(1)" (last)="mainStep(1 / 0)" />
         </div>
       </div>
+      @if (flow() && !phone() && taker(); as t) { <app-note-line [taker]="t" [line]="noteLine()" [can]="t.canNote(noteLine())" [move]="noteName()" /> }
       @if (layout() === 'below') { <ng-container [ngTemplateOutlet]="commentBox" /> }
       @if (!phone() && extras(); as more) { <div class="extras"><ng-container [ngTemplateOutlet]="more" /></div> }
     </div>
@@ -118,13 +122,12 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
         @if (layout() !== 'columns') { <ng-container [ngTemplateOutlet]="engineBox" /> }
       </div>
       @if (!phone() && !flow() && layout() === 'beside' && ((commented() && !inText()) || engine()?.on())) { <app-height-handle [box]="info" [withEngine]="!!engine()?.on()" /> }
-      @if (!phone() || shownTab() === 'moves') {
-        <div class="moves-row" [class.two]="second() === 'beside'">
+      @if (beside()) { <app-variation-board part="info" [view]="variation()!" [taker]="taker()" (step)="onVariation($event)" (pick)="c.pick($event)" /> }
+      @if (above(); as top) { <div class="above" [class.full]="hideMoves()"><ng-container [ngTemplateOutlet]="top" /></div> }
+      @if (!hideMoves() && (!phone() || shownTab() === 'moves')) {
         <div class="box moves-box rh-scroll-hint-y">
           @if (lead(); as before) { <ng-container [ngTemplateOutlet]="before" /> }
           <app-reading-moves [notes]="notes()" [note]="note()" [cursor]="c" [known]="known()" [split]="split()" [flow]="flow()" [inText]="!phone() && inText()" [single]="phone() && !flow()" />
-        </div>
-        @if (second() === 'beside') { <app-variation-board [view]="variation()!" (play)="c.explore([$event.san], $event.fen)" [taker]="taker()" [flipped]="flipped()" [arrows]="apart() ? arrows() : []" (step)="onVariation($event)" (pick)="c.pick($event)" /> }
         </div>
       }
       @if (phone() && extras(); as more) {
@@ -189,14 +192,17 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
       :host(:not(.phone)) .side:has(.info.sized) .moves-box { min-height: 120px; }
     }
     .moves-box { flex: 1 1 0; min-height: 0; padding: 8px 12px; }
-    .boards, .moves-row { display: contents; }
+    .above { order: 1; display: flex; flex-direction: column; min-width: 0; }
+    .above.full { flex: 1 1 0; min-height: 0; }
+    app-note-line { display: none; }
+    .board-name { position: absolute; top: 0; left: 72px; right: 72px; height: 24px; font-size: 0.8125rem; line-height: 24px; text-align: center; pointer-events: none;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--mat-sys-on-surface-variant); }
+    .boards { display: contents; }
     @media (max-width: 375.98px) { :host { --nav-finger: 44px; } .steps, .switches { gap: 0; } }
     @media (max-width: 359.98px) { :host { --nav-finger: 40px; } .switches { --mat-icon-button-state-layer-size: 36px; } }
     .boards.pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
     :host .boards.pair .board-wrap { width: 100%; }
-    .moves-row.two { order: 2; flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) clamp(200px, 44%, 360px); border-top: 1px solid var(--mat-sys-outline-variant); }
-    :host(.flow) .side .moves-row.two .box { order: 0; border: 0; }
-    .moves-row.two app-variation-board { container-type: size; padding: 8px 12px 0 4px; overflow: hidden auto; }
+    .boards.beside { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
 
     /* Andere Aufteilungen (BoardLayoutService). Alles endet am unteren Fensterrand, im hohen Fenster mit dem Brett. */
     :host { --bottom: 138px; }
@@ -215,13 +221,24 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
       .board-col { width: min(100%, var(--reading-board, 480px), max(300px, calc(100vh - 460px))); margin: 0 auto; }
       .side { height: auto; min-height: 0; }
       .comment-box, :host(.engine-on) .comment-box { flex: none; height: 180px; }
-      .moves-box { flex: none; max-height: 60vh; }
+      .moves-box, .above.full { flex: none; max-height: 60vh; }
     }
 
     /* Lesetext: Kopf, Text und Fuß sind EIN Feld. */
     :host(.flow) .side { gap: 0; border: 1px solid var(--mat-sys-outline-variant); border-radius: 8px; box-sizing: border-box; overflow: hidden; }
     :host(.flow) .side .box { border-width: 1px 0 0; border-radius: 0; }
     :host(.flow) .foot { gap: 0; }
+    /* Lesetext am breiten Schirm: wie die Brettansicht, Blättern mittig, dahinter die Schalter, darunter die Kommentarzeile. */
+    @media (min-width: 900px) {
+      :host(.flow) { gap: 20px; grid-template-columns: var(--reading-boards, var(--reading-board, 480px)) minmax(0, 1fr); }
+      :host(.flow) .side { border: 0; border-radius: 0; gap: 8px; }
+      :host(.flow) .side .box { border-width: 1px; border-radius: 0 0 10px 10px; }
+      :host(.flow) .above { margin-bottom: -8px; }
+      :host(.flow) app-note-line { display: block; margin-top: 8px; }
+      :host(.flow) .write { display: none; }
+      :host(.flow) .nav { display: flex; justify-content: center; gap: 12px; }
+      :host(.flow) .steps { order: -1; }
+    }
     @media (min-width: 600px) and (max-width: 899.98px) { :host(.flow) .moves-box { height: 180px; } }
 
     /* Handy: Brett, Zugleiste und Reiter stehen fest, dazwischen scrollt EIN Bereich. */
@@ -230,12 +247,14 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
     :host(.phone) .board-wrap { width: max(200px, min(100%, var(--reading-phone-board, calc(100dvh - 400px)))); margin: 0 auto; }
     :host(.phone) .nav { margin: 0; padding: 4px 0; }
     :host(.phone) .side { flex: 1 1 0; gap: 0; height: auto; min-height: 0; }
-    :host(.phone) .trail, :host(.phone) .moves-box { order: 0; }
+    :host(.phone) .trail, :host(.phone) .above, :host(.phone) .moves-box { order: 0; }
     :host(.phone) .trail { border: 0; border-radius: 0; }
     :host(.phone) .box { flex: 1 1 0; height: auto; min-height: 0; max-height: none; padding: 10px 14px; border: 0; border-radius: 0;
       border-top: 1px solid var(--mat-sys-outline-variant); }
     :host(.phone) .engine-box { padding: 8px 12px; border-top: 1px solid var(--mat-sys-outline-variant); }
+    :host(.phone) .above.full { flex: 1 1 0; max-height: none; }
     :host(.flow.phone) .side { width: auto; margin: 0 8px 8px; }
+    :host(.flow.phone) .engine-box { padding-bottom: 0; }
     :host(.phone) .extras { margin: 0; }
     :host(.phone) .extras.off { display: none; }
     :host(.phone) app-bottom-tabs { flex: none; padding-bottom: env(safe-area-inset-bottom);
@@ -260,6 +279,10 @@ export class ReadingViewComponent {
   /** Von der Seite: Kopf und Fuß der Spalte neben dem Brett und Schalter vor den eigenen. */
   readonly head = input<TemplateRef<unknown> | null>(null);
   readonly foot = input<TemplateRef<unknown> | null>(null);
+  /** Direkt über den Zügen (Reiter, Verzweigungen). */
+  readonly above = input<TemplateRef<unknown> | null>(null);
+  /** Ein anderer Reiter ist offen, die Seite zeigt seinen Inhalt in {@link above}. */
+  readonly hideMoves = input(false);
   readonly switches = input<TemplateRef<unknown> | null>(null);
 
   /** Je Halbzug der Hauptlinie: schon aus anderen Linien bekannt. Diese stehen blass da, am ersten neuen beginnt die Marke. */
@@ -273,11 +296,10 @@ export class ReadingViewComponent {
   readonly variation = computed(() => this.second() ? this.cursor().variation(this.split()) : null);
   /** Die Variante läuft auf dem zweiten Brett, das große bleibt bei der Linie. */
   readonly apart = computed(() => !!this.variation()?.position);
+  /** Zwei gleich große Bretter nebeneinander. */
+  readonly beside = computed(() => this.second() === 'beside');
+  readonly mainName = computed(() => { const c = this.cursor(), m = c.lines()[0].moves[c.mainIndex()]; return m ? moveLabel(m) : '–'; });
   readonly pair = computed(() => this.second() === 'pair' && this.apart());
-  /** Die Leiste unter dem großen Brett gehört dann der Linie. */
-  private readonly mainOnly = computed(() => this.second() === 'beside' && this.apart());
-  readonly mainAtStart = computed(() => this.mainOnly() ? this.cursor().mainIndex() < 0 : this.cursor().atStart());
-  readonly mainAtEnd = computed(() => this.mainOnly() ? this.cursor().mainIndex() >= this.cursor().lines()[0].moves.length - 1 : this.cursor().atEnd());
 
   readonly engine = signal<ReadingEngine | null>(null);
   /** Ausprobierte Züge übernehmen und Kommentare schreiben (`injectMoveTaker` in features/repertoire); ohne = nicht möglich. */
@@ -316,11 +338,10 @@ export class ReadingViewComponent {
 
   mainArrows(): BoardArrow[] { return this.cursor().mainPosition().arrows as BoardArrow[]; }
 
-  /** Schritt der Leiste unter dem großen Brett; ±∞ = Anfang und Ende. */
+  /** Schritt der Leiste unter den Brettern; ±∞ = Anfang und Ende. */
   mainStep(by: number): void {
     const c = this.cursor();
-    if (this.mainOnly()) c.goTo(0, c.mainIndex() + by);
-    else if (Number.isFinite(by)) { if (by < 0) c.previous(); else c.next(); }
+    if (Number.isFinite(by)) { if (by < 0) c.previous(); else c.next(); }
     else if (by < 0) c.first(); else c.last();
   }
 
@@ -356,7 +377,9 @@ export class ReadingViewComponent {
   }
 
   /** Die Taste meint den eigenen Zug auf dem zweiten Brett, sonst den der Linie. */
-  private noteLine(): boolean { return this.apart() && !this.cursor().own(); }
+  noteLine(): boolean { return this.apart() && !this.cursor().own(); }
+
+  noteName(): string { return this.noteLine() || !this.cursor().preview() ? (this.cursor().move() ? moveLabel(this.cursor().move()!) : '') : this.cursor().part()?.move ?? ''; }
 
   onKeyDown(event: KeyboardEvent): void {
     if (!isBoardHotkey(event, this.host)) return;

@@ -157,6 +157,20 @@ describe('RepertoireTrainerComponent (gerendert, Lernmodus)', () => {
   });
 
   // d4-rk-lernen-anweisung-widerspruch
+  it('Leseansicht: ein eingeschalteter Schalter ist auch dort gefüllt', async () => {
+    const el = await render('[Event "Rep"]\n[White "1.e4"]\n[Black "Chapter A"]\n\n1. e4 {Zentrum.} e5 2. Nf3 *');
+    el.style.setProperty('--mat-sys-secondary-container', 'rgb(1, 2, 3)');
+    document.body.appendChild(el);
+    try {
+      const fill = () => getComputedStyle(el.querySelector('.reading-switch')!).backgroundColor;
+      expect(fill()).not.toBe('rgb(1, 2, 3)');
+      lastFixture!.componentInstance.toggleReading();
+      lastFixture!.componentRef.injector.get(ChangeDetectorRef).markForCheck(); lastFixture!.detectChanges();
+      expect(el.querySelector('app-reading-view .reading-switch')).not.toBeNull();
+      expect(fill()).toBe('rgb(1, 2, 3)');
+    } finally { el.remove(); }
+  });
+
   it('LEARN_SHOW (Trainer spielt vor, Brett gesperrt): kein „spiel …“-Imperativ', async () => {
     // Mit Kommentar hält LEARN_SHOW bis zum Weitertippen (ohne springt es nach 1 s zurück).
     const el = await render('[Event "Rep"]\n[White "1.e4"]\n[Black "Chapter A"]\n\n1. e4 {Zentrum.} e5 2. Nf3 *');
@@ -192,8 +206,22 @@ describe('RepertoireTrainerComponent (gerendert, Lernmodus)', () => {
     s.phase = 'LINE_DONE'; s.currentPly = 3;
     lastFixture!.componentRef.injector.get(ChangeDetectorRef).markForCheck(); lastFixture!.detectChanges();
     expect(el.querySelector('.prompt')).toBeNull();
-    const weiter = el.querySelector('.line-done > button')!;
-    expect(weiter.compareDocumentPosition(el.querySelector('.review')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const weiter = el.querySelector('.comment-hold button')!;
+    expect(weiter.compareDocumentPosition(el.querySelector('.line-done')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('Abschluss: nach einer einzelnen Linie heißt es nicht „Alle Linien gelernt“', async () => {
+    const line = (moves: string) => `[Event "Rep"]\n[White "x"]\n[Black "Chapter A"]\n\n${moves} *`;
+    const done = async (pgn: string) => {
+      const el = await render(pgn), trainer = lastFixture!.componentInstance as unknown as { s: { phase: string } };
+      trainer.s.phase = 'DONE';
+      lastFixture!.componentRef.injector.get(ChangeDetectorRef).markForCheck(); lastFixture!.detectChanges();
+      const text = el.querySelector('.learn-done')!.textContent!.trim();
+      TestBed.resetTestingModule();
+      return text;
+    };
+    expect(await done(line('1. e4 e5 2. Nf3'))).toBe('repertoireTrainer.learnDoneOne');
+    expect(await done(line('1. e4 e5 2. Nf3') + '\n\n' + line('1. d4 d5 2. c4'))).toBe('repertoireTrainer.learnDone');
   });
 
   it('Weitertippen: am Touchgerät ein Satz ohne Tasten (d15-rk-trainer-tastaturhinweis-handy)', async () => {
@@ -207,7 +235,7 @@ describe('RepertoireTrainerComponent (gerendert, Lernmodus)', () => {
     expect(visible(true)).toEqual(['repertoireTrainer.tapToContinueTouch']);
 
     s.phase = 'LINE_DONE'; s.currentPly = 3; s.reviewPly = 3; refresh();
-    expect(visible(false)).toEqual(['repertoireTrainer.reviewKeys', 'repertoireTrainer.pressToContinue']);
+    expect(visible(false)).withContext('am Handy ohne Tasten').toEqual([]);
     expect(visible(true)).toEqual(['repertoireTrainer.pressToContinueTouch']);
   });
 
@@ -411,11 +439,13 @@ describe('RepertoireTrainerComponent Brettgröße (a1)', () => {
   }
 
   // a1-rk-trainer-brett-hoehe, b1-rk-trainer-brett-1920
-  it('neben der Spalte: Brett bis Fensterhöhe − 250 px und 820 px, Leseansicht genauso breit, beides mittig', () => {
-    const w = block('@media(min-width:900px){');
-    expect(w).toMatch(/--trainer-board:max\(300px,min\(820px,(calc\()?100vh-250px\)?,calc\(100vw-var\(--beside,420px\)\)\)\)/);
-    expect(css).toMatch(/app-reading-view(\[[^\]]*\])?\{--reading-board:var\(--trainer-board\)/);
-    expect(css).toMatch(/\.play(\[[^\]]*\])?,app-reading-view(\[[^\]]*\])?:not\(\.columns\)(\[[^\]]*\])?\{max-width:calc\(var\(--trainer-board\)\+16px\+var\(--trainer-side\)\);margin:0auto/);
+  it('ein und zwei Bretter: die Leseansicht nimmt genau dieselben Maße', () => {
+    const w = block('@media(min-width:900px){[_nghost');
+    expect(w).toContain('--boards:calc(2*var(--trainer-board)+16px)');
+    // Über zwei Brettern steht je eine Namenszeile; ohne sie im Abzug rollte die Seite um ein paar Pixel.
+    expect(w).toContain('--used:324px');
+    expect(css).toMatch(/app-reading-view(\[[^\]]*\])?\{--reading-board:var\(--trainer-board\);--reading-boards:var\(--boards\)/);
+    expect(css).toMatch(/\.play(\[[^\]]*\])?,app-reading-view(\[[^\]]*\])?\{min-height:calc\(100vh-196px\)/);
   });
 
   it('einspaltig: am Handy volle Inhaltsbreite, am Tablet bis Fensterhöhe − 540 px (Kommentar und Knopf über der Falz)', () => {
@@ -424,9 +454,8 @@ describe('RepertoireTrainerComponent Brettgröße (a1)', () => {
   });
 
   // a1-rk-trainer-ultrawide-brett
-  it('ab 2400 px Brett bis Fensterhöhe (≤ 1 100 px), Seitenspalte ≤ 640 px', () => {
-    expect(css).toMatch(/--trainer-board:max\(400px,min\(1100px,(calc\()?100vh-250px\)?\)\);--trainer-side:640px/);
-    expect(css.slice(0, css.indexOf('@media(min-width:2400px)'))).not.toContain('1100px');
+  it('ab 2400 px dürfen beide Bretter größer werden', () => {
+    expect(css).toMatch(/@media\(min-width:2400px\)\{[^{]*\{--page:min\(96vw,2560px\);--board-max:1080px;--two-max:1080px/);
   });
 });
 
@@ -470,6 +499,13 @@ describe('RepertoireTrainerComponent Ladefehler (G3-003)', () => {
     fixture.detectChanges();
     expect(getPgn).toHaveBeenCalledTimes(2);
     expect(el.querySelector('app-load-error')).toBeNull();
+  });
+
+  it('leeres Repertoire: kein „Alle Linien in den Pool“', async () => {
+    const fixture = await render(() => of(''));
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('repertoireTrainer.nothingInPool');
+    expect(el.textContent).not.toContain('repertoireTrainer.addAllToPool');
   });
 
   it('404/403: eigener Text „gibt es nicht (mehr)“, ohne Erneut-Knopf und ohne Pool-Knopf', async () => {

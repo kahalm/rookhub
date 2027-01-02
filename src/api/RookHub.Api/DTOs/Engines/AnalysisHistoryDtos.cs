@@ -21,6 +21,9 @@ public class AnalysisTreeNodeDto
     public string? V { get; set; }
     /// <summary>Eigener Kommentar zur Stellung nach dem Zug (höchstens <c>AnalysisHistoryService.MaxCommentLength</c>).</summary>
     public string? C { get; set; }
+    /// <summary>Nur im Analyseraum: Teilnehmer-Kennung dessen, der den Zug dort hinzugefügt hat (ohne = stand schon da).</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? B { get; set; }
 }
 
 public class AnalysisTreeDto

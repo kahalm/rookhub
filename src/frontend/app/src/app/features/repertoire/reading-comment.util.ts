@@ -1,6 +1,6 @@
 import type { ParsedGame } from '../../shared/pgn-viewer/pgn-parser';
 import { CommentPart, CommentSplitter, splitOwnComment, withOwnComment } from '../../shared/reading/reading.util';
-import { isOwnLine } from '../../shared/own-line-tag';
+import { isWrittenLine } from '../../shared/own-line-tag';
 import { plyComment } from './repertoire-trainer-line-view.util';
 import { buildCommentSegments } from '../puzzles/comment-variation.util';
 
@@ -32,7 +32,7 @@ export class LineComments {
     if (!parts) {
       const text = plyComment(line, ply).replace(/\[%[^\]]*\]/g, '').trim();
       const own = this.own(line, ply);
-      parts = splitOwnComment(own ? withOwnComment(isOwnLine(line) ? '' : text, own) : text, t => splitLineComment(t, line.fens[0], line.moves.map(m => m.from + m.to + (m.promotion ?? '')), ply + 1));
+      parts = splitOwnComment(own ? withOwnComment(isWrittenLine(line) ? '' : text, own) : text, t => splitLineComment(t, line.fens[0], line.moves.map(m => m.from + m.to + (m.promotion ?? '')), ply + 1));
       byPly.set(ply, parts);
     }
     return parts;

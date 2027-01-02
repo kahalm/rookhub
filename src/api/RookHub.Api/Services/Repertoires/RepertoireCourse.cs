@@ -1,5 +1,8 @@
 using System.Linq.Expressions;
+using Microsoft.EntityFrameworkCore;
+using RookHub.Api.Data;
 using RookHub.Api.Models;
+using RookHub.Api.Services.Chessable;
 
 namespace RookHub.Api.Services.Repertoires;
 
@@ -18,4 +21,10 @@ internal static class RepertoireCourse
             || f.FileName.StartsWith("chessly-")
             || f.FileName.StartsWith("chessiverse-")
             || f.FileName.StartsWith("chesscom-")));
+
+    /// <summary>Wie <see cref="Rule"/>, dazu ältere Chessable-Dateien ohne Kennung, erkennbar am Namen: für alles, was die hochgeladene
+    /// Datei verändert, denn ein erneutes Holen des Kurses ersetzt sie.</summary>
+    public static async Task<bool> IsAsync(AppDbContext db, Repertoire rep, IEnumerable<string> fileNames, CancellationToken ct) =>
+        ImportReprocessService.ResolveRepertoireBid(rep.ChessableCourseId, fileNames) != null
+        || await db.Repertoires.Where(Rule).AnyAsync(r => r.Id == rep.Id, ct);
 }

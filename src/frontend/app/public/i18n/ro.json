@@ -916,11 +916,6 @@
       "uiScaleDiag": "Verificare dispozitiv: metoda {{mode}}, layout {{layout}} px din ecran de {{screen}} px, mărirea a avut efect: {{ok}}"
     },
     "displayNameHint": "Afișat celorlalți în loc de „{{username}}”.",
-    "analyzeChoice": {
-      "title": "Analizează partida",
-      "ask": "Întreabă de fiecare dată",
-      "hint": "Ce face „Analizează partida” – întreabă, mereu cu motor sau mereu fără. Se aplică pe toate dispozitivele tale."
-    },
     "summaryLanguage": {
       "title": "Limba rezumatelor de partidă",
       "sameAsUi": "La fel ca interfața",
@@ -1261,14 +1256,13 @@
       "fileCount": "{{count}} fișiere",
       "fileCountOne": "{{count}} fișier",
       "public": "Public",
-      "private": "Privat",
       "searchPlaceholder": "Caută repertorii…",
       "noMatch": "Niciun repertoriu nu corespunde cu „{{query}}”.",
       "open": "Deschide",
       "empty": "Niciun repertoriu încă. Creează unul pentru a începe!",
       "loadFailed": "Încărcarea repertoriilor a eșuat",
       "createFailed": "Crearea repertoriului a eșuat",
-      "deleteConfirm": "Ștergi acest repertoriu?",
+      "deleteConfirm": "Ștergi repertoriul „{{name}}”?",
       "deleteFailed": "Ștergerea repertoriului a eșuat",
       "convertToCourse": "Transformă în curs",
       "convertedToCourse": "Repertoriu mutat într-un curs: {{name}}",
@@ -1281,20 +1275,13 @@
       "newShort": "Nou",
       "infoLabel": "Despre RepCheck și aceste secțiuni",
       "extHintLink": "Află mai multe în ajutor",
-      "sectionExtension": "Pentru RepCheck și pregătire",
-      "sectionExtensionHint": "Repertorii cu care extensia RepCheck compară pe chess.com / Lichess și pe care pregătirea pentru adversar le oferă ca variante de antrenament.",
-      "sectionOther": "Alte repertorii",
-      "sectionOtherHint": "Nefolosite nici de RepCheck, nici de pregătirea pentru adversar. Activează „Folosește pentru extensie și pregătire” în dialogul de editare ca să muți un repertoriu mai sus.",
-      "extensionBadge": "Folosit de extensia RepCheck și de pregătirea pentru adversar",
       "sectionSharedWithMe": "Partajate cu mine",
       "sectionSharedWithMeHint": "Repertorii pe care alți membri ți le-au partajat.",
       "offlineSaveTooltip": "Salvează repertoriul offline (antrenament fără internet)",
       "offlineRemoveTooltip": "Elimină copia offline",
       "offlineSaved": "„{{name}}” salvat offline",
       "offlineRemoved": "„{{name}}” eliminat din offline",
-      "offlineFailed": "Repertoriul nu a putut fi salvat offline",
-      "sectionRecent": "Ultima săptămână",
-      "sectionRecentHint": "Antrenat sau creat în ultimele 7 zile."
+      "offlineFailed": "Repertoriul nu a putut fi salvat offline"
     },
     "detail": {
       "parsing": "Se citește repertoriul … {{done}} din {{total}} variante",
@@ -1310,8 +1297,6 @@
       "kind": "Categorie",
       "create": "Creează",
       "editTitle": "Editare repertoriu",
-      "useForExtension": "Folosește pentru extensie și pregătire",
-      "useForExtensionHint": "Când este activat, extensia de browser folosește acest repertoriu pentru detectarea abaterilor, iar pregătirea pentru adversar îi oferă variantele ca variante de antrenament.",
       "chessableCourseId": "ID curs Chessable",
       "chessableCourseIdHint": "ID-ul numeric al cursului din URL-ul Chessable (de ex. 12345). Asociază acest repertoriu cu un curs Chessable."
     },
@@ -1339,7 +1324,6 @@
       },
       "sr": {
         "reviewAll": "Recapitulează variantele scadente",
-        "reviewShort": "Recapitulează",
         "learnShort": "Învață",
         "flashcardsShort": "Cartonașe",
         "learnAll": "Învață variante noi",
@@ -1350,12 +1334,8 @@
         "review": "Recapitulează",
         "addToPool": "Adaugă în setul de exersare",
         "makeDue": "Fă scadentă acum",
-        "makeAllDue": "Fă-le pe toate scadente acum",
-        "addAll": "Adaugă toate în set",
         "pause": "Pauză",
         "resume": "Reia",
-        "pauseAll": "Pune toate pe pauză",
-        "resumeAll": "Reia toate",
         "resetChapter": "Resetează progresul",
         "resetChapterConfirm": "Resetezi progresul din capitolul „{{chapter}}”? Datele de antrenament vor fi șterse (număr de linii: {{count}}), iar liniile vor fi considerate din nou noi.",
         "resetChapterConfirmOne": "Resetezi progresul din capitolul „{{chapter}}”? Datele de antrenament ale acestei linii vor fi șterse, iar linia va fi considerată din nou nouă.",
@@ -1491,7 +1471,7 @@
         "eloOpen": "oricare",
         "eloHint": "Lichess grupează ratingul pe trepte: 1800–2200 înseamnă de la 1800 la 2199 (media celor doi jucători).",
         "mastersHint": "Partidele de maeștri sunt partide la tablă ale jucătorilor cu rating de 2200 sau mai mult – acolo nu se pot filtra nici ratingul, nici ritmul.",
-        "scope": "Se aplică pe acest dispozitiv pentru căutătorul de goluri, „Cele mai frecvente întâi” din antrenor, popularitatea din arbore și explorerul de pe tabla de analiză.",
+        "scope": "Se aplică în contul tău, pe toate dispozitivele, pentru căutătorul de goluri, „Cele mai frecvente întâi” din antrenor, popularitatea din arbore și explorerul de pe tabla de analiză.",
         "noSpeed": "Alege cel puțin un ritm."
       },
       "summary": {
@@ -2101,14 +2081,12 @@
     "calculate": "Calculează",
     "browse": {
       "title": "Răsfoiește",
-      "allChapters": "Toate capitolele",
       "noChapter": "Fără capitol",
       "lineCount": "{{count}} variante",
       "lineCountOne": "{{count}} variantă",
       "empty": "Acest curs nu are variante.",
       "line": "Variantă",
       "infoLine": "Variantă explicativă (fără test)",
-      "selectHint": "Alege o variantă din stânga ca s-o vezi.",
       "play": "Redare automată",
       "pause": "Pauză",
       "prevLine": "Varianta anterioară",
@@ -3439,7 +3417,6 @@
     "title": "Partide salvate",
     "hint": "Aici apar partidele pe care le salvezi de pe chess.com sau Lichess cu extensia de browser RepCheck.",
     "empty": "Încă nicio partidă salvată.",
-    "replay": "Rejoacă",
     "openInAnalysis": "Deschide în analiză",
     "share": "Copiază linkul de partajare",
     "revokeShare": "Revocă linkul de partajare",
@@ -3462,7 +3439,7 @@
     "notFound": "Această partidă nu există sau a fost eliminată.",
     "clubNoAccess": "Doar membrii clubului pot vedea această partidă de club.",
     "toMyGames": "La partidele mele",
-    "deleteConfirm": "Ștergi această partidă salvată?",
+    "deleteConfirm": "Ștergi partida „{{name}}”? Se șterge și analiza salvată.",
     "deleteError": "Partida nu a putut fi ștearsă.",
     "shared": {
       "notFound": "Această partidă partajată nu există sau a fost eliminată."
@@ -3589,7 +3566,6 @@
       "master": "Scris cu comentariul unui maestru la această poziție: {{game}}",
       "masterBy": "comentat de {{name}}",
       "explaining": "Se scriu explicațiile …",
-      "bookHint": "În repertoriul tău (marcat pentru extensie și pregătire)",
       "masterBookHint": "Teoria deschiderilor (jucată în partide de maeștri)",
       "lines": "Variante de computer",
       "arrow": "Săgeata celei mai bune mutări",
@@ -3641,7 +3617,6 @@
       "dismissHint": "Nu mai întreba niciodată această greșeală – de ex. dacă nu înveți nimic din ea. Poate fi arătată din nou pe pagina partidei.",
       "restore": "{{count}} ascunse – arată din nou",
       "collection": {
-        "short": "Rejoacă greșelile",
         "button": "Rejoacă greșelile din mai multe partide",
         "title": "Rejoacă greșelile din mai multe partide",
         "hint": "Alege o platformă/ligă și/sau un mod/sezon: toate greșelile deschise ale partidelor tale analizate din această selecție vin una după alta pe o singură tablă.",
@@ -3679,7 +3654,6 @@
     },
     "col": {
       "players": "Jucători",
-      "result": "Rezultat",
       "accuracy": "Precizie",
       "moves": "Mutări",
       "date": "Dată"
@@ -3744,7 +3718,6 @@
     "pgnCopied": "PGN copiat",
     "pgnCopyFailed": "PGN-ul nu a putut fi copiat",
     "pgnUpload": {
-      "short": "Încarcă",
       "button": "Încarcă PGN",
       "title": "Încarcă PGN",
       "hint": "Alege un fișier sau lipește PGN-ul – funcționează și mai multe partide deodată.",
@@ -3769,12 +3742,8 @@
     },
     "clubImport": "Adaugă în baza de date a clubului (LeagueHub)",
     "analyzeChoice": {
-      "title": "Analizează partida",
       "engine": "Cu motor",
-      "engineDesc": "Graficul de evaluare, clasele de mutări și greșelile tale – ca până acum.",
-      "blind": "Fără motor",
-      "blindDesc": "Parcurge partida și propriile variante fără evaluare. Sunt salvate pentru tine și analizate în fundal (nu intră în precizia partidei); pornești și oprești motorul oricând.",
-      "remember": "Reține alegerea mea (o schimbi în profil)"
+      "blind": "Fără motor"
     },
     "summary": {
       "title": "Rezumatul partidei",
@@ -4018,8 +3987,6 @@
       "progressShort": "{{done}}/{{total}} analizate",
       "bestShort": "{{best}}/{{rated}} cele mai bune"
     },
-    "withoutEngine": "Fără motor",
-    "withEngine": "Cu motor",
     "liveLoadFailed": "Partida live nu a putut fi încărcată.",
     "nodesProgress": "{{nodes}}/{{goal}} noduri",
     "nodes": "Noduri"
@@ -5889,7 +5856,6 @@
       "against": "Variante de antrenament contra {{who}}",
       "title": "Variante de antrenament",
       "sub": "– variantele tale, cele mai probabile întâi",
-      "noRepertoire": "Niciun repertoriu nu este activat pentru pregătire. În RookHub, la „Repertorii” → Editează, bifează „Folosește pentru extensie și pregătire”.",
       "repertoire": "Repertoriu",
       "basisWhite": "Tu cu Albele – numărate: {{n}} partide ale lui {{who}} cu Negrele.",
       "basisWhiteOne": "Tu cu Albele – numărată: {{n}} partidă a lui {{who}} cu Negrele.",

@@ -16,6 +16,7 @@ import { StaleBadgeComponent } from '../shared/reprocess-banner/stale-badge.comp
  * DASSELBE Aktualisieren-Banner (samt „Update läuft – noch N von M“) und DIESELBE (!)-Markierung an der Karte — keine
  * Kopie, kein Eigenbau. Gemeldet, nachdem Banner und Karten-Symbole der Kurse anders aussahen als bei den Repertoires.
  * Eine neue gleichartige Übersicht kommt hier mit in die Liste.
+ * Seit #71 zeigt /repertoires Zeilen (_row-list.scss) statt Karten: gemeinsam bleiben Kopf, Banner und (!)-Markierung.
  */
 function deps(c: Type<unknown>): unknown[] {
   const d = (c as unknown as { ɵcmp: { dependencies?: unknown[] | (() => unknown[]) } }).ɵcmp.dependencies;
@@ -49,7 +50,6 @@ describe('Gleichartige Übersichten: ein Kopf, ein Raster, ein Kartentitel (d12)
     ['Kurse', '/base/src/app/features/courses/course-list.component.ts'],
   ];
   const cardSources: [string, string][] = [
-    ['Repertoire-Karte', '/base/src/app/features/repertoire/repertoire-list.component.ts'],
     ['Kurs-Karte', '/base/src/app/features/courses/course-card.component.ts'],
   ];
   const read = async (url: string) => {
@@ -59,20 +59,33 @@ describe('Gleichartige Übersichten: ein Kopf, ein Raster, ein Kartentitel (d12)
   };
   const template = (src: string) => src.slice(src.indexOf('template: `'), src.indexOf('styles: ['));
 
-  for (const [name, url] of sources) {
-    it(`${name}: Kopf .overview-head mit Suche IM Kopf, danach das Banner, dann die Liste`, async () => {
-      const t = template(await read(url));
-      const head = t.indexOf('overview-head');
-      const search = t.indexOf('class="list-search"');
-      const banner = t.indexOf('<app-reprocess-banner');
-      const grid = t.indexOf('overview-grid');
-      expect(head).withContext('Kopf').toBeGreaterThan(-1);
-      expect(search).withContext('Suche im Kopf').toBeGreaterThan(head);
-      expect(banner).withContext('Banner nach der Suche').toBeGreaterThan(search);
-      expect(grid).withContext('Liste nach dem Banner').toBeGreaterThan(banner);
-      expect(t.split('class="list-search"').length - 1).withContext('genau ein Suchfeld').toBe(1);
-    });
+  it('Kurse: Kopf .overview-head mit Suche IM Kopf, danach das Banner, dann die Liste', async () => {
+    const t = template(await read('/base/src/app/features/courses/course-list.component.ts'));
+    const order = ['overview-head', 'class="list-search"', '<app-reprocess-banner', 'overview-grid'].map(x => t.indexOf(x));
+    expect(order[0]).toBeGreaterThan(-1);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(t.split('class="list-search"').length - 1).withContext('genau ein Suchfeld').toBe(1);
+  });
 
+  // DESIGN 5.3 „Listen-Seiten“ (#71).
+  it('Listen-Seiten: Reiter, darunter Suche in der Leiste, dann Zeilen, die ganz klickbar sind', async () => {
+    for (const url of ['repertoire/repertoire-list.component.ts', 'games/games-list.component.ts']) {
+      const t = template(await read('/base/src/app/features/' + url));
+      const order = ['row-tabs', 'row-bar', 'list-search', 'row-item row-head', 'row-item rh-tile', 'rh-tile-target', 'row-action'].map(x => t.indexOf(x));
+      expect(order[0]).withContext(url).toBeGreaterThan(-1);
+      expect(order).withContext(url).toEqual([...order].sort((a, b) => a - b));
+    }
+    // Die Linien-Seite verteilt dieselben Bausteine auf Kopf, Seite und Liste.
+    for (const [url, ...parts] of [['repertoire-detail-head', 'row-tabs', 'tab-count'], ['repertoire-detail', 'app-repertoire-detail-head', 'row-bar', 'list-search', 'app-repertoire-lines'],
+      ['repertoire-lines', 'row-item rh-tile', 'rh-tile-target', 'row-title', 'row-meta', 'row-action']]) {
+      const t = template(await read(`/base/src/app/features/repertoire/${url}.component.ts`));
+      const order = parts.map(x => t.indexOf(x));
+      expect(order[0]).withContext(url).toBeGreaterThan(-1);
+      expect(order).withContext(url).toEqual([...order].sort((a, b) => a - b));
+    }
+  });
+
+  for (const [name, url] of sources) {
     it(`${name}: Kartenraster nur über .overview-grid, kein eigener grid-template in der Komponente`, async () => {
       const src = await read(url);
       expect(src.slice(src.indexOf('styles: ['))).not.toMatch(/grid-template-columns:\s*repeat\(auto-fill/);
@@ -99,7 +112,8 @@ describe('Gleichartige Übersichten: ein Kopf, ein Raster, ein Kartentitel (d12)
       expect(css).toMatch(/\.(courses|repertoire)-container \{ padding-top: 8px; \}/);
       expect(css).not.toMatch(/\bh[12] \{/);
       const t = template(src);
-      expect(t).toContain('class="overview-section-head"');
+      // Die Repertoires sind eine Tabelle ohne Abschnitte (DESIGN 8.1).
+      expect(t.includes('class="overview-section-head"')).toBe(name !== 'Repertoires');
       expect(t).not.toContain('section-hint');
     });
   }
@@ -212,9 +226,8 @@ describe('Gleichartige Übersichten: ein Kopf, ein Raster, ein Kartentitel (d12)
     });
   }
 
-  // d15: Die Hilfe des Seitenkopfs trägt auf diesen sechs Seiten (DESIGN 8.1) das ⓘ, nie das Standard-?.
+  // d15: Die Hilfe des Seitenkopfs trägt auf diesen fünf Seiten (DESIGN 8.1) das ⓘ, nie das Standard-?.
   for (const [name, url, keys] of [
-    ['Repertoires', 'repertoire/repertoire-list.component.ts', ['repertoire.list.sectionRecentHint', 'repertoire.list.sectionOtherHint', 'repertoire.list.sectionSharedWithMeHint']],
     ['Kurse', 'courses/course-list.component.ts', ['courses.intro']],
     ['Partien', 'games/games-list.component.ts', ['games.hint']],
     ['Aufgabenblätter', 'worksheets/worksheet-list.component.html', ['worksheets.list.hint', 'worksheets.list.hintMore']],

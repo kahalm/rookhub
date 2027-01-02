@@ -27,6 +27,10 @@ public class SaveOwnLineDto : OwnLineDto
     /// <summary>Zeichen und Kommentare an Zügen dieser Linie. Sie ersetzen, was dort schon steht; andere Züge behalten ihre.</summary>
     [MaxLength(200)]
     public List<OwnLineNoteAtDto>? Notes { get; set; }
+
+    /// <summary>Mit <see cref="OwnLineDto.Supplement"/>: statt in die eigene Datei direkt in die hochgeladene, als weitere Partie. Gilt nur, wenn
+    /// <see cref="RepertoireDetailDto.DirectAllowed"/>; sonst bleibt es bei der Ergänzung.</summary>
+    public bool Direct { get; set; }
 }
 
 /// <summary>Zeichen und Kommentar an einem eigenen Zug; alles leer = keine Notiz.</summary>
@@ -69,7 +73,7 @@ public class SetOwnLineNoteDto : OwnLineDto
 public record OwnLineResultDto(string Result, string LineKey);
 
 /// <param name="RemovedLines">Zahl der eigenen Linien, die den Zug enthalten.</param>
-/// <param name="Undo">Für <c>POST …/own-lines/restore</c>; <c>null</c> beim Probelauf.</param>
+/// <param name="Undo">Für <c>POST …/own-lines/restore</c>; <c>null</c> beim Probelauf und für direkt Geschriebenes.</param>
 public record OwnLineRemovalDto(int RemovedLines, OwnLinesUndoDto? Undo);
 
 /// <summary>Stand der eigenen Datei vor dem Entfernen; kommt unverändert als Eingabe zurück.</summary>

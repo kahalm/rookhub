@@ -1,61 +1,50 @@
-/* Lernen (#88): Kopfzeile, Text und Fuß sind EIN Feld neben dem Brett, beim Lesen (`app-reading-view flow`) wie beim Spielen. */
-.title-chapter { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; color: var(--mat-sys-on-surface-variant); }
-.learning .play > .side { box-sizing: border-box; border: 1px solid var(--mat-sys-outline-variant); border-radius: 8px; overflow: hidden; }
+/* Die Spalte mit Reitern, Verzweigungen und Text, beim Lesen (`app-reading-view flow`) wie beim Spielen (#88). */
+.title-chapter { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .learn-text { flex: 1 1 0; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-.learn-head { flex: none; display: flex; align-items: flex-start; min-width: 0; padding: 4px 4px 4px 12px; }
+.tabs-box { flex: none; border-radius: 10px 10px 0 0; }
+.tabs-box.open { flex: 1 1 0; min-height: 0; border-radius: 10px; }
+.learn-head { flex: none; display: flex; align-items: flex-start; min-width: 0; padding: 4px 4px 4px 12px; border: solid var(--mat-sys-outline-variant); border-width: 0 1px; }
 .learn-head app-line-branches, .only-line { flex: 1; min-width: 0; }
 .only-line { align-self: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
 .learn-status { flex: none; }
-/* App-Vollbild quer: oben rechts liegen die beiden Vollbild-Knöpfe. */
-@media (min-width: 900px) and (orientation: landscape) { :host-context(.app-fullscreen) .learn-head { padding-right: 68px; } }
-.text-box { box-sizing: border-box; flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 8px 12px; border-top: 1px solid var(--mat-sys-outline-variant); }
-.boards, .text-row { display: contents; }
-.boards.pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 8px; }
-.learning .boards.pair app-puzzle-board { width: 100%; }
-.text-row.two { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) clamp(200px, 44%, 360px); border-top: 1px solid var(--mat-sys-outline-variant); }
-.text-row.two .text-box { border: 0; }
-.text-row.two app-variation-board { container-type: size; padding: 8px 12px 0 4px; overflow: hidden auto; }
-/* Mindestens so viel bleibt neben dem großen Brett, wenn dort Text UND zweites Brett stehen. */
-@media (min-width: 1100px) { :host(.two-boards) { --beside: 600px; --page-max-width: calc(var(--trainer-board) + var(--trainer-side) + 32px); } }
-/* App-Vollbild hochkant: Text unter dem Brett in eigener Höhe, darunter die Aufgabe. */
-@media (min-width: 900px) and (orientation: portrait) {
-  :host-context(.app-fullscreen) .learning .play > .side { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
-  :host-context(.app-fullscreen) .learning .learn-text { flex: none; }
-  :host-context(.app-fullscreen) .learning .text-row:not(.two) .text-box, :host-context(.app-fullscreen) .learning .text-row.two { flex: none; height: max(240px, calc(100vh - 100vw - 300px)); }
-}
+.text-box { box-sizing: border-box; flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 8px 12px; border: 1px solid var(--mat-sys-outline-variant); border-radius: 0 0 10px 10px; }
 .lead { display: flex; flex-wrap: wrap; gap: 0 12px; margin: 0 0 4px; font-size: 0.8125rem; color: var(--mat-sys-on-surface-variant); }
-.portions { flex: none; display: flex; gap: 3px; height: 4px; }
+.lead:empty { display: none; }
+.lead-chapter { display: none; }
+.portions { flex: 1 1 100%; display: flex; gap: 3px; height: 4px; }
 .portions i { flex: 1; background: var(--mat-sys-outline-variant); }
 .portions .now { background: var(--mat-sys-primary); }
 .portions .done { background: var(--rh-success); }
-.stand { flex: none; margin: 0; padding: 6px 12px 0; font-size: 0.8125rem; color: var(--mat-sys-on-surface-variant); }
+.stand { margin: 0; font-size: 0.8125rem; color: var(--mat-sys-on-surface-variant); }
 .stand.learned { display: flex; align-items: center; gap: 4px; font-size: inherit; font-weight: 600; color: inherit; }
 .stand mat-icon { color: var(--rh-success); }
-.learning .side-task { flex: none; padding: 6px 8px 8px 12px; border: 0; }
-app-reading-view .counts { padding: 0 12px; }
-app-reading-view .line-label { margin: -4px 0 4px; padding: 0 12px; }
 app-reading-view { --reading-phone-board: calc(100dvh - 440px); }
-@media (max-width: 899.98px) { .learning .play > .side { flex: none; display: flex; flex-direction: column; } .learning .learn-text { flex: none; } .learning .text-box { flex: none; height: 180px; } }
+@media (min-width: 600px) and (max-width: 899.98px) { .text-box { flex: none; height: 180px; } .tabs-box.open { flex: none; max-height: 60vh; } }
 @media (max-width: 599.98px) {
-  .trainer.learning, .trainer:has(app-reading-view) { padding: 0; }
-  .learning .bar { flex-wrap: nowrap; gap: 4px; margin: 0; padding: 4px; }
-  .learning .bar .mode-toggle { order: 0; flex: none; }
-  .learning .bar .title { flex-direction: column; align-items: flex-start; gap: 0; }
-  .learning .rep-name, .learning .title-chapter { max-width: 100%; line-height: 1.2; }
-  .learning .title-chapter { font-size: 0.8125rem; }
-  .learning .back { min-width: 40px; padding: 0 8px; }
-  .learning .back span { display: none; }
-  .learning .play { gap: 0; }
-  .learning .board-col { flex: none; width: 100%; }
-  .learning app-puzzle-board { display: block; width: max(200px, min(100%, calc(100dvh - 440px))); margin: 0 auto; }
-  .learning .board-nav { margin: 0; padding: 4px 0; }
-  .learning .play > .side { flex: 1 1 0; min-height: 0; width: auto; margin: 0 8px 8px; }
-  .learning .learn-text { flex: 1 1 0; }
-  .learning .text-box { flex: 1 1 0; height: auto; }
-  .learning .side-task { position: static; }
+  .trainer.in-line { padding: 0; }
+  .in-line .bar { flex-wrap: nowrap; gap: 4px; margin: 0; padding: 4px; }
+  .in-line .bar .mode-toggle { order: 0; flex: none; }
+  .in-line .bar .title { gap: 0; }
+  .in-line .rep-name { max-width: 100%; line-height: 1.2; }
+  /* Eine Zeile, der Kapitelname gibt zuerst nach. */
+  .in-line .counts { flex-wrap: nowrap; gap: 6px; overflow: hidden; }
+  .in-line .counts > span { flex: none; padding: 0; background: none; }
+  .in-line .counts > .title-chapter { display: none; }   /* kein Platz: dann über dem ersten Zug */
+  .lead-chapter { display: inline; }
+  .in-line .back { min-width: 40px; padding: 0 8px; }
+  .in-line .back span { display: none; }
+  .in-line .play { gap: 0; }
+  .in-line .board-col { flex: none; width: 100%; }
+  .in-line .boards:not(.pair) .board-wrap { width: max(200px, min(100%, calc(100dvh - 440px))); margin: 0 auto; }
+  .in-line .board-nav { margin: 0; padding: 4px 0; }
+  .in-line .side { flex: 1 1 0; width: auto; margin: 0 8px 8px; gap: 6px; }
+  .tap-hint.keys-hint, .in-line :is(.engine-box ~ .learn-text, app-reading-view.engine-on) .learn-head { display: none; }
+  .in-line .side-task { min-height: 0; padding: 6px 8px; }
+  .learn-head { border-width: 1px 1px 0; }
+  .tabs-box + .learn-head { border-top: 0; }
   .portions + .stand { display: none; }
-  /* Der Zug steht markiert im Text darüber; vorgelesen wird der Satz weiter. */
-  .learning .feedback.learn p { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  /* Der Zug steht markiert im Text darunter; vorgelesen wird der Satz weiter. */
+  .in-line .feedback.learn p { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 /* Weg zum Vergleich mitten im Text: gestrichelt, damit er nicht wie ein Zug der Linie aussieht. */
 .fork-note { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; margin-left: 6px; padding: 0 10px 0 6px; border: 1px dashed var(--mat-sys-outline); border-radius: 14px; color: var(--mat-sys-on-surface-variant); font-size: 0.875rem; text-decoration: none; vertical-align: middle; }

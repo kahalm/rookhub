@@ -10,11 +10,11 @@ import { boardTags } from './board-flip-everywhere.spec';
  */
 /** Pfade ab src/app, die der übrigen Oberflächen ab ihrem Quellordner (`src-…/`). */
 const PAGES: Readonly<Record<string, string>> = {
-  'features/courses/course-browse.component.ts': 'selected.id',
   'features/endgames/endgame-duel.component.html': 'start()',
   'features/endgames/endgame-play.component.html': 'start()',
   'features/games/mistakes-collection.component.ts': 't.current()',
   'features/games/shared-game.component.html': 't.current()',
+  'features/lines/line-view.component.html': 'store()',
   'features/puzzles/book-puzzle.component.html': 'boardTaskKey',
   'features/puzzles/endless-puzzle.component.html': 'boardTaskKey',
   'features/puzzles/puzzle.component.html': 'boardTaskKey',

@@ -90,21 +90,31 @@ describe('TrainerSrSync', () => {
     const promote = jasmine.createSpy('promote').and.returnValue(of({ affected: 1 }));
     const { sync, enqueue } = make({ promote });
     sync.promoteLearned(KEY);
-    expect(promote).toHaveBeenCalledWith(5, [KEY]);
+    expect(promote).toHaveBeenCalledWith(5, [KEY], true);
     expect(sync.stateOf(KEY)!.inPool).toBeTrue();
     expect(cachedStates().length).toBe(1);
     expect(enqueue).not.toHaveBeenCalled();
   });
 
-  it('promoteLearned: eine Linie, die schon im Pool ist, bleibt unverändert (kein Aufruf, keine Queue)', () => {
+  it('promoteLearned: eine geübte Linie im Pool bleibt unverändert (kein Aufruf, keine Queue)', () => {
     const promote = jasmine.createSpy('promote');
     const { sync, enqueue } = make({ promote });
-    const card = st({ level: 5, dueAt: '2026-12-01T00:00:00.000Z' });
+    const card = st({ level: 5, dueAt: '2026-12-01T00:00:00.000Z', lastReviewedAt: '2026-11-01T00:00:00.000Z' });
     sync.setStates([card]);
     sync.promoteLearned(KEY);
     expect(sync.stateOf(KEY)).toEqual(card);
     expect(promote).not.toHaveBeenCalled();
     expect(enqueue).not.toHaveBeenCalled();
+  });
+
+  it('promoteLearned: eine nur aufgenommene Linie zählt nach dem Lernen als geübt, die Fälligkeit bleibt', () => {
+    const promote = jasmine.createSpy('promote').and.returnValue(of({ affected: 1 }));
+    const { sync } = make({ promote });
+    sync.setStates([st({ dueAt: '2026-12-01T00:00:00.000Z', lastReviewedAt: null })]);
+    sync.promoteLearned(KEY);
+    expect(sync.stateOf(KEY)!.dueAt).toBe('2026-12-01T00:00:00.000Z');
+    expect(sync.stateOf(KEY)!.lastReviewedAt).toBeTruthy();
+    expect(promote).toHaveBeenCalledOnceWith(5, [KEY], true);
   });
 
   it('promoteLearned: eine pausierte Linie im Pool läuft weiter und wird fällig', () => {
@@ -113,18 +123,18 @@ describe('TrainerSrSync', () => {
     sync.setStates([st({ level: 5, paused: true, dueAt: '2026-12-01T00:00:00.000Z' })]);
     sync.promoteLearned(KEY);
     expect(sync.stateOf(KEY)).toEqual(jasmine.objectContaining({ level: 5, paused: false, dueAt: new Date(NOW).toISOString() }));
-    expect(promote).toHaveBeenCalledOnceWith(5, [KEY]);
+    expect(promote).toHaveBeenCalledOnceWith(5, [KEY], true);
   });
 
   it('promoteLearned: Fehler oder offline → Offline-Queue', () => {
     const failing = make({ promote: () => throwError(() => new Error('500')) });
     failing.sync.promoteLearned(KEY);
-    expect(failing.enqueue).toHaveBeenCalledWith('POST', '/api/repertoires/5/training/promote', { lineKeys: [KEY] });
+    expect(failing.enqueue).toHaveBeenCalledWith('POST', '/api/repertoires/5/training/promote', { lineKeys: [KEY], learned: true });
     const promote = jasmine.createSpy('promote');
     const off = make({ promote }, true);
     off.sync.promoteLearned(KEY);
     expect(promote).not.toHaveBeenCalled();
-    expect(off.enqueue).toHaveBeenCalledWith('POST', '/api/repertoires/5/training/promote', { lineKeys: [KEY] });
+    expect(off.enqueue).toHaveBeenCalledWith('POST', '/api/repertoires/5/training/promote', { lineKeys: [KEY], learned: true });
   });
 
   it('eigene Intervalle der Offline-Kopie gehen vor die Vorgabe', () => {

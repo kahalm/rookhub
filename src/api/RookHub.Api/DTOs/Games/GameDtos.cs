@@ -88,6 +88,10 @@ public class SavedGameDto
     /// <summary>Bedenkzeit in PGN-Schreibweise (<c>180+2</c>); <c>null</c> = unbekannt.</summary>
     public string? TimeControl { get; set; }
 
+    /// <summary>Der Besitzer hat zu dieser Partie eine eigene Analyse mit Varianten, Symbolen oder Kommentaren
+    /// (<see cref="Services.Games.SavedGameAnalysisMarks"/>). Steht nie an einer geteilten Partie.</summary>
+    public bool HasAnalysisTree { get; set; }
+
     /// <summary>Die Formular-Einlesung, aus der die Partie stammt (0.529.0) — <c>null</c> = kein Foto. Das ⋮-Menü
     /// bietet damit „Foto anzeigen/herunterladen", die Korrekturseite die Formular-Einträge.</summary>
     public int? ScanId { get; set; }
@@ -125,6 +129,10 @@ public class SavedGameDto
     /// <summary>Turnier der Partie für die Liste (0.954.0, <see cref="Services.Games.SavedGameEventLabel"/>), z. B.
     /// „TMM Landesliga 2025/2026 · R5“; <c>null</c> = keins bekannt oder Online-Partie.</summary>
     public string? Event { get; set; }
+
+    /// <summary>Seite des Kontoinhabers in der Liste (<c>white</c>/<c>black</c>, <see cref="Services.Games.SavedGameOwnership.SideOf"/>,
+    /// dieselbe Regel wie „Nur meine Partien“); <c>null</c> = nicht (sicher) zuordenbar. Nur in der Liste gesetzt.</summary>
+    public string? MySide { get; set; }
 
     /// <summary>Zusammenfassung zur Partie (0.954.0, <see cref="Services.Games.OwnGameSummaries.ListStatesAsync"/>): fertig,
     /// angefordert oder beim Schreiben — eigene oder die der verbundenen Vereinspartie; <c>null</c> = keine.</summary>
@@ -478,6 +486,8 @@ public class PgnImportResultDto
     /// <summary>Die Ids der angelegten (und der schon vorhandenen) Partien, in Reihenfolge des Textes.</summary>
     public List<int> Ids { get; set; } = new();
     public List<PgnImportFailureDto> Failed { get; set; } = new();
+    /// <summary>Partien, deren Varianten und Kommentare nicht als Analyse gespeichert wurden (zu viele Züge oder kein Platz im Konto).</summary>
+    public int AnalysesNotSaved { get; set; }
 }
 
 public class PgnImportFailureDto

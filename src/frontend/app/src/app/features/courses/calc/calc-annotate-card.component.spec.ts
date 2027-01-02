@@ -30,7 +30,7 @@ describe('CalcAnnotateCardComponent', () => {
   it('lässt keines der angebotenen Symbole ohne Erklärung', async () => {
     const { c } = await render();
     for (const g of c.glyphs) expect(c.glyphTooltip(g)).toContain('calc.glyph.');
-    for (const e of c.evals) expect(c.evalTooltip(e)).toContain('calc.eval.');
+    for (const e of c.evals()) expect(c.evalTooltip(e)).toContain('calc.eval.');
   });
 
   it('zeigt den Zug, markiert das gesetzte Symbol und meldet Klicks', async () => {
@@ -61,21 +61,27 @@ describe('CalcAnnotateCardComponent', () => {
     fixture.componentRef.setInput('commentOnly', true);
     fixture.detectChanges();
     expect(el.querySelectorAll('.calc-sym').length).toBe(0);
-    expect(el.querySelector('.calc-comment-row input')).not.toBeNull();
+    expect(el.querySelector('.calc-comment-row textarea')).not.toBeNull();
     expect(el.querySelector('.calc-annotate-head')!.textContent).toContain('calc.comment');
   });
 
   it('Kommentar: zweiseitiger Entwurf, Enter speichert', async () => {
     const { fixture, c, el } = await render();
     await fixture.whenStable();
-    const input = el.querySelector('.calc-comment-row input') as HTMLInputElement;
+    const input = el.querySelector('.calc-comment-row textarea') as HTMLTextAreaElement;
     input.value = 'gewinnt einen Bauern';
     input.dispatchEvent(new Event('input'));
     expect(c.comment()).toBe('gewinnt einen Bauern');
     let saved = 0;
     c.commentSaved.subscribe(() => saved++);
-    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    const enter = new KeyboardEvent('keydown', { key: 'Enter', cancelable: true });
+    input.dispatchEvent(enter);
     expect(saved).toBe(1);
+    expect(enter.defaultPrevented).withContext('kein Zeilenumbruch').toBeTrue();
+    expect(input.maxLength).toBe(500);
+    fixture.componentRef.setInput('commentMaxLength', 4000);
+    fixture.detectChanges();
+    expect(input.maxLength).toBe(4000);
   });
 });
 
@@ -87,6 +93,6 @@ describe('CalcAnnotateCardComponent Tippziele (d12-rk-live-bewertung-tippziele-k
     expect(at).toBeGreaterThan(-1);
     const block = css.slice(at);
     expect(block).toContain('.calc-sym{min-width:44px;min-height:44px;}');
-    expect(block).toMatch(/\.calc-comment-rowinput\{min-height:44px;/);
+    expect(block).toMatch(/\.calc-comment-rowtextarea\{min-height:44px;/);
   });
 });

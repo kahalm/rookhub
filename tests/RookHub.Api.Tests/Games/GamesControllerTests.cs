@@ -513,7 +513,7 @@ public class GamesControllerTests : IDisposable
     {
         var user = await CreateUserAsync();
         var logger = new CapturingLogger<SavedGameService>();
-        var service = new SavedGameService(_db, TestServices.GameAnalyses(_db), TestServices.Analyze(_db), logger);
+        var service = new SavedGameService(_db, TestServices.GameAnalyses(_db), TestServices.Analyze(_db), TestServices.LineStudies(_db), logger);
         var first = await service.SaveAsync(user.Id, new SaveGameInputDto
         {
             Source = "lichess", Moves = new() { "e4", "e5", "Nf3", "Nc6" }, White = "a", Black = "b",

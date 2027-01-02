@@ -1,4 +1,7 @@
-import { AnalysisNode, moveNumberOf } from './analysis-tree';
+import { AnalysisNode, AnalysisTreeDto, mainline, moveNumberOf, parsePgnTree, toDto } from './analysis-tree';
+import { gameClockTimes, mainlineClocks } from './analysis-clock-times';
+import { flatNodes } from './line-study.util';
+import { EVAL_NAG, GLYPH_NAG } from './pgn-nags';
 import { pgnFileName } from '../../shared/pgn-export.util';
 
 /**
@@ -65,10 +68,6 @@ function tag(name: string, value: string): string {
   return `[${name} "${clean}"]`;
 }
 
-const GLYPH_NAG: Record<string, number> = { '!': 1, '?': 2, '!!': 3, '??': 4, '!?': 5, '?!': 6 };
-/** Die in PGN festgelegten Stellungsbewertungen; was hier fehlt (→, ⇆ …), hat keinen NAG und fällt weg. */
-const EVAL_NAG: Record<string, number> = { '=': 10, '∞': 13, '⩲': 14, '⩱': 15, '±': 16, '∓': 17, '+−': 18, '−+': 19 };
-
 /** Sekunden → `h:mm:ss` wie der Server (`PgnClock.Format`). */
 export function clockText(seconds: number): string {
   const s = Math.max(0, Math.round(seconds));
@@ -89,6 +88,15 @@ export function shapeTags(shapes: readonly PgnShape[] | undefined): string {
   const circles = (shapes ?? []).filter(x => !x.d).map(x => `${x.color}${x.o}`);
   const arrows = (shapes ?? []).filter(x => !!x.d).map(x => `${x.color}${x.o}${x.d}`);
   return (circles.length ? `[%csl ${circles.join(',')}]` : '') + (arrows.length ? `[%cal ${arrows.join(',')}]` : '');
+}
+
+/** `toDto`, Pfeile und Kreise der Knoten als `[%cal]`/`[%csl]` in ihren Kommentaren. */
+export function treeWithShapes(root: AnalysisNode, shapes: NodeShapes | null | undefined): AnalysisTreeDto {
+  const { tree } = toDto(root);
+  const note = (node: AnalysisNode) => [shapeTags(shapes?.get(node)), node.comment].filter(Boolean).join(' ');
+  if (note(root)) tree.c = note(root);
+  flatNodes(root).forEach((node, i) => { if (note(node)) tree.n![i].c = note(node); });
+  return tree;
 }
 
 /** Kommentartext ohne Klammern und Zeilenumbrüche (PGN-Kommentar). */
@@ -180,6 +188,20 @@ export function treeToPgn(root: AnalysisNode, details: GameDetails,
   if (details.timeControl?.trim()) headers.push(tag('TimeControl', details.timeControl.trim()));
   if (!isStandardStart(root)) headers.push(tag('SetUp', '1'), tag('FEN', root.fen));
   return `${headers.join('\n')}\n\n${wrap([...moveText(root, !!opts.mainlineOnly, opts.clocks, opts.shapes), details.result])}\n`;
+}
+
+/** Kopfzeilen am Anfang eines PGN. */
+const HEADER_BLOCK = /^\uFEFF?\s*(?:\[\w+\s+"(?:[^"\\]|\\.)*"\]\s*)+/;
+
+/** Das PGN einer Partie mit den Zügen eines Baums statt der eigenen: alle Kopfzeilen und die Uhren bleiben. */
+export function pgnWithTree(pgn: string, root: AnalysisNode): string {
+  const parsed = parsePgnTree(pgn);
+  const headers = (HEADER_BLOCK.exec(pgn)?.[0] ?? '').trim();
+  // Ohne die Kopfzeilen: an maskierten Anführungszeichen darin scheitert der Leser der Uhren (chess.js).
+  const plain = parsed ? `[SetUp "1"]\n[FEN "${parsed.root.fen}"]\n\n${pgn.replace(HEADER_BLOCK, '')}` : '';
+  const clocks = parsed ? mainlineClocks(root, gameClockTimes(plain, parsed.root, mainline(parsed.root))) : undefined;
+  const words = [...moveText(root, false, clocks), parsed?.headers['Result'] || '*'];
+  return `${headers}\n\n${wrap(words)}\n`.trimStart();
 }
 
 /** Dateiname „Weiss_Schwarz_2026_11_09.pgn"; ohne Namen „analyse.pgn". */
