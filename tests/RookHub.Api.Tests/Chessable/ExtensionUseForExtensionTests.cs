@@ -105,7 +105,7 @@ public class ExtensionUseForExtensionTests : IDisposable
             { Source = "chessly", CourseId = "endspiel", CourseName = "Endspiel", Kind = "endgame", Pgn = Line, UseForExtension = true });
 
         var reps = await _db.Repertoires.OrderBy(r => r.Id).ToListAsync();
-        Assert.True(reps[0].UseForExtension);    // Eröffnung, neu → markiert
+        Assert.True(reps[0].UseForExtension && reps[0].UseForPreparation);    // Eröffnung, neu → markiert
         Assert.False(reps[1].UseForExtension);   // Endspiel → nie
         var analysis = await AnalyzeAsync();
         Assert.Null(analysis.Code);

@@ -195,6 +195,76 @@ public class RepertoireServiceExtendedTests : IDisposable
     }
 
     [Fact]
+    public async Task ThreeSwitches_AreIndependent_AndPreparationFollowsRepCheckOnlyOnCreate()
+    {
+        var userId = await CreateUserAsync();
+        static (bool, bool, bool) Of(RepertoireDto r) => (r.UseForReview, r.UseForExtension, r.UseForPreparation);
+
+        var rep = await _service.CreateAsync(userId, new CreateRepertoireDto { Name = "Rep" });
+        Assert.Equal((true, true, true), Of(rep));
+        Assert.Equal((true, false, false), Of(await _service.CreateAsync(userId, new CreateRepertoireDto { Name = "Kurs", UseForExtension = false })));
+
+        Assert.Equal((true, false, true), Of(await _service.UpdateAsync(rep.Id, userId, new UpdateRepertoireDto { UseForExtension = false })));
+        Assert.Equal((false, false, true), Of(await _service.UpdateAsync(rep.Id, userId, new UpdateRepertoireDto { UseForReview = false })));
+        await _service.UpdateAsync(rep.Id, userId, new UpdateRepertoireDto { UseForPreparation = false, Name = "Neu" });
+        Assert.Equal((false, false, false), Of((await _service.GetAllAsync(userId)).Single(r => r.Id == rep.Id)));
+        var detail = await _service.GetByIdAsync(rep.Id, userId);
+        Assert.Equal((false, false), (detail.UseForReview, detail.UseForPreparation));
+    }
+
+    [Fact]
+    public async Task DueCount_CountsLinesTheTrainerWouldAsk_AndIsMissingWhenReviewIsOff()
+    {
+        var userId = await CreateUserAsync();
+        var rep = await _service.CreateAsync(userId, new CreateRepertoireDto { Name = "Rep" });
+        using (var pgn = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(
+            "[Event \"a\"]\n[Black \"K\"]\n\n1. e4 e5 2. Nf3 *\n\n[Event \"b\"]\n[Black \"K\"]\n\n1. e4 c5 2. Nf3 *")))
+            await _service.UploadFileAsync(rep.Id, userId, "a.pgn", pgn);
+        var past = DateTime.UtcNow.AddHours(-1);
+        RepertoireCardState Card(string key) => new() { UserId = userId, RepertoireId = rep.Id, CardKey = key, InPool = true, DueAt = past };
+        static string Key(params string[] sans) => RookHub.Api.Services.Chessable.ChessableTrainedLineService.LineKeyFromSans(sans);
+        var paused = Card(Key("e4", "c5", "Nf3"));
+        paused.Paused = true;
+        _db.RepertoireCardStates.AddRange(Card(Key("e4", "e5", "Nf3")), paused, Card("l-gibt-es-nicht-mehr"));
+        await _db.SaveChangesAsync();
+        async Task<int?> DueAsync() => (await _service.GetAllAsync(userId)).Single().DueCount;
+
+        Assert.Equal(2, await DueAsync());                  // ohne Index: jeder Stand zählt
+        await new RepertoirePositionIndexer(_db).IndexAsync(rep.Id, default);
+        Assert.Equal(1, await DueAsync());
+        paused.Paused = false;
+        _db.Update(paused);
+        await _db.SaveChangesAsync();
+        Assert.Equal(2, await DueAsync());
+
+        await _service.UpdateAsync(rep.Id, userId, new UpdateRepertoireDto { UseForReview = false });
+        Assert.Null(await DueAsync());
+        Assert.Equal(3, await _db.RepertoireCardStates.CountAsync());   // der Lernstand bleibt
+    }
+
+    [Fact]
+    public async Task LineColor_FixedColorWins_OtherwiseTheChaptersDecide()
+    {
+        var userId = await CreateUserAsync();
+        async Task<int> AddAsync(string name, string moves, string? color = null)
+        {
+            var rep = await _service.CreateAsync(userId, new CreateRepertoireDto { Name = name, Color = color });
+            using var pgn = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(moves));
+            await _service.UploadFileAsync(rep.Id, userId, "a.pgn", pgn);
+            await new RepertoirePositionIndexer(_db).IndexAsync(rep.Id, default);
+            return rep.Id;
+        }
+        const string white = "[Event \"a\"]\n[Black \"W\"]\n\n1. e4 e5 2. Nf3 *\n\n", black = "[Event \"b\"]\n[Black \"S\"]\n\n1. e4 c5 *\n\n";
+        await AddAsync("weiß", white);
+        await AddAsync("beide", white + black);
+        await AddAsync("fest", white, "b");
+        await _service.CreateAsync(userId, new CreateRepertoireDto { Name = "leer" });
+
+        Assert.Equal(["beide:both", "fest:b", "leer:", "weiß:w"],
+            (await _service.GetAllAsync(userId)).OrderBy(r => r.Name, StringComparer.Ordinal).Select(r => $"{r.Name}:{r.LineColor}"));
+    }
+
+    [Fact]
     public async Task UseForExtension_DefaultsTrue_AndCanBeToggled()
     {
         var userId = await CreateUserAsync();

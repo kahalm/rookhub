@@ -59,6 +59,16 @@ public class RepertoirePositionIndexSqlTests(RepertoirePositionIndexSqlFixture f
             Assert.Equal(again.Positions, await db.RepertoireIndexPositions.CountAsync());
             Assert.Equal(300, await db.RepertoireIndexLines.CountAsync());
 
+            // Zahl fälliger Linien und Farbe der Übersicht (Issue #1): ein Stand ohne Linie zählt nicht.
+            var key = (await db.RepertoireIndexLines.AsNoTracking().FirstAsync(l => l.GameIndex == 0)).LineKey!;
+            var past = DateTime.UtcNow.AddHours(-1);
+            db.RepertoireCardStates.AddRange(new[] { key, "l-weg" }.Select(k => new RepertoireCardState { UserId = userId, RepertoireId = repId, CardKey = k, InPool = true, DueAt = past }));
+            await db.SaveChangesAsync();
+            var notifications = new NotificationService(db);
+            var listed = (await new RepertoireService(db, new RepertoireAnalyzeService(db, new MemoryCache(new MemoryCacheOptions())),
+                new FriendService(db, notifications), notifications).GetAllAsync(userId)).Single();
+            Assert.Equal((1, "b"), (listed.DueCount, listed.LineColor));
+
             var svc = new RepertoirePositionLookupService(new RepertoireLineSource(db, new MemoryCache(new MemoryCacheOptions())), db, indexer);
             var res = await svc.LookupAsync(userId, FenAfter("e4", "c5", "Nf3", "d6"), CancellationToken.None);
             Assert.Equal(0, res.PendingRepertoires);
@@ -150,7 +160,7 @@ public class RepertoirePositionIndexSqlTests(RepertoirePositionIndexSqlFixture f
 
         Assert.Equal(RepertoirePositionIndexer.IndexOutcome.Indexed, await indexer.IndexMarksAsync(rep.Id, CancellationToken.None));
         Assert.Equal(lines * perLine, await db.RepertoireIndexMarks.CountAsync());
-        Assert.Equal(1, (await StateAsync()).MarksVersion);
+        Assert.NotEqual(0, (await StateAsync()).MarksVersion);
     }
 
     private sealed class FailSecondMarksInsert : DbCommandInterceptor

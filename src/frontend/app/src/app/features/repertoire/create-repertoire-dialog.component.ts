@@ -59,8 +59,15 @@ import { ChapterColorChoice, TrainColor } from '../../shared/repertoire/repertoi
           <mat-hint>{{ 'repertoire.dialog.chessableCourseIdHint' | translate }}</mat-hint>
         </mat-form-field>
         <mat-checkbox [(ngModel)]="isPublic" name="isPublic">{{ 'repertoire.dialog.public' | translate }}</mat-checkbox>
-        <mat-checkbox [(ngModel)]="useForExtension" name="useForExtension">{{ 'repertoire.dialog.useForExtension' | translate }}</mat-checkbox>
-        <p class="ext-note">{{ 'repertoire.dialog.useForExtensionHint' | translate }}</p>
+        <div class="uses" role="group" aria-labelledby="rep-uses">
+          <p id="rep-uses" class="uses-title">{{ 'repertoire.dialog.uses' | translate }}</p>
+          <mat-checkbox [(ngModel)]="useForReview" name="useForReview" aria-describedby="rep-use-review">{{ 'repertoire.dialog.useForReview' | translate }}</mat-checkbox>
+          <p class="ext-note" id="rep-use-review">{{ 'repertoire.dialog.useForReviewHint' | translate }}</p>
+          <mat-checkbox [(ngModel)]="useForExtension" name="useForExtension" aria-describedby="rep-use-repcheck">{{ 'repertoire.dialog.useForRepCheck' | translate }}</mat-checkbox>
+          <p class="ext-note" id="rep-use-repcheck">{{ 'repertoire.dialog.useForRepCheckHint' | translate }}</p>
+          <mat-checkbox [(ngModel)]="useForPreparation" name="useForPreparation" aria-describedby="rep-use-prep">{{ 'repertoire.dialog.useForPreparation' | translate }}</mat-checkbox>
+          <p class="ext-note" id="rep-use-prep">{{ 'repertoire.dialog.useForPreparationHint' | translate }}</p>
+        </div>
         @if (editMode) {
           <mat-slide-toggle class="lock-toggle" [checked]="ownEditsLocked" (change)="lock($event.checked)">
             {{ 'repertoire.lock.toggle' | translate }}
@@ -94,6 +101,7 @@ import { ChapterColorChoice, TrainColor } from '../../shared/repertoire/repertoi
     /* Innenabstand der 40-px-Trefferfläche: Kästchen, Schalter und Felder stehen an einer Kante. */
     mat-checkbox { margin-left: -11px; }
     .color, .course-id { margin-bottom: 0.75rem; }
+    .uses-title { margin: 0.25rem 0 0; font-weight: 500; }
     .ext-note { margin: 0 0 0.25rem 33px; font-size: 0.75rem; line-height: 1.3; color: var(--mat-sys-on-surface-variant); }
     .own-lines-toggle { margin-left: 24px; }
     .lock-hint { margin: 0; font-size: 0.75rem; line-height: 1.3; color: var(--mat-sys-on-surface-variant); }`]
@@ -105,6 +113,8 @@ export class CreateRepertoireDialogComponent {
   kind: RepertoireKind = 0;
   /** Default true: neue Repertoires werden standardmaessig von der Extension genutzt (abwaehlbar). */
   useForExtension = true;
+  useForPreparation = true;
+  useForReview = true;
   chessableCourseId = '';
   /** Trainingsfarbe des ganzen Repertoires; `auto` = je Kapitel erkannt. */
   color: ChapterColorChoice = 'auto';
@@ -132,6 +142,8 @@ export class CreateRepertoireDialogComponent {
       // UI-Sweep 2026-10-11 (r2-rg-rep-cards): die API liefert die Art als Namen — für die Auswahl in die Zahl wandeln.
       this.kind = toRepertoireKind(data.kind);
       this.useForExtension = data.useForExtension;
+      this.useForPreparation = data.useForPreparation ?? data.useForExtension;
+      this.useForReview = data.useForReview ?? true;
       this.chessableCourseId = data.chessableCourseId ?? '';
       this.ownEditsLocked = !!data.ownEditsLocked;
       this.ownLinesAllowed = !data.ownEditsLocked || !!data.ownLinesAllowed;
@@ -151,9 +163,9 @@ export class CreateRepertoireDialogComponent {
   }
 
   save(): void {
-    const { name, description, isPublic, kind, useForExtension, color } = this;
+    const { name, description, isPublic, kind, useForExtension, useForPreparation, useForReview, color } = this;
     this.dialogRef.close({
-      name, description, isPublic, kind, useForExtension, color,
+      name, description, isPublic, kind, useForExtension, useForPreparation, useForReview, color,
       chessableCourseId: this.chessableCourseId || null, updateChessableCourseId: true,
       // Nur beim Bearbeiten: beim Anlegen kennt die API das Feld nicht.
       ...(this.editMode ? { ownEditsLocked: this.ownEditsLocked, ownLinesAllowed: this.ownLinesAllowed } : {}),

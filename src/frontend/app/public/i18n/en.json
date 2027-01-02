@@ -1645,6 +1645,18 @@
       "reset": "Clear filter"
     },
     "list": {
+      "sectionReview": "Review",
+      "sectionReviewHint": "Repertoires you review regularly. The card shows how many lines are due. Choose what a repertoire is used for under “Edit”.",
+      "sectionAlternatives": "Alternatives",
+      "sectionAlternativesHint": "Not marked for review, but used by RepCheck or opponent preparation.",
+      "sectionArchive": "Archive",
+      "sectionArchiveHint": "Currently used neither for review nor by RepCheck nor for opponent preparation. You can still open and train it.",
+      "due": "{{count}} due",
+      "repCheckBadge": "Used by RepCheck",
+      "preparationBadge": "Used for opponent preparation",
+      "colorFilter": "Colour",
+      "colorAll": "All",
+      "noColor": "No repertoire of this colour.",
       "title": "My Repertoires",
       "link": "My repertoires",
       "new": "New repertoire",
@@ -1672,11 +1684,6 @@
       "newShort": "New",
       "infoLabel": "About RepCheck and these sections",
       "extHintLink": "Learn more in the help",
-      "sectionExtension": "For RepCheck and preparation",
-      "sectionExtensionHint": "Repertoires that the RepCheck extension checks against on Chess.com / Lichess and that player preparation offers as training lines against an opponent.",
-      "sectionOther": "Other repertoires",
-      "sectionOtherHint": "Used neither by RepCheck nor by player preparation. Toggle “Use for RepCheck and preparation” in the edit dialog to move a repertoire up.",
-      "extensionBadge": "Used by the RepCheck extension and by player preparation",
       "sectionSharedWithMe": "Shared with me",
       "sectionSharedWithMeHint": "Repertoires other members have shared with you.",
       "offlineSaveTooltip": "Save repertoire offline (view and train without internet)",
@@ -1696,6 +1703,13 @@
       "backToList": "Back to repertoires"
     },
     "dialog": {
+      "uses": "Use for",
+      "useForReview": "Review",
+      "useForReviewHint": "The overview shows how many lines are due. If you turn it off, your learning progress is kept.",
+      "useForRepCheck": "RepCheck",
+      "useForRepCheckHint": "The RepCheck browser extension shows where you deviate from this repertoire.",
+      "useForPreparation": "Opponent preparation",
+      "useForPreparationHint": "Player preparation offers the lines as training against an opponent.",
       "title": "New Repertoire",
       "name": "Name",
       "description": "Description",
@@ -1703,7 +1717,6 @@
       "kind": "Category",
       "create": "Create",
       "editTitle": "Edit Repertoire",
-      "useForExtension": "Use for RepCheck and preparation",
       "color": "Colour",
       "colorAuto": "Automatic (detected per chapter)",
       "colorOtherBlack": "Chapters detected as Black: {{count}}. They will count as White.",
@@ -1712,7 +1725,6 @@
       "colorOtherWhiteOne": "One chapter is detected as White. It will count as Black.",
       "colorLostTargetBlack": "“{{name}}” is now set to White and therefore no longer your write target for Black.",
       "colorLostTargetWhite": "“{{name}}” is now set to Black and therefore no longer your write target for White.",
-      "useForExtensionHint": "When enabled, the RepCheck extension uses this repertoire for deviation detection, and player preparation offers its lines as training lines against an opponent.",
       "chessableCourseId": "Chessable course ID",
       "chessableCourseIdHint": "Numeric course ID from the Chessable URL (e.g. 12345). Links this repertoire to a Chessable course.",
       "needName": "Enter a name first."
@@ -1927,7 +1939,7 @@
         "eloOpen": "any",
         "eloHint": "Lichess groups ratings in steps: 1800–2200 covers players rated 1800 to 2199 (average of both players).",
         "mastersHint": "Master games are over-the-board games of players rated 2200 and above – neither rating nor time control can be filtered there.",
-        "scope": "Applies on this device to the hole finder, “Most frequent first” in the trainer, popularity in the tree and the explorer on the analysis board.",
+        "scope": "Applies to your account, on all your devices, to the hole finder, “Most frequent first” in the trainer, popularity in the tree and the explorer on the analysis board.",
         "noSpeed": "Choose at least one time control."
       },
       "summary": {
@@ -1989,6 +2001,13 @@
       "unreadable": "Nothing to share here yet.",
       "missingInRoom": "Lines that no longer fit in the room: {{n}}",
       "linkTooLarge": "Too large for a view-only link. This link opens the analysis board with the position."
+    },
+    "mergedHoles": {
+      "back": "Back to the merged tree",
+      "against": "All repertoires you have selected in the merged tree are searched.", "againstOnly": "Only the selection you opened the merged tree with is searched.",
+      "help": "Searches several repertoires at once. A hole is only a move that none of the selected repertoires answers, not even through a different move order.\n\nClick a hole to see it on the board. “In the merged tree” opens the position before it, where you can play the move and answer it.",
+      "noLines": "The selected repertoires have no lines for this colour.",
+      "all": "Search all repertoires together"
     },
     "gameCheck": {
       "title": "Check games",
@@ -4746,7 +4765,7 @@
       "master": "Written with a master's comment on this position: {{game}}",
       "masterBy": "annotated by {{name}}",
       "explaining": "Writing explanations …",
-      "bookHint": "In your repertoire (marked for RepCheck and preparation)",
+      "bookHint": "In your repertoire (marked for RepCheck)",
       "masterBookHint": "Opening theory (established in master games)",
       "lines": "Computer lines",
       "arrow": "Best-move arrow",
@@ -7631,7 +7650,7 @@
       "against": "Training lines against {{who}}",
       "title": "Training lines",
       "sub": "– your lines, most likely first",
-      "noRepertoire": "No repertoire is enabled for preparation. In RookHub under “Repertoires” → Edit, tick “Use for RepCheck and preparation”.",
+      "noRepertoire": "No repertoire is enabled for preparation. In RookHub under “Repertoires” → Edit, tick “Opponent preparation”.",
       "repertoire": "Repertoire",
       "count": "Lines",
       "countAll": "All",
@@ -8983,7 +9002,7 @@
     "skip": "Skip line",
     "locked": "Player preparation is not enabled for your account.",
     "notFound": "This preparation does not exist (any more).",
-    "noRepertoire": "No matching repertoire: in a repertoire’s settings, turn on “Use for RepCheck and preparation”."
+    "noRepertoire": "No matching repertoire: edit a repertoire and tick “Opponent preparation”."
   },
   "maxims": {
     "label": "Rule of thumb:",

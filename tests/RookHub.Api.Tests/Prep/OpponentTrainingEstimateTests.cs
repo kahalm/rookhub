@@ -244,7 +244,7 @@ public class OpponentTrainingEstimateTests
     {
         var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
         db.AppUsers.Add(new AppUser { Id = 1, Username = "u1", PasswordHash = "x" });
-        var rep = new Repertoire { UserId = 1, Name = "Weiß", UseForExtension = true };
+        var rep = new Repertoire { UserId = 1, Name = "Weiß", UseForPreparation = true };
         db.Repertoires.Add(rep);
         await db.SaveChangesAsync();
         db.RepertoireFiles.Add(new RepertoireFile { RepertoireId = rep.Id, FileName = "a.pgn", PgnContent = pgn, FileSize = pgn.Length });

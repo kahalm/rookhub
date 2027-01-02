@@ -14,6 +14,17 @@ public class RepertoireDto
     public DateTime UpdatedAt { get; set; }
     public int FileCount { get; set; }
     public bool UseForExtension { get; set; }
+    /// <summary>Wie <see cref="Repertoire.UseForPreparation"/>; bei geteilten immer <c>false</c>.</summary>
+    public bool UseForPreparation { get; set; }
+    /// <summary>Wie <see cref="Repertoire.UseForReview"/>; bei geteilten immer <c>true</c>.</summary>
+    public bool UseForReview { get; set; } = true;
+
+    /// <summary>Jetzt fällige Linien des Aufrufers; <c>null</c> = <see cref="UseForReview"/> ist aus.</summary>
+    public int? DueCount { get; set; }
+
+    /// <summary>Farben der Linien, für den Filter der Übersicht: <c>w</c>, <c>b</c>, <c>both</c> oder <c>null</c> (unbekannt). Festgelegte
+    /// Farben gehen vor.</summary>
+    public string? LineColor { get; set; }
 
     /// <summary>„Eigene Änderungen sperren“ (<see cref="Repertoire.OwnEditsLocked"/>); bei geteilten immer <c>false</c>.</summary>
     public bool OwnEditsLocked { get; set; }
@@ -96,6 +107,8 @@ public class RepertoireDetailDto
     public DateTime UpdatedAt { get; set; }
     public List<RepertoireFileDto> Files { get; set; } = new();
     public bool UseForExtension { get; set; }
+    public bool UseForPreparation { get; set; }
+    public bool UseForReview { get; set; } = true;
     public string? ChessableCourseId { get; set; }
 
     /// <summary>Wie <see cref="RepertoireDto.OwnEditsLocked"/>.</summary>
@@ -185,6 +198,10 @@ public class CreateRepertoireDto
     public RepertoireKind Kind { get; set; } = RepertoireKind.None;
     /// <summary>Von der Extension nutzbar? Default true (bestehendes Verhalten).</summary>
     public bool UseForExtension { get; set; } = true;
+    /// <summary>Für die Spielervorbereitung; ohne Angabe wie <see cref="UseForExtension"/>.</summary>
+    public bool? UseForPreparation { get; set; }
+    /// <summary>Zum Wiederholen vorgemerkt.</summary>
+    public bool UseForReview { get; set; } = true;
     [MaxLength(32)]
     public string? ChessableCourseId { get; set; }
     /// <summary>Trainingsfarbe: <c>w</c>, <c>b</c> oder <c>auto</c> (Vorgabe, auch wenn das Feld fehlt).</summary>
@@ -205,6 +222,8 @@ public class UpdateRepertoireDto
     public bool? IsPublic { get; set; }
     public RepertoireKind? Kind { get; set; }
     public bool? UseForExtension { get; set; }
+    public bool? UseForPreparation { get; set; }
+    public bool? UseForReview { get; set; }
     /// <summary>„Eigene Änderungen sperren“ setzen; allein geschickt ändert es <c>UpdatedAt</c> nicht.</summary>
     public bool? OwnEditsLocked { get; set; }
     /// <summary>„Ergänzungen erlauben“ trotz Sperre; ändert <c>UpdatedAt</c> ebenso wenig.</summary>
