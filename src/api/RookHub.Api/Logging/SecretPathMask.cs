@@ -14,7 +14,7 @@ namespace RookHub.Api.Logging;
 /// </summary>
 public static partial class SecretPathMask
 {
-    private const string Api = "/api/(?:training-videos/shared|analysis-rooms|scoresheets/share|repertoires/shared-line"
+    private const string Api = "/api/(?:training-videos/shared|analysis-rooms|presentations/screens|scoresheets/share|repertoires/shared-line"
         + "|league/(?:s|share|s-game|s-club-game|club/batches|club/admin/shares)"
         + "|league/s/[^/?#\\s]+/club/(?:drafts|scans|batches)"
         + "|live-boards/(?:views|engine-shares)"

@@ -83,7 +83,8 @@ export const SHARED_GAME_STYLES = `
       /* Nachprüfung a1: steht dort nur das ⋮ (Vereinspartie), bleibt es rechts neben dem Titel statt eine eigene Zeile zu belegen. */
       .header:not(:has(.header-actions > :not(.game-menu, mat-menu))) { grid-template-columns: auto minmax(0, 1fr) auto; }
       .header:not(:has(.back)):not(:has(.header-actions > :not(.game-menu, mat-menu))) { grid-template-columns: minmax(0, 1fr) auto; }
-      .header-actions:not(:has(> :not(.game-menu, mat-menu))) { grid-column: auto; }
+      .header-actions:not(:has(> :not(.game-menu, mat-menu))), .own .header-actions:not(:has(.analyze-wrap)) { grid-column: auto; }
+      .own .header:not(:has(.analyze-wrap)) { grid-template-columns: auto minmax(0, 1fr) auto; }
       /* d12-rk-analyse-kopfzeile-menue-allein-in-zeile: mit langem Status („Zusammenfassung angefordert … 48:45“) brach das ⋮
          allein in eine dritte Kopfzeile um. Wie am Handy steht es jetzt fest oben rechts neben dem Titel; die Aktionszeile
          darunter enthält nur Knöpfe. */
@@ -148,7 +149,7 @@ export const SHARED_GAME_STYLES = `
     @media (min-width: 2400px) {
       .shared-page { max-width: min(2560px, 96vw); }
       .viewer {
-        --side-width: clamp(400px, 16vw, 520px);
+        --side-width: clamp(400px, 16vw, 520px); --board-max: 1080px;
         --board-size: clamp(360px, min(calc(100vh - 250px - var(--recap-room, 0px)), calc(96vw - var(--moves-width) - 2 * var(--side-width) - 140px)), 1080px);
       }
       .body { grid-template-columns: var(--board-size) var(--moves-width) calc(2 * var(--side-width) + 20px); }
@@ -170,6 +171,7 @@ export const SHARED_GAME_STYLES = `
       .side-section:has(> .live-slot) { grid-template-rows: min-content min-content min-content 1fr; }
       .side-section:has(> .live-slot) > .review-slot { grid-row: 2 / span 3; }
     }
+    .review-slot.off { display: none; }
     .board-section { width: var(--board-size); min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; flex-shrink: 0; }
     .board-wrap { position: relative; width: var(--board-size); }
     .board-wrap app-chess-board { display: block; width: var(--board-size); }
@@ -186,7 +188,7 @@ export const SHARED_GAME_STYLES = `
     .nav .nav-prev { order: 2; }
     .nav .nav-next { order: 3; }
     .nav .nav-end { order: 4; margin-left: clamp(6px, calc(var(--board-size) / 10 - 30px), 20px); opacity: 0.7; }
-    .nav .live-toggle { order: 5; }
+    .nav .live-toggle, .nav .nav-game { order: 5; }
     .nav .nav-mark { order: 6; }
     .nav .nav-menu { order: 7; }
     .nav .nav-prev, .nav .nav-next {
@@ -220,18 +222,25 @@ export const SHARED_GAME_STYLES = `
     .moves-section {
       width: var(--moves-width); align-self: stretch; contain: size; min-height: var(--board-size); flex-shrink: 0; box-sizing: border-box;
       border: 1px solid color-mix(in srgb, currentColor 12%, transparent); border-radius: 10px; overflow: auto;
+      /* Fußzeile mit „In Analyse öffnen": klebt unten, der Schatten und das Nachscrollen zum aktiven Zug enden darüber. */
+      --moves-foot: 45px; scroll-padding-bottom: var(--moves-foot); display: flex; flex-direction: column;
       /* b1-rk-partie-zugliste-schatten: Weiterscroll-Schatten am unteren Rand, nur solange noch Züge folgen (DESIGN 5.3,
          skriptlos wie die Repertoire-Linienliste). Die Abdeckung (local) wandert mit dem Inhaltsende und hat die
          Kartenfarbe des .viewer; der Schatten (scroll) bleibt am Kastenrand. */
       background:
-        linear-gradient(to bottom, transparent, var(--mat-sys-surface-container-low) 70%) center bottom / 100% 32px no-repeat local,
+        linear-gradient(to bottom, transparent, var(--mat-sys-surface-container-low) 70%) left 0 bottom var(--moves-foot) / 100% 32px no-repeat local,
         radial-gradient(farthest-side at 50% 100%, color-mix(in srgb, currentColor 30%, transparent), transparent)
-          center bottom / 100% 14px no-repeat scroll;
+          left 0 bottom var(--moves-foot) / 100% 14px no-repeat scroll;
+    }
+    .moves-foot {
+      position: sticky; bottom: 0; z-index: 1; flex: none; height: var(--moves-foot); box-sizing: border-box;
+      display: flex; align-items: center; justify-content: center; background: var(--mat-sys-surface-container-low);
+      border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent);
     }
     /* b1-rk-partie-zugliste-schatten (Nachprüfung): die innere .move-list (height 100 %, overflow auto) war der eigentliche
        Scroller, der Schatten auf .moves-section griff so nur am Handy. Als Block ohne feste Höhe bleibt die Liste so hoch
        wie ihr Inhalt — es scrollt .moves-section samt Schattenmuster (Laptop, PC, Breitbild). */
-    .moves-section > app-move-list { display: block; }
+    .moves-section > app-move-list { display: block; flex: 1 0 auto; }
     /* Die Rollbalken-Reserve aus --board-size geht an die Zugliste, sonst bleibt rechts ein Streifen leer. */
     @media (min-width: 769px) and (max-width: 1279.98px) {
       .moves-section { flex: 1 0 var(--moves-width); max-width: calc(var(--moves-width) + 24px); }

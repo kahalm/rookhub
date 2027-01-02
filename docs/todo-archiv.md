@@ -586,7 +586,7 @@ Kleine klare Punkte aus Abschnitt 1. Rest und Nachmessung stehen als eigene Punk
 
 ### A1 · [~] Gemeinsam analysieren — Phase 1 (1.079.0), 2 (1.084.0), 3 (1.085.0) gebaut, Reste (2026-12-01)
 
-_Noch offen in `TODO.md`: K28, E14, E18, E44._
+_Noch offen in `TODO.md`: K28, E18, E44._
 
 `docs/api/analyseraeume.md`. Phase 1: Räume über Link, Gäste mit Namen, Operationen + SSE mit Nachschub, Modi Frei/Folgen/
 Gemeinsames Brett, Anwesende, „Bewertung zeigen“. Phase 2: feste Teilnehmerfarben, Marken „wo stehen die anderen“,

@@ -6,6 +6,7 @@ import { guestGuard } from './core/guest.guard';
 import { adminAreaGuard } from './features/admin/admin-area.guard';
 import { coursePlayGuard } from './core/course-play.guard';
 import { menuGuard } from './core/menu.guard';
+import { ownGameRedirectGuard } from './features/analysis/own-game-redirect.guard';
 import { shareRedirectGuard } from './core/share-redirect.guard';
 import { permissionGuard } from './core/permission.guard';
 import { unsavedChangesGuard } from './core/unsaved-changes.guard';
@@ -94,6 +95,9 @@ export const routes: Routes = [
   { path: 'analysis/games/:id', loadComponent: () => import('./features/analysis/game-analysis-detail.component').then(m => m.GameAnalysisDetailComponent), canActivate: [authGuard] },
   { path: 'analysis/games', loadComponent: () => import('./features/analysis/game-analyses.component').then(m => m.GameAnalysesComponent), canActivate: [authGuard] },
   { path: 'analysis/jobs', loadComponent: () => import('./features/analysis/analysis-jobs.component').then(m => m.AnalysisJobsComponent), canActivate: [authGuard] },
+  // Präsentation: Bildschirm fürs Publikum (ohne Konto) und das Ziel seines QR-Codes.
+  { path: 'present', pathMatch: 'full', loadComponent: () => import('./features/present/present-screen.component').then(m => m.PresentScreenComponent) },
+  { path: 'present/connect', loadComponent: () => import('./features/present/present-connect.component').then(m => m.PresentConnectComponent), canActivate: [authGuard] },
   // „Gemeinsam analysieren" (1.079.0): Raum über den Link, auch ohne Konto und ohne Menü-Freigabe (eingeladen).
   // Literal vor Parameter: Raum anlegen und hinein (Einstieg aus Live-Brettern und ClubHub, 1.085.0).
   // „Meine Analyseräume“ (1.103.0): eigene und beigetretene Räume.
@@ -101,7 +105,7 @@ export const routes: Routes = [
   { path: 'analysis/room/new', loadComponent: () => import('./features/analysis/room/room-start-page.component').then(m => m.RoomStartPageComponent) },
   { path: 'analysis/room/:token', loadComponent: () => import('./features/analysis/room/analysis-room.component').then(m => m.AnalysisRoomComponent) },
   { path: 'analysis/compare/:id', loadComponent: () => import('./features/analysis/move-comparison.component').then(m => m.MoveComparisonComponent), canActivate: [authGuard] },
-  { path: 'analysis', loadComponent: () => import('./features/analysis/analysis.component').then(m => m.AnalysisComponent), canActivate: [menuGuard('analysis')] },
+  { path: 'analysis', loadComponent: () => import('./features/analysis/analysis.component').then(m => m.AnalysisComponent), canActivate: [ownGameRedirectGuard, menuGuard('analysis')] },
   // Spielervorbereitung (0.636.0): jeden Spieler des Partiebestands (Megabase + Lumbra) suchen und seine Karte lesen —
   // nur mit dem Recht prep.view (ohne es kein Menüpunkt und 403 an der API).
   { path: 'prep', loadComponent: () => import('./features/prep/prep-search.component').then(m => m.PrepSearchComponent), canActivate: [authGuard, permissionGuard('prep.view')] },

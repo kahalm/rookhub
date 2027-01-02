@@ -35,7 +35,7 @@ public sealed record ParsedSection(string? White, string? Black, string? StartFe
 /// (behält Suffix-Annotationen, anderer Zugnummern-Regex; Varianten entfernt es über
 /// <see cref="PgnTokens.RemoveVariations"/>).</para>
 /// </summary>
-public static class PgnMoveTree
+public static partial class PgnMoveTree
 {
     private static readonly Regex LineCommentRegex = new(@";[^\n]*", RegexOptions.Compiled);
     private static readonly Regex NagRegex = new(@"\$\d+", RegexOptions.Compiled);

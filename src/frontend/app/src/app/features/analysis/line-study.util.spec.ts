@@ -130,6 +130,15 @@ describe('line-study.util: wo „ohne Engine" beim Wiederöffnen steht', () => {
     expect(blindResumeNode(evaluated.root, evaluated.nf3, game().root)).toBe(evaluated.root);
   });
 
+  it('Kommentare und Symbole aus dem PGN sind nichts Eigenes, geänderte schon', () => {
+    const annotated = () => { const g = game(); g.e5.comment = 'aus dem PGN'; g.e4.glyph = '!'; return g; };
+    expect(isUntouchedGame(annotated().root, annotated().root)).toBeTrue();
+    expect(isUntouchedGame(game().root, annotated().root)).withContext('Baum von früher, ohne sie').toBeTrue();
+    const changed = annotated();
+    changed.e5.comment = 'eigener';
+    expect(isUntouchedGame(changed.root, annotated().root)).toBeFalse();
+  });
+
   it('eine Partie, deren PGN selbst Varianten hat, gilt samt ihnen als unberührt; ein kürzerer Baum nicht', () => {
     const pgnTree = game();
     playUci(pgnTree.e4, 'c7c5');

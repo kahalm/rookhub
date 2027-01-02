@@ -78,13 +78,14 @@ seine eigene Bestätigung).
   Warum nicht im Baum: dessen Kommentarfeld `c` ist EIN Text ohne Autor/Zeit. Beim Anlegen werden die Kommentare des
   Analysebretts zu Kommentaren des Erstellers. Knoten heißen über ihren Weg, Hochstufen ändert ihn nicht; `remove` räumt
   Kommentare und Formen des Teilbaums mit ab.
-- **Grenzen:** Kommentar ≤ 500 Zeichen (400 `room_comment_too_long`), Zeilenumbrüche/Steuerzeichen werden zu Leerzeichen
+- **Grenzen:** Kommentar ≤ 500 Zeichen (400 `room_comment_too_long`; kürzer als am Analysebrett, weil auch Gäste schreiben,
+  längere aus einem PGN werden beim Anlegen gekürzt), Zeilenumbrüche/Steuerzeichen werden zu Leerzeichen
   bzw. entfernt; ≤ 50 Kommentare je Knoten, ≤ 2000 je Raum, ≤ 32 Formen je Teilnehmer und Knoten, ≤ 3000 Formsätze je
   Raum (413 `room_too_large`); Felder nur `a1`–`h8`. Dazu die Größe des ganzen Raums, siehe „Größe und Zahl“.
 - **Export:** PGN herunterladen / In Meine Partien: Kommentare als `{Anna: … | Ben: …}`, Symbole als NAG (`$1` …), Formen
   als `[%csl …]`/`[%cal …]` im Kommentar (PGN kennt nur G/R/Y/B — jede Teilnehmerfarbe nimmt die nächste,
   `ROOM_PGN_COLORS`); Kommentar/Formen der Ausgangsstellung vor dem ersten Zug. „Als Analyse speichern“: dasselbe im
-  Kommentarfeld `c` des Verlaufs (`[%cal]` vorn, ≤ 500 Zeichen); Kommentar/Formen der Ausgangsstellung seit 1.085.0 im
+  Kommentarfeld `c` des Verlaufs (`[%cal]` vorn, ≤ 4.000 Zeichen); Kommentar/Formen der Ausgangsstellung seit 1.085.0 im
   Baumfeld `c`. Der Zugbaum blendet `[%…]` in Kommentaren aus, `/analysis` zeichnet sie.
 - **Rechte im Detail:** Teilnehmer-Kennungen sind für alle im Raum sichtbar; seit Phase 3 gehört jede Kennung einem
   geheimen Teilnehmer-Token (siehe unten) — als anderer Gast ausgeben geht nicht mehr. Kommentare mit Konto gehören
@@ -263,12 +264,11 @@ gemeinsamen Stellung „Von hier weiterführen“) und „Zurück zur geteilten 
 
 ### Speichern als Analyse, `/analysis`
 
-- Der Analyse-Verlauf hat ein Feld für die Ausgangsstellung bekommen: `AnalysisTreeDto.c` (≤ 500 Zeichen). „Als Analyse
+- Der Analyse-Verlauf hat ein Feld für die Ausgangsstellung bekommen: `AnalysisTreeDto.c` (≤ 4.000 Zeichen). „Als Analyse
   speichern“ schreibt dorthin Kommentare und Formen der Ausgangsstellung (vorher gingen sie verloren); ein Raum aus einem
   solchen Baum macht daraus wieder einen Kommentar des Erstellers.
 - `/analysis` zeichnet `[%cal]`/`[%csl]` aus dem Kommentar des aktuellen Zugs (gespeicherte Analyse, Raum, geladenes PGN)
-  als Pfeile/Kreise unter den Engine-Pfeilen (`parseCalCsl`). Der PGN-Leser des Analysebretts behält dafür aus Kommentaren
-  genau diese Marken (der übrige Kommentartext fällt weiter weg).
+  als Pfeile/Kreise unter den Engine-Pfeilen (`parseCalCsl`). Der PGN-Leser des Analysebretts behält sie im Kommentar.
 
 ## Modi (Entscheidung 2026-12-01)
 

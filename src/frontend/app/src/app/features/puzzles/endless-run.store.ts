@@ -664,7 +664,8 @@ export class EndlessRunStore {
   finish(screen: 'WON' | 'GAME_OVER'): void {
     this.stopSessionTimer();
     // Auf Zeit: eigener Bestwert je Zeitlimit statt des klassischen Highscores (nicht vermischen).
-    if (this.timed) this.checkTimedBest();
+    if (this.recorder.unscored) { /* präsentiert: kein Rekord */ }
+    else if (this.timed) this.checkTimedBest();
     else this.checkHighscore();
     // Endet der Lauf mitten in einem Puzzle (Uhr abgelaufen), gehört es als „nicht beendet“ zum Lauf (1.086.0).
     if (!this.recorder.recorded) this.recorder.unfinished = this.openAttempt();
@@ -683,6 +684,9 @@ export class EndlessRunStore {
     if (this.historyView()) return;
     if (this.lives() <= 0 && !this.recorder.recorded) this.ensureSessionRecorded();
   }
+
+  /** Aufgabe wurde präsentiert: der ganze Lauf zählt nicht. */
+  leaveUnscored(): void { this.recorder.unscored = true; }
 
   /** Offenen Lauf lokal und am Server löschen. */
   clearActiveGame(): void {

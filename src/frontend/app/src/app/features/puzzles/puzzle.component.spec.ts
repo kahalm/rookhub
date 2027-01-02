@@ -1,4 +1,5 @@
 import { Chess } from 'chess.js';
+import { Injector, runInInjectionContext } from '@angular/core';
 import { discardPeriodicTasks, fakeAsync, tick } from '@angular/core/testing';
 import { Subject, of, throwError } from 'rxjs';
 import { PuzzleComponent, internalReturnPath } from './puzzle.component';
@@ -54,7 +55,7 @@ function makeComponent(params: Record<string, string> = {}, solveMode: any = mak
   puzzleService.getAnonymousStats = () => ({ subscribe: () => {} });
   puzzleService.getRatingRange = () => ({ subscribe: () => {} });
   const worksheets: any = { sendAndNotify: jasmine.createSpy('sendAndNotify') };
-  const c: any = new PuzzleComponent(puzzleService, stockfish, auth, prefs, router, route, dialog, offline, offlineQueue, snackbar, challengeService, revengeService, translate, http, longSolve, favorites, solveMode, worksheets);
+  const c: any = runInInjectionContext(Injector.create({ providers: [] }), () => new PuzzleComponent(puzzleService, stockfish, auth, prefs, router, route, dialog, offline, offlineQueue, snackbar, challengeService, revengeService, translate, http, longSolve, favorites, solveMode, worksheets));
   c.solveModeStub = solveMode;
   return c;
 }

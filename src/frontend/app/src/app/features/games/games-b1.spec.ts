@@ -70,12 +70,12 @@ describe('UI-Sweep b1 — Partie-Seite (SharedGameComponent)', () => {
 
   it('b1-rk-partie-zugliste-schatten: Zugliste mit Weiterscroll-Schatten in der Kartenfarbe (local + scroll)', () => {
     const moves = all.match(/\.moves-section \{[^}]*\}/)![0];
-    expect(moves).toContain('var(--mat-sys-surface-container-low) 70%) center bottom / 100% 32px no-repeat local');
-    expect(moves).toMatch(/radial-gradient\(farthest-side at 50% 100%, color-mix\(in srgb, currentColor 30%, transparent\), transparent\) center bottom \/ 100% 14px no-repeat scroll/);
+    expect(moves).toContain('var(--mat-sys-surface-container-low) 70%) left 0 bottom var(--moves-foot) / 100% 32px no-repeat local');
+    expect(moves).toMatch(/radial-gradient\(farthest-side at 50% 100%, color-mix\(in srgb, currentColor 30%, transparent\), transparent\) left 0 bottom var\(--moves-foot\) \/ 100% 14px no-repeat scroll/);
   });
 
   it('b1-rk-partie-zugliste-schatten (Nachprüfung): .moves-section scrollt selbst — die Zugliste darin als Block ohne feste Höhe', () => {
-    expect(all).toMatch(/\.moves-section > app-move-list(\[[^\]]*\])? \{ display: block; \}/);
+    expect(all).toMatch(/\.moves-section > app-move-list(\[[^\]]*\])? \{ display: block; flex: 1 0 auto; \}/);
     expect(all).toMatch(/\.moves-section \{[^}]*overflow: auto/);
   });
 

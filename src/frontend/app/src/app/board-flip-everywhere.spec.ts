@@ -31,6 +31,8 @@ const EXCEPTIONS: Readonly<Record<string, readonly FlipException[]>> = {
     { match: 'eb-frozen', why: 'Eintrag im ⋮-Menü des Bretts', ownButton: '(click)="flipped.set(!flipped())"' },
     { match: 'eb-solve-board', why: 'Eintrag im ⋮-Menü des Bretts', ownButton: '(click)="flipped.set(!flipped())"' },
     { match: '[playable]="playable()"', why: 'Eintrag im ⋮-Menü des Bretts', ownButton: '(click)="flipped.set(!flipped())"' }],
+  'src/app/features/present/present-screen.component.ts': [{ match: 'f.fen', why: 'Bildschirm fürs Publikum: gedreht wird auf der Seite, die ihn steuert' }],
+  'src/app/shared/present/present-bar.component.ts': [{ match: 'f.fen', why: 'Miniatur dessen, was das Publikum sieht' }],
   'src/app/features/games/sheet-workbench/sheet-workbench.component.html': [
     { match: 'cursorFen', why: 'Knopf unter dem Brett', ownButton: '(click)="flipped.set(!flipped())"' }],
   'src/app/features/games/summary/summary-inline-board.component.ts': [

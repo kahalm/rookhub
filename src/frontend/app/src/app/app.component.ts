@@ -10,6 +10,8 @@ import { NavbarComponent } from './shell/navbar.component';
 import { MovedBannerComponent } from './shared/moved-banner/moved-banner.component';
 import { DISCORD_SVG } from './core/community';
 import { ImpersonationBannerComponent } from './shared/impersonation-banner/impersonation-banner.component';
+import { PresentBarComponent } from './shared/present/present-bar.component';
+import { PRESENT_PATH, PresentService } from './shared/present/present.service';
 import { ShortcutService } from './shared/shortcuts/shortcut.service';
 import { AppFooterComponent } from './shared/app-footer/app-footer.component';
 import { LocaleService } from './core/locale.service';
@@ -38,7 +40,7 @@ import { APK_VERSION } from '../environments/changelog';
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, NavbarComponent, TranslatePipe, A11yModule, MatIconModule, AppFooterComponent, ImpersonationBannerComponent, ServerRestartBannerComponent, MovedBannerComponent],
+  imports: [RouterOutlet, RouterLink, NavbarComponent, TranslatePipe, A11yModule, MatIconModule, AppFooterComponent, ImpersonationBannerComponent, ServerRestartBannerComponent, MovedBannerComponent, PresentBarComponent],
   changeDetection: ChangeDetectionStrategy.Default,
   template: `
     @if (showApkUpdate) {
@@ -78,7 +80,7 @@ import { APK_VERSION } from '../environments/changelog';
     }
     <app-impersonation-banner />
     @if (showMoved()) { <app-moved-banner /> }
-    <app-navbar (changelogClick)="footer.openChangelog()" (quickstartClick)="showQuickstart = true" (shortcutsClick)="shortcuts.open()" />
+    <app-navbar (changelogClick)="footer.openChangelog()" (quickstartClick)="showQuickstart = true" (shortcutsClick)="shortcuts.open()" (presentClick)="present.open()" />
     @if (appFullscreen) {
       <!-- Im App-Vollbild sind Navbar + Fußzeile ausgeblendet (maximaler Platz fürs Brett) —
            dieser schwebende Knopf ist neben Esc der Weg zurück. -->
@@ -88,7 +90,8 @@ import { APK_VERSION } from '../environments/changelog';
         <mat-icon>fullscreen_exit</mat-icon>
       </button>
     }
-    <main><router-outlet (activate)="shortcuts.page = $event" (deactivate)="shortcuts.page = null" /></main>
+    @defer (when !!present.link()) { @if (present.link()) { <app-present-bar /> } }
+    <main><router-outlet (activate)="setPage($event)" (deactivate)="setPage(null)" /></main>
     <app-footer #footer />
     @if (showQuickstart) {
       <div class="changelog-overlay" (click)="showQuickstart = false">
@@ -151,6 +154,11 @@ import { APK_VERSION } from '../environments/changelog';
        HOST-Element. Die Klasse .app-footer liegt in deren eigener, gekapselter Ansicht und
        waere von hier aus nicht erreichbar. */
     :host(.app-fullscreen) app-footer { display: none; }
+    /* Höhe der Leiste „Präsentieren“, für Seiten, die ihr Brett an der Fensterhöhe messen. */
+    @media (min-width: 769px) { :host(.presenting) { --present-room: 108px; } }
+    /* Der Bildschirm fürs Publikum zeigt nur das Brett. */
+    :host(.audience) app-navbar, :host(.audience) app-footer, :host(.audience) .apk-banner, :host(.audience) .conn-banner,
+    :host(.audience) app-moved-banner, :host(.audience) app-impersonation-banner { display: none; }
     .app-fs-exit {
       position: fixed;
       top: 6px; right: 6px;
@@ -264,7 +272,13 @@ export class AppComponent implements OnInit {
   readonly shortcuts = inject(ShortcutService);
   /** `?` = Übersicht der Tasten, auf jeder Seite. */
   @HostListener('window:keydown', ['$event'])
-  onKey(e: KeyboardEvent): void { this.shortcuts.onKey(e); }
+  onKey(e: KeyboardEvent): void { this.shortcuts.onKey(e); if (!this.audience) this.present.onKey(e); }
+
+  readonly present = inject(PresentService);
+  @HostBinding('class.presenting') get presenting(): boolean { return !!this.present.link(); }
+  setPage(page: unknown): void { this.shortcuts.page = this.present.page = page; }
+  /** Ist das der Bildschirm fürs Publikum? Aus der Adresse, damit Kopf und Fuß nicht erst aufblitzen. */
+  @HostBinding('class.audience') get audience(): boolean { return location.pathname === PRESENT_PATH; }
 
   private dlHandled = false;
 
@@ -324,6 +338,10 @@ export class AppComponent implements OnInit {
     // Kommt der Aufrufer per Sprung von der Turnierseite, bringt er einen Einmal-Code mit — den
     // gegen eine eigene Anmeldung tauschen, bevor die erste Seite ihre Daten holt.
     void this.handoff.consumeIncoming();
+
+    // Das zweite Fenster erbt den sessionStorage der Seite, die es geöffnet hat, steuert aber nichts.
+    if (!this.audience) this.present.resume();
+    this.shortcuts.global = () => this.present.shortcuts();
 
     // App-Vollbild-Zustand nachführen (Navbar-Schalter, Esc, F11-Wechsel).
     const offFs = onFullscreenChange(() => this.appFullscreen = isFullscreen(document.documentElement));

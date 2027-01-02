@@ -35,7 +35,7 @@ public class OgRedThreadTests : IDisposable
         var league = new LeagueService(_db, LeagueModel.FromEmbedded(), NullLogger<LeagueService>.Instance);
         var clubService = new LeagueClubService(_db, NullLogger<LeagueClubService>.Instance);
         var summaries = new ClubGameSummaries(_db);
-        var games = new SavedGameService(_db, TestServices.GameAnalyses(_db), TestServices.Analyze(_db), NullLogger<SavedGameService>.Instance);
+        var games = new SavedGameService(_db, TestServices.GameAnalyses(_db), TestServices.Analyze(_db), TestServices.LineStudies(_db), NullLogger<SavedGameService>.Instance);
         return new(games, null!, null!, null!, _db, NullLogger<OgMetaService>.Instance,
             clubGames: new ClubGameLinks(_db, clubService, summaries, new ClubGameComparisons(_db, null!)),
             leagueClubGames: new LeagueShareClubGames(_db, league, new LeagueFixtureGames(_db), clubService),

@@ -45,7 +45,7 @@ public sealed class AnalysisHistoryService
     internal static readonly IReadOnlySet<string> Glyphs = new HashSet<string> { "!!", "!", "!?", "?!", "?", "??" };
     internal static readonly IReadOnlySet<string> Evaluations =
         new HashSet<string> { "=", "⩲", "⩱", "±", "∓", "+−", "−+", "∞", "⯹", "→", "↑", "⇆", "⨀" };
-    public const int MaxCommentLength = 500;
+    public const int MaxCommentLength = 4000;
 
     private static readonly Regex EvalPattern = new(@"^(#-?\d{1,3}|[+-]?\d{1,3}\.\d{1,2})$", RegexOptions.CultureInvariant);
 

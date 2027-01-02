@@ -1,4 +1,5 @@
-import { Component, HostListener, OnDestroy, OnInit, ChangeDetectionStrategy, ChangeDetectorRef, Inject, LOCALE_ID } from '@angular/core';
+import { HasPresentation, PresentView, movesText, shapeArrows } from '../../shared/present/present-frame';
+import { Component, HostListener, OnDestroy, OnInit, ChangeDetectionStrategy, ChangeDetectorRef, Inject, LOCALE_ID, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, ParamMap, Router } from '@angular/router';
@@ -41,8 +42,7 @@ import { AnalysisHistorySaver } from './analysis-history-saver';
 import { AnalysisCompare } from './analysis-compare';
 import {
   AnalysisNode, addMove, createRoot, fromDto, isWithin, mainline, mainlineAt, makeMainline, numberedSan, parsePgnTree, playSan, playUci, promote,
-  removeNode,
-} from './analysis-tree';
+  removeNode, MAX_COMMENT_LENGTH, pathTo } from './analysis-tree';
 import { AnalysisLineModel, boardMove, playLine } from './analysis-line-model';
 import {
   AnalysisHeading, AnalysisHeadingView, AnalysisTitleHint, analysisHeading, analysisHeadingView, joinTitleParts, pgnTitle, titleHintFromQuery,
@@ -97,7 +97,7 @@ const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
   templateUrl: './analysis.component.html',
   styleUrl: './analysis.component.scss',
 })
-export class AnalysisComponent implements OnInit, OnDestroy {
+export class AnalysisComponent implements OnInit, OnDestroy, HasPresentation {
   /** Das Brett trägt oben die Vollbild-Knopfzeile (nur wo der Browser Element-Vollbild kann) — die Bewertungsleiste
    *  rückt um deren Höhe nach unten und fluchtet so mit dem Brett (d9-rk-analyse-bewertungsleiste-ueberstand). */
   readonly fsRow = fullscreenSupported();
@@ -523,6 +523,7 @@ export class AnalysisComponent implements OnInit, OnDestroy {
 
   // Eigene Anmerkungen am Zug (0.855.2, Wunsch 2026-10-27: „Bewertungsbuttons analog zum Kalk-Modus fehlen, auch Kommentare zu
   // Stellungen wären gut") — dieselbe Karte wie im Kalkulations-Modus, gespeichert im Linien-Baum.
+  readonly maxCommentLength = MAX_COMMENT_LENGTH;
   private commentDraft: { node: AnalysisNode; text: string } | null = null;
   /** Kommentar-Entwurf des aktuellen Zugs (ungespeichert bis Enter/Verlassen des Felds). */
   get commentText(): string {
@@ -622,6 +623,17 @@ export class AnalysisComponent implements OnInit, OnDestroy {
   pickNext(node: AnalysisNode): void {
     this.nextChoice = null;
     this.goToNode(node);
+  }
+
+  private readonly board = viewChild(AnalysisBoardComponent);
+  presentView(): PresentView | null {
+    if (this.editing) return null;
+    const node = this.currentNode;
+    return {
+      fen: this.boardFen, flipped: this.orientation === 'black', title: this.headingText, move: node.parent ? numberedSan(node) : null, lastMove: this.lastMove,
+      arrows: shapeArrows([...parseCalCsl(node.comment ?? ''), ...this.board()?.drawn() ?? []]), engineArrows: shapeArrows(this.engineShapes),
+      moves: movesText(this.root.fen, pathTo(node).map(n => n.san)), comment: node.comment, evaluation: this.evalKnown && !this.blind ? this.evalText : null,
+    };
   }
 
   shortcuts(): ShortcutId[] {

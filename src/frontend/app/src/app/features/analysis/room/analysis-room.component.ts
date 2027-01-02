@@ -1,3 +1,4 @@
+import { HasPresentation, PresentView, movesText, shapeArrows } from '../../../shared/present/present-frame';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, HostListener, OnDestroy, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -32,10 +33,10 @@ import { AnalysisEngineService, AnalysisLine } from '../analysis-engine.service'
 import { AnalysisGameActionsComponent } from '../analysis-game-actions.component';
 import { AnalysisHistoryService } from '../analysis-history.service';
 import { AnalysisMoveTreeComponent, MoveTreeAction, MoveTreeMarker } from '../analysis-move-tree.component';
-import { NodeShapes, PgnShape, shapeTags } from '../analysis-game-pgn';
+import { NodeShapes, PgnShape, treeWithShapes } from '../analysis-game-pgn';
 import { engineArrows, evalBar, legalDests, TerminalState, terminalStateOf } from '../analysis-readout';
 import { AnalysisSettings, DEPTH_OPTIONS } from '../analysis-settings';
-import { AnalysisNode, numberedSan, playUci, toDto } from '../analysis-tree';
+import { AnalysisNode, numberedSan, playUci, toDto, pathTo } from '../analysis-tree';
 import { PromptService } from '../../../shared/prompt-dialog/prompt-dialog.component';
 import { ConfirmService } from '../../../shared/confirm-dialog/confirm-dialog.component';
 import { boardMove } from '../analysis-line-model';
@@ -81,14 +82,6 @@ export function participantLabels(people: readonly { id: string; name: string }[
   return new Map(people.map(p => [p.id, (counts.get(first(p.name, 1)) ?? 0) > 1 ? first(p.name, 2) : first(p.name, 1)]));
 }
 
-/** Die Knoten in der Reihenfolge der flachen Form (`toDto`: Tiefe zuerst, Fortsetzung vor Varianten). */
-function flatNodes(root: AnalysisNode): AnalysisNode[] {
-  const out: AnalysisNode[] = [];
-  const walk = (n: AnalysisNode) => { for (const c of n.children) { out.push(c); walk(c); } };
-  walk(root);
-  return out;
-}
-
 /**
  * „Gemeinsam analysieren“ (`/analysis/room/:token`): ein gemeinsamer Zugbaum für alle im Raum, gebaut aus den Bausteinen des
  * Analysebretts (Brett, Zugbaum, Engine-Karte). Drei Arten mitzumachen:
@@ -109,7 +102,7 @@ function flatNodes(root: AnalysisNode): AnalysisNode[] {
   templateUrl: './analysis-room.component.html',
   styleUrl: './analysis-room.component.scss',
 })
-export class AnalysisRoomComponent implements OnInit, OnDestroy {
+export class AnalysisRoomComponent implements OnInit, OnDestroy, HasPresentation {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly rooms = inject(AnalysisRoomService);
@@ -844,17 +837,9 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy {
   saveAsAnalysis(): void {
     if (this.saving) return;
     this.saving = true;
-    const { tree, current } = toDto(this.root, this.current);
-    // Formen als [%cal]/[%csl] vor den Kommentar (der Verlauf kennt nur EINEN Text je Zug, höchstens 500 Zeichen).
-    const nodes = flatNodes(this.root);
-    (tree.n ?? []).forEach((d, i) => {
-      const tags = shapeTags(this.pgnShapes.get(nodes[i]));
-      if (!tags) return;
-      d.c = [tags, d.c ?? ''].join(' ').trim().slice(0, 500);
-    });
-    // Ausgangsstellung (1.085.0): Kommentar + Formen stehen im eigenen Feld `c` des Baums, statt verloren zu gehen.
-    const rootText = [shapeTags(this.pgnShapes.get(this.root)), tree.c ?? ''].join(' ').trim().slice(0, 500);
-    if (rootText) tree.c = rootText; else delete tree.c;
+    // Formen als [%cal]/[%csl] vor den Kommentar (der Verlauf kennt nur EINEN Text je Zug), auch an der Ausgangsstellung.
+    const tree = treeWithShapes(this.root, this.pgnShapes);
+    const { current } = toDto(this.root, this.current);
     this.history.save({ id: null, startFen: this.root.fen, title: this.state.title || this.translate.instant('analysisRoom.savedTitle'), tree, current })
       .subscribe({
         next: entry => {
@@ -1000,6 +985,20 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy {
   retryEngine(): void {
     if (this.engineActive && !this.terminal) this.startEngine();
     this.cdr.markForCheck();
+  }
+
+  presentView(): PresentView | null {
+    if (!this.loaded) return null;
+    // Farben der Teilnehmer (`p0` …) kennt nur der Raum: fürs Publikum die nächste gewöhnliche.
+    const plain = (brush?: string) => brush?.startsWith('p') ? { B: 'blue', R: 'red', G: 'green', Y: 'yellow' }[ROOM_PGN_COLORS[Number(brush.slice(1))]] : brush;
+    const engine = (s: DrawShape) => !!s.brush?.startsWith('eng-');
+    return {
+      fen: this.boardFen, flipped: this.orientation === 'black', title: this.state.title, move: this.currentLabel, lastMove: this.lastMove,
+      arrows: shapeArrows([...this.shapes.filter(s => !engine(s)), ...this.userShapes].map(s => ({ ...s, brush: plain(s.brush) }))),
+      engineArrows: shapeArrows(this.shapes.filter(engine).map(s => ({ ...s, brush: s.brush!.slice(4) }))),
+      moves: movesText(this.root.fen, pathTo(this.current).map(n => n.san)), comment: this.currentComments.map(c => c.text).join('\n'),
+      evaluation: this.evalKnown && this.engineActive ? this.evalText : null,
+    };
   }
 
   shortcuts(): ShortcutId[] { return available([this.loaded, 'previous', 'next'], [this.loaded && (this.state.drives || this.state.privateTry), 'privateTry']); }

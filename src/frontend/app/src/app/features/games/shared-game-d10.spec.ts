@@ -49,9 +49,32 @@ describe('SharedGameComponent (Design-Runde d10)', () => {
     return { fixture, http };
   }
 
+  async function sharedGame() {
+    const { fixture, http } = await setup(false);
+    fixture.detectChanges();
+    http.expectOne('/api/games/shared/tok').flush(game());
+    http.expectOne('/api/game-analyses/guess/status').flush({ engineAvailable: true, ownEngine: false, openGames: 0, maxGames: 5 });
+    fixture.detectChanges();
+    http.match(r => r.url.includes('/evals')).forEach(r => r.flush(none));
+    fixture.detectChanges();
+    const m = { ply: 1 } as never;
+    fixture.componentInstance.mistakes.set({ white: [m, m], black: [] });
+    return { fixture, http };
+  }
+
+  it('own game: replaying mistakes sits in the review area, not in the header', async () => {
+    const { fixture } = await ownGame();
+    fixture.componentInstance.reviewStatus.set('done');
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.header-actions .mistakes')).toBeNull();
+    expect(el.querySelector('#game-panel-review button.mistakes')!.classList).toContain('mat-mdc-unelevated-button');
+    expect(el.querySelector('.blind-btn')).toBeNull();
+  });
+
   // d10-rk-partiekopf-fuenf-sekundaerknoepfe: fünf gleichrangige Rahmen-/Textknöpfe, keine Hauptaktion (DESIGN 2/5.4).
   it('analysed game: one primary button (replay mistakes), at most three secondary ones, original and share only in the ⋮', async () => {
-    const { fixture } = await ownGame();
+    const { fixture } = await sharedGame();
     fixture.componentInstance.reviewStatus.set('done');
     fixture.detectChanges();
     const actions = (fixture.nativeElement as HTMLElement).querySelector('.header-actions') as HTMLElement;
@@ -64,7 +87,7 @@ describe('SharedGameComponent (Design-Runde d10)', () => {
   });
 
   it('not yet analysed: “Analyse game” stays the primary button, replaying mistakes is secondary', async () => {
-    const { fixture } = await ownGame();
+    const { fixture } = await sharedGame();
     fixture.detectChanges();
     const actions = (fixture.nativeElement as HTMLElement).querySelector('.header-actions') as HTMLElement;
     expect(actions.querySelector('button.analyze')!.classList).toContain('mat-mdc-unelevated-button');

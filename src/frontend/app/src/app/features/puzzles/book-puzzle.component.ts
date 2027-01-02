@@ -1,4 +1,5 @@
-import { AfterViewInit, Component, ElementRef, OnInit, OnDestroy, HostListener, ChangeDetectionStrategy, inject, signal, Injector } from '@angular/core';
+import { PresentView } from '../../shared/present/present-frame';
+import { AfterViewInit, Component, ElementRef, OnInit, OnDestroy, HostListener, ChangeDetectionStrategy, inject, signal, Injector, viewChild } from '@angular/core';
 import { solverCdr } from './solver-board-base';
 import { CommonModule } from '@angular/common';
 import { MatCardModule } from '@angular/material/card';
@@ -411,7 +412,7 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
     const record = (seconds: number) => {
       this.solveSeconds = seconds;
       this.recordAttempt(true);
-      this.book.recordTrack(true);   // „Track solves": Erstversuch gelöst
+      this.track(true);   // „Track solves": Erstversuch gelöst
     };
     this.longSolve.resolve(this.elapsedSeconds, record).subscribe(seconds => {
       if (this.destroyed) return;
@@ -496,11 +497,14 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
 
   /** Versuch an alle Modi melden — jede Strategie prüft selbst, ob sie zuständig ist (Reihenfolge wie bisher). */
   private recordAttempt(solved: boolean): void {
+    this.woodpecker.recordAttempt(solved);
+    if (!this.scored()) return;
     this.course.recordAttempt(solved);
     this.weekly.recordAttempt(solved);
-    this.woodpecker.recordAttempt(solved);
     this.book.recordAttempt(solved);
   }
+
+  private track(solved: boolean): void { if (this.scored()) this.book.recordTrack(solved); }
 
   // ===== Tagespuzzle (Datum statt Buch, BookDailyMode) =====
   get isDaily(): boolean { return this.daily.date != null; }
@@ -522,7 +526,7 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
   private recordFailed(seconds = this.elapsedSeconds): void {
     this.solveSeconds = seconds;
     this.recordAttempt(false);
-    this.book.recordTrack(false);   // „Track solves": Erstversuch nicht gelöst (Fehlzug)
+    this.track(false);   // „Track solves": Erstversuch nicht gelöst (Fehlzug)
   }
 
   ngOnInit(): void {
@@ -885,7 +889,7 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
     if (a.correct) this.rememberLastSolved(); else this.favoriteTracker.refresh();
     this.solveSeconds = this.elapsedSeconds;
     this.recordAttempt(a.correct);
-    this.book.recordTrack(a.correct);
+    this.track(a.correct);
   }
   onQuizOption(i: number): void { this.onQuizAnswer(this.quizCtl.choose(i)); }
   onQuizSquare(square: string): void { this.quizCtl.toggle(square); }
@@ -915,7 +919,7 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
     this.solveSeconds = this.elapsedSeconds;
     // Aufgeben = Versuch mit verbrachter Zeit (zählt fürs Trainingsziel), im Wochenpost als ✗ (gespielt, nicht gelöst).
     this.recordAttempt(false);
-    this.book.recordTrack(false);   // „Track solves": Aufgeben zählt als failed
+    this.track(false);   // „Track solves": Aufgeben zählt als failed
     // Auf die Anfangsstellung wechseln und die Lösung automatisch durchspielen.
     this.playSolutionFromStart();
   }
@@ -1021,6 +1025,15 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
     this.setupPuzzle(this.puzzle, true);
   }
 
+  private readonly puzzleBoard = viewChild(PuzzleBoardComponent);
+  protected override drawnShapes() { return this.puzzleBoard()?.drawn() ?? []; }
+  override presentView(): PresentView | null {
+    const view = super.presentView(), line = this.variationPreview;
+    if (!view) return null;
+    return { ...view, ...line && { fen: line.fen, lastMove: line.lastMove }, title: this.titleDisplay ?? this.chapterDisplay, comment: this.moveComment,
+      task: view.task && { ...view.task, counted: this.inWoodpecker } };
+  }
+
   /** Vor der Lösung keine: sie verrieten sie. */
   shortcuts(): ShortcutId[] {
     const advance = available([this.canAdvance, 'advance']);
@@ -1081,7 +1094,7 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
     if (this.inWoodpecker && this.moveLog.length > 0 && this.state !== 'FAILED' && this.state !== 'SOLVED')
       this.woodpecker.recordAttempt(false);
     // „Track solves": Reset zählt als failed (alles mit Reset gilt als nicht gelöst).
-    this.book.recordTrack(false);
+    this.track(false);
     this.aborted = true;
     if (this.autoAdvanceTimer) clearTimeout(this.autoAdvanceTimer);
     this.setupPuzzle(this.puzzle, true);   // derselbe Durchgang (P-1): ein gemeldeter Fehlversuch bleibt der einzige

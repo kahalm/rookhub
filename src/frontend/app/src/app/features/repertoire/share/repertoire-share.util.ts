@@ -49,13 +49,13 @@ function plainComment(c: string | undefined): string {
 
 function appendComment(node: AnalysisNode, text: string): void {
   if (!text) return;
-  if ((node.comment ?? '').includes(text)) return;
+  if (plainComment(node.comment).includes(text)) return;
   node.comment = node.comment ? `${node.comment} ${text}` : text;
 }
 
 /**
- * Eine Linie als Baum: Original-PGN (Varianten bleiben), Kommentare der Hauptlinie aus der gelesenen Linie — der
- * Baum-Leser übernimmt Kommentartext nicht. Ohne lesbaren Originaltext aus der gelesenen Linie selbst (nur Hauptlinie).
+ * Eine Linie als Baum: Original-PGN (Varianten bleiben), Kommentare der Hauptlinie zusätzlich aus der gelesenen
+ * Linie, soweit der Baum sie nicht schon hat. Ohne lesbaren Originaltext aus der gelesenen Linie selbst (nur Hauptlinie).
  */
 export function lineTree(game: ParsedGame, raw: string | null | undefined): AnalysisNode | null {
   const parsed = (raw && parsePgnTree(repertoireDownloadPgn(raw))) || parsePgnTree(parsedGameToPgn(game));
