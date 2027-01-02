@@ -3455,7 +3455,7 @@
     "notFound": "Tato partie neexistuje nebo byla odstraněna.",
     "clubNoAccess": "Tuto oddílovou partii vidí jen členové oddílu.",
     "toMyGames": "Do mých partií",
-    "deleteConfirm": "Smazat tuto uloženou partii?",
+    "deleteConfirm": "Smazat partii „{{name}}“? Smaže se i její uložená analýza.",
     "deleteError": "Partii se nepodařilo smazat.",
     "shared": {
       "notFound": "Tato sdílená partie neexistuje nebo byla odstraněna."

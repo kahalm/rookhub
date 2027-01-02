@@ -3455,7 +3455,7 @@
     "notFound": "Deze partij bestaat niet of is verwijderd.",
     "clubNoAccess": "Alleen leden van de club kunnen deze clubpartij zien.",
     "toMyGames": "Naar mijn partijen",
-    "deleteConfirm": "Deze opgeslagen partij verwijderen?",
+    "deleteConfirm": "Partij “{{name}}” verwijderen? De opgeslagen analyse wordt ook verwijderd.",
     "deleteError": "Kon de partij niet verwijderen.",
     "shared": {
       "notFound": "Deze gedeelde partij bestaat niet of is verwijderd."

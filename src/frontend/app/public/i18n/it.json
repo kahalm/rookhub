@@ -3455,7 +3455,7 @@
     "notFound": "Questa partita non esiste o è stata rimossa.",
     "clubNoAccess": "Solo i membri del club possono vedere questa partita del club.",
     "toMyGames": "Alle mie partite",
-    "deleteConfirm": "Eliminare questa partita salvata?",
+    "deleteConfirm": "Eliminare la partita «{{name}}»? Viene eliminata anche la sua analisi salvata.",
     "deleteError": "Impossibile eliminare la partita.",
     "shared": {
       "notFound": "Questa partita condivisa non esiste o è stata rimossa."

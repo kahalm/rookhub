@@ -932,7 +932,7 @@ export class GamesListComponent implements OnInit {
 
   /** Löschen mit Rückfrage; danach fällt die Zeile aus der Liste. */
   remove(g: SavedGame): void {
-    this.actions.deleteGame(g.id).subscribe(() => {
+    this.actions.deleteGame(g).subscribe(() => {
       this.games = this.games.filter(x => x.id !== g.id);
       this.unsearched = this.unsearched.filter(x => x.id !== g.id);
       this.refreshCounts();

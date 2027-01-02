@@ -3455,7 +3455,7 @@
     "notFound": "Această partidă nu există sau a fost eliminată.",
     "clubNoAccess": "Doar membrii clubului pot vedea această partidă de club.",
     "toMyGames": "La partidele mele",
-    "deleteConfirm": "Ștergi această partidă salvată?",
+    "deleteConfirm": "Ștergi partida „{{name}}”? Se șterge și analiza salvată.",
     "deleteError": "Partida nu a putut fi ștearsă.",
     "shared": {
       "notFound": "Această partidă partajată nu există sau a fost eliminată."

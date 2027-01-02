@@ -5,6 +5,9 @@ using RookHub.Api.Data;
 using RookHub.Api.DTOs.Engines;
 using RookHub.Api.Models;
 using RookHub.Api.Services.Engines;
+using RookHub.Api.Services.Games;
+using RookHub.Api.Services.Library;
+using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace RookHub.Api.IntegrationTests;
@@ -86,6 +89,31 @@ public class LineStudySqlTests(LineStudyFixture fixture) : IAsyncLifetime, IClas
         Assert.NotNull(await Service(check).GetAsync(user, "g:e2e4"));
         Assert.False(await check.LineStudies.AnyAsync(s => s.GameKey == "g:0"));
         Assert.True(await check.LineStudies.AnyAsync(s => s.GameKey == "g:1"));
+    }
+
+    [MySqlFact]
+    public async Task DeletingAGame_RemovesItsAnalysis_WithPositions()
+    {
+        var user = await UserAsync();
+        int game;
+        await using (var db = Db())
+        {
+            var saved = new SavedGame { UserId = user, Source = "pgn", ShareToken = "loeschen", MoveCount = 2, Pgn = "1. e4 e5 *" };
+            db.SavedGames.Add(saved);
+            await db.SaveChangesAsync();
+            game = saved.Id;
+            var key = LineStudyKey.Of(Start, ["e2e4", "e7e5"]);
+            await Service(db).SaveAsync(user, new() { GameKey = key, StartFen = Start, Tree = Tree("d2d4", "Plan") });
+        }
+        await using (var db = Db())
+        {
+            var games = new SavedGameService(db, new GameAnalysisService(db, new AnalysisJobService(db),
+                new CommentSetService(db, NullLogger<CommentSetService>.Instance), NullLogger<GameAnalysisService>.Instance), null!, Service(db));
+            Assert.True(await games.DeleteAsync(user, game));
+        }
+        await using var check = Db();
+        Assert.Equal(0, await check.LineStudies.CountAsync());
+        Assert.Equal(0, await check.LineStudyPositions.CountAsync());
     }
 
     [MySqlFact]

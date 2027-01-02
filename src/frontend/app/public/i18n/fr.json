@@ -3455,7 +3455,7 @@
     "notFound": "Cette partie n'existe pas ou a été supprimée.",
     "clubNoAccess": "Seuls les membres du club peuvent voir cette partie de club.",
     "toMyGames": "Vers mes parties",
-    "deleteConfirm": "Supprimer cette partie enregistrée ?",
+    "deleteConfirm": "Supprimer la partie « {{name}} » ? Son analyse enregistrée est aussi supprimée.",
     "deleteError": "Impossible de supprimer la partie.",
     "shared": {
       "notFound": "Cette partie partagée n'existe pas ou a été supprimée."

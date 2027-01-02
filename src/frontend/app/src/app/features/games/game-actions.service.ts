@@ -154,9 +154,9 @@ export class GameActionsService {
    * Eigene Partie löschen — mit Rückfrage. Liefert `true`, sobald sie gelöscht ist (die Seite entscheidet, wohin
    * es danach geht); ein Fehlschlag wird gemeldet und liefert nichts.
    */
-  deleteGame(id: number): Observable<true> {
+  deleteGame({ id, white, black }: { id: number; white?: string | null; black?: string | null }): Observable<true> {
     return new Observable<true>(sub => {
-      const ask = this.confirm.ask('games.deleteConfirm').subscribe(ok => {
+      const ask = this.confirm.ask('games.deleteConfirm', { name: `${white || '?'} – ${black || '?'}` }).subscribe(ok => {
         if (!ok) { sub.complete(); return; }
         this.games.delete(id).subscribe({
           next: () => { sub.next(true); sub.complete(); },

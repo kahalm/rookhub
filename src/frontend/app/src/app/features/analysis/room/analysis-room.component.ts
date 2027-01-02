@@ -53,6 +53,7 @@ import {
   RoomEngineCardComponent, sharedDisplayLines, sharedToAnalysisLines, toSharedLines,
 } from './room-engine-card.component';
 import { RoomBarComponent } from './room-bar.component';
+import { roomReturnUrl } from './room-additions';
 import { RoomEndService } from './room-end.service';
 import { RoomSettings, rulesRequest, settingsOf } from './room-rules';
 import { RoomRulesDialogComponent, RoomRulesDialogData, RoomRulesResult } from './room-rules-dialog.component';
@@ -728,7 +729,7 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy, HasPresentation
       if (!done) return;
       if (!this.state.isLeader) this.send({ op: 'lead' });   // „nur die Leitung schreibt“ sperrt sonst die Falschen
       this.applyRules({ ...this.roomSettings, lead: 'me', passOn: false, follow: 'free', write: 'leader' });
-      void this.router.navigateByUrl(this.cameFrom ?? '/analysis/rooms');   // die Reihe läuft auch danach zu Ende
+      void this.router.navigateByUrl(this.cameFrom ? roomReturnUrl(this.cameFrom, this.state) : '/analysis/rooms');   // die Reihe läuft auch danach zu Ende
     });
   }
 

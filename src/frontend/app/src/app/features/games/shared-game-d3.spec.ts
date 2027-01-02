@@ -153,7 +153,7 @@ describe('SharedGameComponent (Design-Runde d3)', () => {
     const ask = spyOn(TestBed.inject(ConfirmService), 'ask').and.returnValue(of(true));
     const nav = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
     fixture.componentInstance.remove();
-    expect(ask).toHaveBeenCalledWith('games.deleteConfirm');
+    expect(ask).toHaveBeenCalledWith('games.deleteConfirm', { name: jasmine.stringContaining(' – ') });
     http.expectOne(r => r.method === 'DELETE' && r.url === '/api/games/4').flush(null);
     expect(nav).toHaveBeenCalledWith(['/games'], { queryParams: {} });
   });

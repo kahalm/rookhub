@@ -3455,7 +3455,7 @@
     "notFound": "Esta partida não existe ou foi removida.",
     "clubNoAccess": "Só os membros do clube podem ver esta partida do clube.",
     "toMyGames": "Para as minhas partidas",
-    "deleteConfirm": "Eliminar esta partida guardada?",
+    "deleteConfirm": "Eliminar a partida «{{name}}»? A análise guardada também é eliminada.",
     "deleteError": "Não foi possível eliminar a partida.",
     "shared": {
       "notFound": "Esta partida partilhada não existe ou foi removida."
