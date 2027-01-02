@@ -110,6 +110,7 @@ Diese Datei lädt in JEDE Sitzung — sie enthält nur Arbeitsregeln, Befehle un
 - Repertoires (auth) → `docs/api/repertoires.md`
 - Schreib-Repertoire (auth) — eigene Züge speichern, entfernen, zurückholen; Sperre und „Schreiben in“ → `docs/api/schreib-repertoire.md`
 - Pläne im Repertoire (auth) — Stellungen eines Kapitels nebeneinander, Merkregeln aus den Linien gezählt → `docs/api/plaene.md`
+- Lernplan mit Ziel (auth) — Pensum, Verlauf und Vorhersage je Ziel → `docs/api/lernplan.md`
 - Lochfinder + „Häufigste zuerst" (Lichess-Explorer, 0.502.0) → `docs/api/lochfinder-haeufigste-zuerst.md`
 - Extension API (auth, CORS für chess.com) → `docs/api/extension-api.md`
 - RepCheck-Nutzungstrichter + Abschiedsseite nach Deinstallation (Admin, 1.181.0) → `docs/api/repcheck-trichter.md`

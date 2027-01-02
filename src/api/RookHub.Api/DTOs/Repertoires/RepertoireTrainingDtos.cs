@@ -15,7 +15,14 @@ public record LineStateDto(
     DateTime DueAt,
     DateTime? LastReviewedAt,
     bool InPool,
-    bool Paused);
+    bool Paused)
+{
+    /// <summary>Erste Bewertung (Lernplan); <c>null</c> = noch nie bewertet.</summary>
+    public DateTime? StartedAt { get; init; }
+
+    /// <summary>Seit wann als gelernt (Lernplan); <c>null</c> = nicht gelernt oder schon vor dem Lernplan.</summary>
+    public DateTime? LearnedAt { get; init; }
+}
 
 /// <summary>
 /// Deckel für die Linien-Schlüssel-Listen des Repertoire-Trainers (promote/pause/make-due/reset-lines): höchstens

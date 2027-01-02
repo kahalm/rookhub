@@ -1,0 +1,113 @@
+<div class="header">
+  <div class="title">
+    <a mat-icon-button routerLink="/repertoires" [appIconLabel]="'learningPlan.back' | translate"><mat-icon>arrow_back</mat-icon></a>
+    <h1>{{ 'learningPlan.title' | translate }}</h1>
+  </div>
+  @if (goals()?.length) {
+    <div class="header-actions">
+      <a mat-stroked-button [routerLink]="['/repertoires/plan/goal']"><mat-icon>add</mat-icon>{{ 'learningPlan.newGoal' | translate }}</a>
+      @if (next(); as n) {
+        <a mat-flat-button color="primary" class="continue" [routerLink]="['/repertoires', n.id, 'train']" [queryParams]="n.learn ? { mode: 'learn' } : {}">
+          <mat-icon>school</mat-icon>{{ 'learningPlan.continue' | translate }}</a>
+      }
+    </div>
+  }
+</div>
+
+@if (error(); as e) {
+  <app-load-error [error]="e" (retry)="load()" />
+} @else if (!goals()) {
+  <app-loading-spinner />
+} @else if (!goals()!.length) {
+  <div class="empty-state">
+    <p>{{ 'learningPlan.empty' | translate }}</p>
+    <a mat-flat-button color="primary" [routerLink]="['/repertoires/plan/goal']"><mat-icon>add</mat-icon>{{ 'learningPlan.newGoal' | translate }}</a>
+  </div>
+} @else if (loading()) {
+  <p class="soft">{{ 'learningPlan.loading' | translate: { done: loaded(), total: toLoad() } }}</p>
+  <mat-progress-bar [value]="toLoad() ? loaded() / toLoad() * 100 : 0" />
+} @else {
+  @if (plans().length) {
+    <div class="cards">
+      <mat-card class="card today">
+        <h2>{{ 'learningPlan.today' | translate }}</h2>
+        @if (day(); as d) {
+          @if (d.target || d.done) {
+            <p class="big"><b>{{ d.done | count }}</b> {{ (d.target === 1 ? 'learningPlan.ofNewOne' : 'learningPlan.ofNew') | translate: { count: d.target | count } }}</p>
+            <mat-progress-bar [value]="part(d)" [attr.aria-label]="'learningPlan.today' | translate" />
+          } @else {
+            <p>{{ (fresh() ? 'learningPlan.restDay' : 'learningPlan.nothingNew') | translate }}</p>
+          }
+        }
+        <p class="soft">
+          {{ (reviews() === 0 ? 'learningPlan.noReviews' : reviews() === 1 ? 'learningPlan.reviewsOne' : 'learningPlan.reviews') | translate: { count: reviews() | count } }}
+          @if (minutes()) { {{ 'learningPlan.minutes' | translate: { count: minutes() } }} }
+        </p>
+      </mat-card>
+      <mat-card class="card week">
+        <h2>{{ 'learningPlan.week' | translate }}</h2>
+        @if (thisWeek(); as w) {
+          <p class="big"><b>{{ w.done | count }}</b> {{ (w.target === 1 ? 'learningPlan.ofNewOne' : 'learningPlan.ofNew') | translate: { count: w.target | count } }}</p>
+          <mat-progress-bar [value]="part(w)" [attr.aria-label]="'learningPlan.week' | translate" />
+          @if (w.done >= w.target) { <p class="soft">{{ 'learningPlan.weekDone' | translate }}</p> }
+        }
+      </mat-card>
+      @if (course(); as r) {
+        <mat-card class="card course">
+          <h2>{{ 'learningPlan.course' | translate }}</h2>
+          <ng-container [ngTemplateOutlet]="status" [ngTemplateOutletContext]="{ $implicit: r.plan }" />
+          <p class="soft">{{ courseText(r) }}</p>
+          @if (r.plan.status === 'late') {
+            <a mat-stroked-button class="shift" [routerLink]="['/repertoires/plan/goal']" [queryParams]="{ id: r.goal.id, due: ymd(r.plan.finish!) }">
+              {{ 'learningPlan.shift' | translate }}</a>
+          }
+        </mat-card>
+      }
+    </div>
+
+    <mat-card class="card">
+      <h2>{{ 'learningPlan.chart' | translate }}</h2>
+      <p class="soft">{{ 'learningPlan.chartHint' | translate }}</p>
+      @if (plans().length > 1) {
+        <mat-chip-listbox class="pick" [attr.aria-label]="'learningPlan.goals' | translate" [value]="chosen()" (change)="chosen.set($event.value ?? 0)">
+          <mat-chip-option [value]="0">{{ 'learningPlan.all' | translate }}</mat-chip-option>
+          @for (r of plans(); track r.goal.id) { <mat-chip-option [value]="r.goal.id">{{ r.name }}</mat-chip-option> }
+        </mat-chip-listbox>
+      }
+      <app-plan-chart [points]="points()" [today]="today" [label]="chartLabel()" />
+    </mat-card>
+  }
+
+  <mat-card class="card goals">
+    <h2>{{ 'learningPlan.goals' | translate }}</h2>
+    @for (r of rows(); track r.goal.id) {
+      <div class="goal">
+        <div class="what">
+          <b>{{ r.name || ('learningPlan.gone' | translate) }}</b>
+          <span class="soft">{{ goalText(r) }}</span>
+        </div>
+        @if (r.plan; as p) {
+          <div class="progress">
+            <span class="soft">{{ 'learningPlan.learnedOf' | translate: { count: p.learned | count, total: p.total | count } }}</span>
+            <mat-progress-bar [value]="p.total ? p.learned / p.total * 100 : 100" [attr.aria-label]="r.name" />
+          </div>
+          <ng-container [ngTemplateOutlet]="status" [ngTemplateOutletContext]="{ $implicit: p }" />
+        }
+        <button mat-icon-button class="more" [matMenuTriggerFor]="menu" [appIconLabel]="'common.moreActions' | translate"><mat-icon>more_vert</mat-icon></button>
+        <mat-menu #menu="matMenu">
+          @if (r.name) {
+            <a mat-menu-item [routerLink]="['/repertoires/plan/goal']" [queryParams]="{ id: r.goal.id }"><mat-icon>edit</mat-icon>{{ 'learningPlan.editGoal' | translate }}</a>
+          }
+          <button mat-menu-item class="delete" (click)="remove(r)"><mat-icon>delete</mat-icon>{{ 'learningPlan.deleteGoal' | translate }}</button>
+        </mat-menu>
+      </div>
+    }
+  </mat-card>
+}
+
+<ng-template #status let-p>
+  <span class="status" [class.late]="p.status === 'late'" [class.good]="p.status === 'early' || p.status === 'onTime' || p.status === 'done'">
+    <mat-icon>{{ p.status === 'late' ? 'schedule' : p.status === 'none' ? 'pause_circle' : p.status === 'open' ? 'trending_flat' : 'check_circle' }}</mat-icon>
+    {{ statusText(p) }}
+  </span>
+</ng-template>

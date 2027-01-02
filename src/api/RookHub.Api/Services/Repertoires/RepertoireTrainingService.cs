@@ -343,7 +343,10 @@ public class RepertoireTrainingService
         if (!await CanTrainAsync(userId, repertoireId, ct)) return null;
         return await _db.RepertoireCardStates
             .Where(c => c.UserId == userId && c.RepertoireId == repertoireId)
-            .Select(c => new LineStateDto(c.CardKey, c.Level, c.Reps, c.Lapses, c.DueAt, c.LastReviewedAt, c.InPool, c.Paused))
+            .Select(c => new LineStateDto(c.CardKey, c.Level, c.Reps, c.Lapses, c.DueAt, c.LastReviewedAt, c.InPool, c.Paused)
+            {
+                StartedAt = c.StartedAt ?? (c.Level > 0 ? c.CreatedAt : null), LearnedAt = c.LearnedAt,
+            })
             .ToListAsync(ct);
     }
 
@@ -385,7 +388,10 @@ public class RepertoireTrainingService
             await _db.SaveChangesAsync(ct);
         }
 
-        return new LineStateDto(card.CardKey, card.Level, card.Reps, card.Lapses, card.DueAt, card.LastReviewedAt, card.InPool, card.Paused);
+        return new LineStateDto(card.CardKey, card.Level, card.Reps, card.Lapses, card.DueAt, card.LastReviewedAt, card.InPool, card.Paused)
+        {
+            StartedAt = card.StartedAt ?? card.CreatedAt, LearnedAt = card.LearnedAt,
+        };
     }
 
     /// <summary>Pausiert/aktiviert einen Satz Linien (Kapitel = dessen Linien-Schlüssel). Legt für
@@ -469,11 +475,16 @@ public class RepertoireTrainingService
     /// Intervall der neuen Stufe. <paramref name="hoursByLevel"/> hat 9 Einträge (Index 0 = Stufe 1).</summary>
     internal static void ScheduleLevel(RepertoireCardState card, bool correct, double[] hoursByLevel, DateTime now, bool hinted = false)
     {
+        if (card.Level == 0) card.StartedAt ??= now;
+        var before = card.Level;
         if (correct && hinted) card.Level = Math.Clamp(card.Level, 1, 9);   // mit Tipp: bleibt stehen (kein Vorrücken, kein Fehler)
         else if (correct) { card.Level = Math.Min(Math.Max(card.Level, 0) + 1, 9); card.Reps++; }
         else { card.Level = 1; card.Lapses++; }
         card.DueAt = now.AddHours(HoursAt(card.Level, hoursByLevel));
         card.LastReviewedAt = now;
+        // Schon vor dem Lernplan gelernt: kein erfundenes Datum, erst wenn sie die Stufe neu erreicht.
+        if (card.Level < RepertoireCardState.LearnedLevel) card.LearnedAt = null;
+        else if (before < RepertoireCardState.LearnedLevel) card.LearnedAt = now;
     }
 
     /// <summary>Löscht sämtliche Linien-SR-Zustände des Users für dieses Repertoire. Gibt die Anzahl

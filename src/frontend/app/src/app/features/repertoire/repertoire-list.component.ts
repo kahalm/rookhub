@@ -83,9 +83,18 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
             }
           </mat-form-field>
         }
+        @if (!loading && !offlineList && repertoires.length > 0) {
+          <!-- Am Handy ist neben dem Titel kein Platz für drei Knöpfe: der Lernplan steht dort neben der Suche. -->
+          <a mat-stroked-button class="learning-plan-link beside-search" [routerLink]="['/repertoires/plan']"
+             [attr.aria-label]="'learningPlan.title' | translate" [attr.title]="'learningPlan.title' | translate"><mat-icon>flag</mat-icon></a>
+        }
         <div class="header-actions" [class.two-actions]="loading || repertoires.length > 0">
           @if (!loading && !offlineList && repertoires.length > 0) {
             <!-- Am Handy nur das Symbol, damit Titel und beide Knöpfe in einer Zeile bleiben (DESIGN 5.4). -->
+            <a mat-stroked-button class="learning-plan-link" [routerLink]="['/repertoires/plan']"
+               [attr.aria-label]="'learningPlan.title' | translate" [attr.title]="'learningPlan.title' | translate">
+              <mat-icon>flag</mat-icon><span class="new-long">{{ 'learningPlan.title' | translate }}</span>
+            </a>
             <a mat-stroked-button class="merged-tree-link" [routerLink]="['/repertoires/tree']"
                [attr.aria-label]="'repertoire.mergedTree.title' | translate" [attr.title]="'repertoire.mergedTree.title' | translate">
               <mat-icon>account_tree</mat-icon><span class="new-long">{{ 'repertoire.mergedTree.title' | translate }}</span>
@@ -324,14 +333,20 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
       .repertoire-container { max-width: min(var(--page-max-width-wide, 1880px), 96vw); }
     }
     .title-with-info { display: flex; align-items: center; gap: 4px; }
-    .new-short { display: none; }
+    .new-short, .beside-search { display: none; }
     @media (max-width: 599.98px) {
       .new-long, .game-check-link { display: none; }   /* „Partien prüfen“ steht am Handy im ☰ */
       .new-short { display: inline; }
       .header-actions .mdc-button { min-width: 48px; }
     }
     /* Neben „Gesamtbaum“ passt der Kurztext bei Handybreite nicht mehr in die Titelzeile: nur „+“ (DESIGN 5.4). */
-    @media (max-width: 420px) { .two-actions .new-short { display: none; } }
+    @media (max-width: 420px) {
+      .two-actions .new-short { display: none; }
+      .header-actions .learning-plan-link { display: none; }
+      .beside-search { display: inline-flex; order: 4; min-width: 48px; height: 48px; padding: 0; }
+      .beside-search mat-icon { margin: 0; }
+      .overview-head .list-search { flex: 1 1 calc(100% - 64px); }
+    }
     /* Niedrige Fenster (Boox 200 % = 480 × 640, DESIGN 4.6): oben 8 px wie bei den Kursen. */
     @media (max-width: 768px) and (max-height: 720px) {
       .repertoire-container { padding-top: 8px; }

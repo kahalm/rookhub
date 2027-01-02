@@ -52,5 +52,16 @@ public class RepertoireCardState
 
     public DateTime DueAt { get; set; }
     public DateTime? LastReviewedAt { get; set; }
+
+    /// <summary>Erste Bewertung: ab da gilt die Linie im Lernplan als begonnen. <c>null</c> = noch nie oder vor dem Lernplan (dann zählt
+    /// <see cref="CreatedAt"/>).</summary>
+    public DateTime? StartedAt { get; set; }
+
+    /// <summary>Seit wann sie ununterbrochen auf Stufe <see cref="LearnedLevel"/> oder höher steht; <c>null</c> = darunter, oder schon vor dem
+    /// Lernplan dort.</summary>
+    public DateTime? LearnedAt { get; set; }
+
+    /// <summary>Ab dieser Stufe gilt eine Linie im Lernplan als gelernt. Gleich in <c>learning-plan.ts</c>.</summary>
+    public const int LearnedLevel = 5;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }

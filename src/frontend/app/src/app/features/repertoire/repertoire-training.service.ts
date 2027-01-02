@@ -26,6 +26,10 @@ export interface LineStateDto {
   lastReviewedAt: string | null;
   inPool: boolean;
   paused: boolean;
+  /** Erstes Lernen; `null`/fehlend = noch nie. */
+  startedAt?: string | null;
+  /** Seit wann gelernt; `null`/fehlend = nicht gelernt oder schon vor dem Lernplan. */
+  learnedAt?: string | null;
 }
 
 /** Effektive SR-Konfiguration eines Repertoires + beide bearbeitbaren Ebenen. */
