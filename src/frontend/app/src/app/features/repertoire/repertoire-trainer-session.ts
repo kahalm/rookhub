@@ -250,6 +250,12 @@ export class TrainerSession extends TrainerLearnMode {
     if (this.currentStreak > this.bestStreak) this.bestStreak = this.currentStreak;
   }
 
+  /** Steht der Zug an dieser Stellung irgendwo im Repertoire? Schach- und Mattzeichen zählen nicht. */
+  private inRepertoire(cardKey: string, san: string | undefined): boolean {
+    const bare = (s: string) => s.replace(/[+#]+$/, '');
+    return !!san && !!this.graph?.moves.get(cardKey)?.some(m => bare(m.san) === bare(san));
+  }
+
   /** Die geduldeten Alternativen ([%alt]) DIESER Stellung in der Form des gemeinsamen Kerns. Der Hauptzug wird
    *  bewusst NICHT ausgesiebt: {@link judgeMove} prüft den ERWARTETEN Zug zuerst und antwortet dann `correct`. */
   altsAt(cardKey: string): ExpectedMove[] {
@@ -270,6 +276,7 @@ export class TrainerSession extends TrainerLearnMode {
   onMove(ev: BoardMove): void {
     const line = this.queue[this.qIndex];
     if (!line || this.currentPly >= line.moves.length) return;
+    this.otherLine = false;
     if (this.mode === 'learn') { this.onLearnMove(ev); return; }
     const wrongRetry = this.phase === 'FEEDBACK' && this.outcome === 'wrong' && !this.wrongRevealed && !this.wrongShown;
     if (this.phase !== 'PLAYING' && !wrongRetry) return;
@@ -313,6 +320,7 @@ export class TrainerSession extends TrainerLearnMode {
       // Falscher Zug: NOCH nicht als Fehler zählen — der User kann „Mausrutscher" sagen. Der Zug BLEIBT stehen (0.886.0,
       // Wunsch: „lass die stellung stehen"), Brett gesperrt; zurück erst mit „Nochmal"/Tippen/Leertaste/Enter.
       this.outcome = 'wrong'; this.pendingWrong = true;
+      this.otherLine = this.inRepertoire(normFen(this.startFen), board.history().at(-1));
       this.fen = fenAfterPlayer;
       this.wrongShown = true;
       this.lastMove = [ev.orig, ev.dest];

@@ -21,7 +21,8 @@ export interface MoveNoteDialogData { san: string; note: MoveNote; }
 /** Die neue Notiz oder `null` = abgebrochen. */
 export function openMoveNoteDialog(dialog: MatDialog, data: MoveNoteDialogData): Observable<MoveNote | null> {
   return dialog.open<MoveNoteDialogComponent, MoveNoteDialogData, MoveNote>(MoveNoteDialogComponent, {
-    data, width: '440px', maxWidth: '94vw', autoFocus: 'dialog',
+    // Mit Maus und Tastatur (Taste „n“) gleich schreiben; am Finger nicht, die Bildschirmtastatur verdeckte die Zeichen.
+    data, width: '440px', maxWidth: '94vw', autoFocus: matchMedia('(pointer: coarse)').matches ? 'dialog' : 'textarea',
   }).afterClosed().pipe(map(r => r || null));
 }
 

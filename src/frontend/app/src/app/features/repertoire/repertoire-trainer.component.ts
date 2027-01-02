@@ -1321,6 +1321,9 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
   }
 
   /** Alle (Chapter-gefilterten) übbaren Linien mit ≥1 eigenen Zug — deren stabile Schlüssel. */
+  /** Gibt es überhaupt Linien, die sich aufnehmen ließen? */
+  get hasPlayableLines(): boolean { return playableLines(this.lineSet).length > 0; }
+
   private usableLineKeys(): string[] {
     return playableLines(this.lineSet).map(l => this.lineKeyOf(l));
   }

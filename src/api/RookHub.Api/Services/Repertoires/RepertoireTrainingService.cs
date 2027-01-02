@@ -479,7 +479,7 @@ public class RepertoireTrainingService
     /// <summary>Nimmt Linien in den Übungspool auf (Learn/„In Pool aufnehmen") — sofort fällig, Pause
     /// aufgehoben; Stufe bleibt (neue Linie = Stufe 0). Legt fehlende Zustände an. Gibt die Anzahl
     /// betroffener Linien zurück, null wenn nicht eigenes Repertoire.</summary>
-    public async Task<int?> PromoteAsync(int userId, int repertoireId, List<string> lineKeys, CancellationToken ct = default)
+    public async Task<int?> PromoteAsync(int userId, int repertoireId, List<string> lineKeys, CancellationToken ct = default, bool learned = false)
     {
         if (!await CanTrainAsync(userId, repertoireId, ct)) return null;
         var keys = lineKeys.Where(k => !string.IsNullOrWhiteSpace(k)).Distinct().ToList();
@@ -489,12 +489,12 @@ public class RepertoireTrainingService
             .Where(c => c.UserId == userId && c.RepertoireId == repertoireId && keys.Contains(c.CardKey))
             .ToListAsync(ct);
         var have = existing.Select(c => c.CardKey).ToHashSet();
-        foreach (var c in existing) { c.InPool = true; c.Paused = false; c.DueAt = now; }
+        foreach (var c in existing) { c.InPool = true; c.Paused = false; c.DueAt = now; if (learned) c.LastReviewedAt = now; }
         foreach (var k in keys.Where(k => !have.Contains(k)))
             _db.RepertoireCardStates.Add(new RepertoireCardState
             {
                 UserId = userId, RepertoireId = repertoireId, CardKey = k,
-                Level = 0, InPool = true, Paused = false, DueAt = now,
+                Level = 0, InPool = true, Paused = false, DueAt = now, LastReviewedAt = learned ? now : null,
             });
         await _db.SaveChangesAsync(ct);
         return keys.Count;

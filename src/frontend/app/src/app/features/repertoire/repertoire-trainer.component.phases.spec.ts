@@ -234,7 +234,7 @@ describe('RepertoireTrainerComponent — Phasenfolge (Charakterisierung Z21)', (
       expect(c.pendingRepeat).toBe(pass < 2);
       if (pass < 2) c.continueLine();
     }
-    expect(enqueue).toHaveBeenCalledWith('POST', '/api/repertoires/1/training/promote', { lineKeys: [KEY_A] });
+    expect(enqueue).toHaveBeenCalledWith('POST', '/api/repertoires/1/training/promote', { lineKeys: [KEY_A], learned: true });
     c.continueLine();
     expect(c.qIndex).toBe(1);
     expect(c.phase).toBe('LEARN_SHOW');

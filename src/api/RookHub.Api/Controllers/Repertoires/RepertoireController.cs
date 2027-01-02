@@ -383,7 +383,7 @@ public class RepertoireController : BaseApiController
     [HttpPost("{id:int}/training/promote")]
     public async Task<IActionResult> TrainingPromote(int id, [FromBody] PromoteLinesRequest req, CancellationToken ct)
     {
-        var n = await _training.PromoteAsync(GetUserId(), id, req.LineKeys ?? new(), ct);
+        var n = await _training.PromoteAsync(GetUserId(), id, req.LineKeys ?? new(), ct, req.Learned);
         return n is null ? RepertoireNotFound() : Ok(new { affected = n });
     }
 

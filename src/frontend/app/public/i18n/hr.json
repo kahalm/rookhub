@@ -113,7 +113,7 @@
     "toleratedPlayable": "I to je igrivo – sada odigraj glavni potez.",
     "elsewhere": "Taj je potez u tvom repertoaru „{{name}}“ – ovdje se traži drugi.",
     "wrong": "Nije u repertoaru. Potez je {{move}}.",
-    "wrongNoHint": "Nije u repertoaru – pokušaj ponovno ili prikaži rješenje.",
+    "wrongNoHint": "Nije u repertoaru – pokušaj ponovno ili prikaži rješenje.", "otherLine": "Taj je potez iz druge varijante. Ovdje je potez {{move}}.", "otherLineNoHint": "Taj je potez iz druge varijante – pokušaj ponovno ili pokaži rješenje.",
     "mouseslip": "Klizanje miša",
     "showSolution": "Prikaži rješenje",
     "evalLoading": "Računam…",
@@ -1891,7 +1891,7 @@
         "resume": "Nastavi",
         "resetChapter": "Poništi napredak",
         "resetChapterConfirm": "Poništiti napredak u poglavlju „{{chapter}}“? Podaci o treningu bit će izbrisani (broj linija: {{count}}), a linije će se opet smatrati novima.",
-        "resetChapterConfirmOne": "Poništiti napredak u poglavlju „{{chapter}}“? Podaci o treningu ove linije bit će izbrisani i opet će se smatrati novom.",
+        "resetChapterConfirmOne": "Poništiti napredak u poglavlju „{{chapter}}“? Podaci o treningu ove linije bit će izbrisani i opet će se smatrati novom.", "resetLineConfirm": "Poništiti napredak za liniju „{{line}}“? Njezini podaci o vježbanju se brišu i ona se opet smatra novom.",
         "status": {
           "new": "Još nije u bazenu",
           "due": "Dospjelo sada",

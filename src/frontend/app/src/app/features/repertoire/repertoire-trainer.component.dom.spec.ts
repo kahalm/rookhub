@@ -499,6 +499,13 @@ describe('RepertoireTrainerComponent Ladefehler (G3-003)', () => {
     expect(el.querySelector('app-load-error')).toBeNull();
   });
 
+  it('leeres Repertoire: kein „Alle Linien in den Pool“', async () => {
+    const fixture = await render(() => of(''));
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('repertoireTrainer.nothingInPool');
+    expect(el.textContent).not.toContain('repertoireTrainer.addAllToPool');
+  });
+
   it('404/403: eigener Text „gibt es nicht (mehr)“, ohne Erneut-Knopf und ohne Pool-Knopf', async () => {
     const fixture = await render(() => throwError(() => new HttpErrorResponse({ status: 404 })));
     const el = fixture.nativeElement as HTMLElement;

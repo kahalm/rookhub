@@ -10,7 +10,7 @@ import { getRepertoireOffline, updateRepertoireOfflineStates } from './repertoir
 
 /** Die Server-Aufrufe, die der Abgleich braucht (`RepertoireTrainingService`). */
 export interface SrSyncTraining {
-  promote(repertoireId: number, lineKeys: string[]): Observable<unknown>;
+  promote(repertoireId: number, lineKeys: string[], learned?: boolean): Observable<unknown>;
   reviewLine(repertoireId: number, req: LineReviewRequest): Observable<LineStateDto>;
   setPaused(repertoireId: number, lineKeys: string[], paused: boolean): Observable<unknown>;
 }
@@ -84,14 +84,14 @@ export class TrainerSrSync {
   promoteLearned(key: string): void {
     const state = this.states.get(key);
     if (state?.inPool && !state.paused) return;
-    this.states.set(key, applyPromote(state, key, this.now));
+    this.states.set(key, { ...applyPromote(state, key, this.now), lastReviewedAt: new Date(this.now).toISOString() });
     this.persist();
     const url = `/api/repertoires/${this.repId}/training/promote`;
-    const body = { lineKeys: [key] };
+    const body = { lineKeys: [key], learned: true };
     if (this.offline) {
       this.deps.queue().enqueue('POST', url, body);
     } else {
-      this.deps.training().promote(this.repId, [key])
+      this.deps.training().promote(this.repId, [key], true)
         .subscribe({ next: () => { /* Zustand steht schon lokal */ }, error: () => this.deps.queue().enqueue('POST', url, body) });
     }
   }

@@ -163,6 +163,9 @@ type LineStatus = 'new' | 'due' | 'scheduled' | 'paused';
                           } @else {
                             <button mat-menu-item (click)="setPaused([line.lineKey], true)"><mat-icon>pause_circle</mat-icon>{{ 'repertoire.lines.sr.pause' | translate }}</button>
                           }
+                          @if (state !== 'new') {
+                            <button mat-menu-item class="line-reset" (click)="resetLine(line, title)"><mat-icon>restart_alt</mat-icon>{{ 'repertoire.lines.sr.resetChapter' | translate }}</button>
+                          }
                           }
                         }
                         @if (!offline) {
@@ -504,6 +507,20 @@ export class RepertoireLinesComponent implements OnInit, OnChanges {
       if (!ok) return;
       this.busy = true;
       this.training.resetLines(repId, keys).subscribe({
+        next: () => { this.busy = false; this.loadStates(); },
+        error: () => { this.busy = false; this.snackbar?.warn(this.translate?.instant('repertoireTrainer.resetFailed')); },
+      });
+    });
+  }
+
+  /** Fortschritt EINER Linie löschen, nach Rückfrage mit ihrem Namen. */
+  resetLine(line: RepertoireLine, name: string): void {
+    const repId = this.repertoireId;
+    if (repId == null || !this.confirm) return;
+    this.confirm.ask('repertoire.lines.sr.resetLineConfirm', { line: name }, { confirm: this.translate?.instant('common.reset') }).subscribe(ok => {
+      if (!ok) return;
+      this.busy = true;
+      this.training.resetLines(repId, [line.lineKey]).subscribe({
         next: () => { this.busy = false; this.loadStates(); },
         error: () => { this.busy = false; this.snackbar?.warn(this.translate?.instant('repertoireTrainer.resetFailed')); },
       });

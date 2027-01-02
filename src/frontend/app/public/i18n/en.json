@@ -113,7 +113,7 @@
     "toleratedPlayable": "Also playable – now play the main move.",
     "elsewhere": "That move is in your repertoire “{{name}}” – a different one is wanted here.",
     "wrong": "Not in the repertoire. The move is {{move}}.",
-    "wrongNoHint": "Not in the repertoire – try again or reveal the solution.",
+    "wrongNoHint": "Not in the repertoire – try again or reveal the solution.", "otherLine": "That move belongs to another line. Here the move is {{move}}.", "otherLineNoHint": "That move belongs to another line – try again or show the solution.",
     "mouseslip": "Mouseslip",
     "showSolution": "Show solution",
     "evalLoading": "Evaluating…",
@@ -1891,7 +1891,7 @@
         "resume": "Resume",
         "resetChapter": "Reset progress",
         "resetChapterConfirm": "Reset progress in the chapter “{{chapter}}”? The training data of {{count}} lines will be deleted; they count as new again.",
-        "resetChapterConfirmOne": "Reset progress in the chapter “{{chapter}}”? The training data of this line will be deleted; it counts as new again.",
+        "resetChapterConfirmOne": "Reset progress in the chapter “{{chapter}}”? The training data of this line will be deleted; it counts as new again.", "resetLineConfirm": "Reset progress of the line “{{line}}”? Its training data is deleted and it counts as new again.",
         "status": {
           "new": "Not in pool yet",
           "due": "Due now",

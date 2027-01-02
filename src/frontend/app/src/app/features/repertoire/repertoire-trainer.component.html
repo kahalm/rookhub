@@ -180,7 +180,7 @@
           </button>
         }
       } @else {
-        @if (!offlineSession) {
+        @if (!offlineSession && hasPlayableLines) {
           <button mat-flat-button color="primary" (click)="promoteAllToPool()" [disabled]="poolBusy">
             <mat-icon>playlist_add</mat-icon> {{ 'repertoireTrainer.addAllToPool' | translate }}
           </button>
@@ -341,7 +341,7 @@
           <div *ngIf="phase === 'FEEDBACK' && outcome !== 'correct'" class="feedback" [ngClass]="outcome">
             <p *ngIf="outcome === 'tolerated'"><mat-icon>info</mat-icon> {{ (session.elsewhere ? 'repertoireTrainer.elsewhere' : 'repertoireTrainer.toleratedPlayable') | translate: { name: session.elsewhere } }}</p>
             <ng-container *ngIf="outcome === 'wrong'">
-              <p *ngIf="!wrongRevealed"><mat-icon>cancel</mat-icon> {{ 'repertoireTrainer.wrongNoHint' | translate }}</p>
+              <p *ngIf="!wrongRevealed"><mat-icon>cancel</mat-icon> {{ (session.otherLine ? 'repertoireTrainer.otherLineNoHint' : 'repertoireTrainer.wrongNoHint') | translate }}</p>
               @if (currentMiss; as m) {
                 <p class="miss-info">
                   @if (m.chessable > 0) {
@@ -353,7 +353,7 @@
                 </p>
               }
               <p *ngIf="wrongRevealed"><mat-icon>cancel</mat-icon>
-                {{ 'repertoireTrainer.wrong' | translate: { move: (expectedDisplay | san) } }}</p>
+                {{ (session.otherLine ? 'repertoireTrainer.otherLine' : 'repertoireTrainer.wrong') | translate: { move: (expectedDisplay | san) } }}</p>
               <p class="eval-info" *ngIf="evalLoading"><mat-icon>hourglass_top</mat-icon> {{ 'repertoireTrainer.evalLoading' | translate }}</p>
               <p class="eval-info" *ngIf="!evalLoading && evalMateNote === 'missed'"><mat-icon>flash_on</mat-icon> {{ 'repertoireTrainer.evalMateMissed' | translate }}</p>
               <p class="eval-info" *ngIf="!evalLoading && evalMateNote === 'allowed'"><mat-icon>flash_on</mat-icon> {{ 'repertoireTrainer.evalMateAllowed' | translate }}</p>

@@ -113,7 +113,7 @@
     "toleratedPlayable": "Auch spielbar – jetzt den Hauptzug.",
     "elsewhere": "Der Zug steht in deinem Repertoire „{{name}}“ – hier ist ein anderer gesucht.",
     "wrong": "Nicht im Repertoire. Der Zug ist {{move}}.",
-    "wrongNoHint": "Nicht im Repertoire – nochmal versuchen oder Lösung zeigen.",
+    "wrongNoHint": "Nicht im Repertoire – nochmal versuchen oder Lösung zeigen.", "otherLine": "Steht in einer anderen Linie. Hier ist der Zug {{move}}.", "otherLineNoHint": "Steht in einer anderen Linie – nochmal versuchen oder Lösung zeigen.",
     "mouseslip": "Mausrutscher",
     "showSolution": "Lösung zeigen",
     "evalLoading": "Berechne…",
@@ -1891,7 +1891,7 @@
         "resume": "Fortsetzen",
         "resetChapter": "Fortschritt zurücksetzen",
         "resetChapterConfirm": "Fortschritt im Kapitel „{{chapter}}“ zurücksetzen? Die Trainingsdaten von {{count}} Linien werden gelöscht, sie gelten danach wieder als neu.",
-        "resetChapterConfirmOne": "Fortschritt im Kapitel „{{chapter}}“ zurücksetzen? Die Trainingsdaten der Linie werden gelöscht, sie gilt danach wieder als neu.",
+        "resetChapterConfirmOne": "Fortschritt im Kapitel „{{chapter}}“ zurücksetzen? Die Trainingsdaten der Linie werden gelöscht, sie gilt danach wieder als neu.", "resetLineConfirm": "Fortschritt der Linie „{{line}}“ zurücksetzen? Ihre Trainingsdaten werden gelöscht, sie gilt danach wieder als neu.",
         "status": {
           "new": "Noch nicht im Pool",
           "due": "Jetzt fällig",

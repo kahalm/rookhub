@@ -492,3 +492,15 @@ describe('TrainerSession — 0.886.0: Fehlzug bleibt stehen, Tipp, Überspringen
     expect(s.phase).toBe('PLAYING');
   });
 });
+
+describe('TrainerSession: Fehlzug aus einer anderen Linie', () => {
+  it('bleibt ein Fehler, heißt aber so; ein Zug, den das Repertoire dort nicht hat, nicht', () => {
+    const { s, lines } = setup({});
+    s.start([lines[0]]);
+    s.onMove({ orig: 'd2', dest: 'd4' } as any);
+    expect([s.outcome, s.otherLine]).toEqual(['wrong', true]);
+    s.mouseslip();
+    s.onMove({ orig: 'a2', dest: 'a3' } as any);
+    expect([s.outcome, s.otherLine]).toEqual(['wrong', false]);
+  });
+});

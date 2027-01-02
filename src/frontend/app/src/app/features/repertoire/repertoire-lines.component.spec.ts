@@ -75,6 +75,22 @@ describe('RepertoireLinesComponent chapterGroups reactivity', () => {
     expect(training.getLineStates).toHaveBeenCalled();   // Reload nach der Aktion
   });
 
+  it('Zurücksetzen einer Linie fragt mit ihrem Namen und löscht nur ihren Stand', () => {
+    const training: any = {
+      getLineStates: () => of([]),
+      getFlashcardMarks: () => of({ lineKeys: [] }),
+      resetLines: jasmine.createSpy('reset').and.returnValue(of({ deleted: 1 })),
+    };
+    const ask = jasmine.createSpy('ask').and.returnValue(of(true));
+    const c = new RepertoireLinesComponent(training);
+    (c as unknown as { confirm: unknown }).confirm = { ask };
+    c.repertoireId = 7;
+    const one = line('A', 0);
+    c.resetLine(one, 'Muster');
+    expect(ask.calls.mostRecent().args.slice(0, 2)).toEqual(['repertoire.lines.sr.resetLineConfirm', { line: 'Muster' }]);
+    expect(training.resetLines).toHaveBeenCalledWith(7, [one.lineKey]);
+  });
+
   it('status reflects the loaded line state', () => {
     const past = new Date(Date.now() - 3600_000).toISOString();
     const training: any = {

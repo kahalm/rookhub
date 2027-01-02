@@ -124,6 +124,8 @@ export abstract class TrainerSessionState {
   protected askOnly: ReadonlySet<number> | null = null;
   /** Der gespielte Zug steht in diesem anderen Repertoire: kein Fehler, gefragt ist weiter der Zug dieses Repertoires. */
   elsewhere: string | null = null;
+  /** Der Fehlzug steht an dieser Stellung in einer anderen Linie desselben Repertoires: er bleibt ein Fehler, heißt aber so. */
+  otherLine = false;
   /** LINE_DONE (Abfragen): wann die gerade beendete Linie erneut fällig wird (ISO); null solange offen bzw. Lernen. */
   nextRepeatAt: string | null = null;
   /** true, während der Gegnerzug automatisch gespielt wird — erlaubt einen Premove. */

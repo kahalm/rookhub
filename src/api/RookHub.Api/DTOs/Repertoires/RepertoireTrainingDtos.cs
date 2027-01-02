@@ -84,6 +84,8 @@ public class PromoteLinesRequest
 {
     [Required, LineKeyList]
     public List<string> LineKeys { get; set; } = new();
+    /// <summary>Die Linien wurden eben gelernt (nicht nur aufgenommen): das zählt als geübt.</summary>
+    public bool Learned { get; set; }
 }
 
 /// <summary>Pausiert/aktiviert einen Satz Linien (Kapitel = alle seine Linien-Schlüssel).</summary>

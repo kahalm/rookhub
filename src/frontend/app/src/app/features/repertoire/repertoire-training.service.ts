@@ -188,8 +188,8 @@ export class RepertoireTrainingService {
   }
 
   /** Nimmt Linien in den Übungspool auf (Learn/manuell; Kapitel/Kurs = deren Schlüssel). */
-  promote(repertoireId: number, lineKeys: string[]): Observable<{ affected: number }> {
-    return this.http.post<{ affected: number }>(`/api/repertoires/${repertoireId}/training/promote`, { lineKeys });
+  promote(repertoireId: number, lineKeys: string[], learned = false): Observable<{ affected: number }> {
+    return this.http.post<{ affected: number }>(`/api/repertoires/${repertoireId}/training/promote`, { lineKeys, ...(learned && { learned }) });
   }
 
   /** Pausiert/aktiviert Linien (Kapitel = alle seine Schlüssel) — pausierte fallen aus dem Pool. */

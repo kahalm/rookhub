@@ -311,9 +311,11 @@ wirft nur seine Stellung zurück, und eine verlängerte Linie behält ihren Lern
 - **`ByPosition`** an der Linie = jede ihrer Stellungen hat einen Stand; dann zählen Übersicht und Linienliste danach (`positionLevel`,
   `positionDueAt`). `POST …/training/by-position` meldet Linien, die der Trainer beim Laden so vorfindet.
 - `GET …/training/positions` liefert die Stände der Stellungen dieses Repertoires; ohne sie (Ausfall, alte Offline-Kopie) zählt die Linie.
+- **Lernen zählt als geübt**: `POST …/training/promote` mit `learned: true` setzt `LastReviewedAt` (Übersicht „Zuletzt geübt“); bloßes Aufnehmen in den Pool nicht.
+- **Eine Linie zurücksetzen**: im ⋮ der Linie (Linienliste), `POST …/training/reset-lines`.
 - **In einer Sitzung** entfällt eine Linie, wenn alles, was in ihr fällig war, schon in einer anderen vorkam.
 - **Zug aus einem anderen eigenen Repertoire** derselben Farbe ist kein Fehler (`GET …/training/move-elsewhere?fen=&after=`): Hinweis mit dem
-  Namen, gefragt wird weiter. Ohne Netz bleibt er einer. Ein Zug aus einer anderen Linie desselben Repertoires bleibt ein Fehler.
+  Namen, gefragt wird weiter. Ohne Netz bleibt er einer. Ein Zug aus einer anderen Linie desselben Repertoires bleibt ein Fehler; der Trainer sagt dann, dass er dort steht, statt „Nicht im Repertoire“.
 - **„Abgefragt wird“** im Dialog „Reihenfolge im Training“ (`rookhub_rep_train_ask`, Vorgabe „Ganze Linie“): bei „Nur die Stellung“ spielt das
   Brett den Weg bis zur fälligen Stellung vor und hört danach auf. Dasselbe schaltet „Nur die fällige Stellung abfragen“ im ⋮ des Trainers (nur beim Abfragen).
 

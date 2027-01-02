@@ -1433,7 +1433,7 @@
         "resume": "Folytatás",
         "resetChapter": "Előrehaladás törlése",
         "resetChapterConfirm": "Törlöd a(z) „{{chapter}}” fejezet előrehaladását? {{count}} változat gyakorlási adatai elvesznek, és ezek újra újnak számítanak.",
-        "resetChapterConfirmOne": "Törlöd a(z) „{{chapter}}” fejezet előrehaladását? A változat gyakorlási adatai elvesznek, és újra újnak számít.",
+        "resetChapterConfirmOne": "Törlöd a(z) „{{chapter}}” fejezet előrehaladását? A változat gyakorlási adatai elvesznek, és újra újnak számít.", "resetLineConfirm": "Visszaállítod a(z) „{{line}}” változat haladását? Az edzésadatai törlődnek, és újra újnak számít.",
         "status": {
           "new": "Még nincs a készletben",
           "due": "Most esedékes",
@@ -4527,7 +4527,7 @@
     "toleratedPlayable": "Ez is játszható – most a fő lépést lépd.",
     "elsewhere": "Ez a lépés a(z) „{{name}}” repertoárodban szerepel – itt egy másikat keresünk.",
     "wrong": "Nincs a repertoárban. A lépés: {{move}}.",
-    "wrongNoHint": "Nincs a repertoárban – próbáld újra, vagy kérd a megoldást.",
+    "wrongNoHint": "Nincs a repertoárban – próbáld újra, vagy kérd a megoldást.", "otherLine": "Ez a lépés egy másik változatban szerepel. Itt a lépés: {{move}}.", "otherLineNoHint": "Ez a lépés egy másik változatban szerepel – próbáld újra, vagy kérd a megoldást.",
     "mouseslip": "Elcsúszott egér",
     "showSolution": "Megoldás mutatása",
     "evalLoading": "Számolás…",
