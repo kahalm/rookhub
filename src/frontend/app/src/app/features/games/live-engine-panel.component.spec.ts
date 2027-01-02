@@ -26,6 +26,20 @@ describe('LiveEnginePanelComponent', () => {
     f.detectChanges();
     expect(el.querySelectorAll('.lines li').length).toBe(3);
     expect(el.querySelectorAll('.lines li.empty').length).toBe(2);
+    expect(el.querySelector('.head .line-eval, .fold')).toBeNull();
+
+    // Knapp über der Zugliste: Bewertung im Kopf, auf die beste Linie einklappbar, gemerkt.
+    f.componentRef.setInput('foldable', true);
+    f.detectChanges();
+    expect(el.querySelector('.head .line-eval')!.textContent).toBe('+0.3');
+    expect(el.querySelector('.hint')).toBeNull();
+    (el.querySelector('.fold') as HTMLButtonElement).click();
+    f.detectChanges();
+    expect(el.querySelectorAll('.lines li').length).toBe(1);
+    expect(localStorage.getItem('rookhub_game_live_folded')).toBe('1');
+    (el.querySelector('.fold') as HTMLButtonElement).click();
+    f.detectChanges();
+    expect(el.querySelectorAll('.lines li').length).toBe(3);
   });
 
   // Nebenbefund Nachprüfung v1: Engine-Linien in der Oberflächensprache (DESIGN 5.14), nur Anzeige.

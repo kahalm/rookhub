@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, HostListener, ChangeDetectionStrategy, inject, Injector } from '@angular/core';
+import { Component, OnInit, OnDestroy, HostListener, ChangeDetectionStrategy, inject, Injector, viewChild } from '@angular/core';
 import { joinRoomTitle } from '../analysis/room/room-launch';
 import { RoomLauncherService, roomInjectorOrNull } from '../analysis/room/room-launcher.service';
 import { solverCdr } from './solver-board-base';
@@ -581,6 +581,9 @@ export class PuzzleComponent extends BasePuzzleSolver<PuzzleEndState> implements
     this.reviewGoToCore(this.puzzle.fen, this.puzzle.moves.split(' ').filter(m => m), index);
   }
 
+  private readonly puzzleBoard = viewChild(PuzzleBoardComponent);
+  protected override drawnShapes() { return this.puzzleBoard()?.drawn() ?? []; }
+
   shortcuts(): ShortcutId[] { return this.state === 'SOLVED' || this.state === 'FAILED' ? this.reviewShortcuts() : []; }
   laterShortcuts(): LaterShortcuts { return { when: 'solved', keys: ['previous', 'next'] }; }
 
@@ -634,6 +637,7 @@ export class PuzzleComponent extends BasePuzzleSolver<PuzzleEndState> implements
   private recordAttempt(solved: boolean, seconds: number = this.elapsedSeconds): void {
     if (!this.puzzle || this.attemptRecorded) return;
     this.attemptRecorded = true;
+    if (!this.scored()) return;
     if (this.practiceActive) {   // Übung: nichts melden, nur für die Zusammenfassung der Runde merken
       this.practiceQueue?.record(this.puzzle.id, solved);
       return;

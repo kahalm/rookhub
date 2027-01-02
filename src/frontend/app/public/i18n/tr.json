@@ -3462,7 +3462,7 @@
     "notFound": "Bu oyun mevcut değil veya kaldırıldı.",
     "clubNoAccess": "Bu kulüp oyununu yalnızca kulüp üyeleri görebilir.",
     "toMyGames": "Oyunlarıma",
-    "deleteConfirm": "Bu kayıtlı oyun silinsin mi?",
+    "deleteConfirm": "“{{name}}” oyunu silinsin mi? Kayıtlı analizi de silinir.",
     "deleteError": "Oyun silinemedi.",
     "shared": {
       "notFound": "Bu paylaşılan oyun mevcut değil veya kaldırıldı."
@@ -3769,12 +3769,8 @@
     },
     "clubImport": "Kulüp veritabanına ekle (LeagueHub)",
     "analyzeChoice": {
-      "title": "Oyunu analiz et",
       "engine": "Motorla",
-      "engineDesc": "Değerlendirme grafiği, hamle sınıfları ve hatalarınız – eskisi gibi.",
-      "blind": "Motorsuz",
-      "blindDesc": "Oyunda ve kendi varyantlarınızda değerlendirme olmadan gezinin. Bunlar sizin için kaydedilir ve arka planda analiz edilir (oyunun isabetine dahil değil); motoru istediğiniz zaman açıp kapatın.",
-      "remember": "Seçimimi hatırla (profilinizde değiştirin)"
+      "blind": "Motorsuz"
     },
     "summary": {
       "title": "Oyun özeti",
@@ -4018,8 +4014,6 @@
       "progressShort": "{{done}}/{{total}} analiz edildi",
       "bestShort": "{{best}}/{{rated}} en iyi"
     },
-    "withoutEngine": "Motorsuz",
-    "withEngine": "Motorla",
     "liveLoadFailed": "Canlı oyun yüklenemedi.",
     "nodesProgress": "{{nodes}}/{{goal}} düğüm",
     "nodes": "Düğüm"

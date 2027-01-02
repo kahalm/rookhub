@@ -1,7 +1,5 @@
 import { leagueHubUrl } from '../../core/partner-site';
-import {
-  Component, DoCheck, OnInit, HostListener, inject, ChangeDetectionStrategy, signal, viewChild, DestroyRef, Injector, ElementRef,
-} from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, DoCheck, ElementRef, HostListener, Injector, OnInit, afterRenderEffect, inject, input, signal, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -11,7 +9,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { BoardArrow, ChessBoardComponent, UserBoardMove } from '../../shared/pgn-viewer/chess-board.component';
-import { MoveListComponent, MoveListMark } from '../../shared/pgn-viewer/move-list.component';
+import { MoveListComponent, MoveListMark, scrollIntoContainer } from '../../shared/pgn-viewer/move-list.component';
 import { ClockChartComponent } from '../../shared/pgn-viewer/clock-chart.component';
 import { PgnViewerService } from '../../shared/pgn-viewer/pgn-viewer.service';
 import { PreferencesService } from '../../core/preferences.service';
@@ -49,6 +47,7 @@ import { isBoardHotkey } from '../../shared/keyboard.util';
 import { ShortcutId, available, isFirstKey, shortcutOf } from '../../shared/shortcuts/shortcuts';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { SHARED_GAME_STYLES } from './shared-game.styles';
+import { BOARD_FRAME_STYLES } from '../../shared/board-view/board-frame.styles';
 import { gameSourceLabel } from './game-source';
 import { gamesListQuery } from './games-list-view';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
@@ -59,6 +58,25 @@ import { BoardGameTimeComponent } from './board-game-time.component';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { EngineLinePick } from './engine-line.component';
 import { numberedMoves } from './engine-line.util';
+import { GameStudyController } from './game-study-controller';
+import { GameStudyHeadComponent } from './game-study-head.component';
+import { GameStudyToolsComponent } from './game-study-tools.component';
+import { LineStudyService } from '../analysis/line-study.service';
+import { apiErrorText } from '../../core/api-error';
+import { ShortcutKeyPipe } from '../../shared/shortcuts/shortcut-key.pipe';
+import { GameStudyNotesComponent } from './game-study-notes.component';
+import { BoardTabsComponent } from '../../shared/board-view/board-tabs.component';
+import { BoardTabsState } from '../../shared/board-view/board-tabs-state';
+import { map, of } from 'rxjs';
+import { BoardViewController, ShownPosition } from '../../shared/board-view/board-view-controller';
+import { MatDialog } from '@angular/material/dialog';
+import { BoardGripComponent } from '../../shared/board-view/board-grip.component';
+import { BoardViewService } from '../../shared/board-view/board-view.service';
+import { SecondBoardComponent } from '../../shared/board-view/second-board.component';
+import { PresentView, HasPresentation, movesText, shapeArrows } from '../../shared/present/present-frame';
+import { PresentService } from '../../shared/present/present.service';
+import { parseCalCsl } from '../../shared/pgn-viewer/pgn-shapes';
+import { moveName } from '../../shared/board-view/move-name';
 import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
 import { formatResult } from '../../shared/format/result';
 import { ConfirmJumpDirective } from '../../shared/move-nav/confirm-jump.directive';
@@ -73,6 +91,8 @@ const TAP_MAX_MS = 500;
  * - <c>/games/:id</c> (<c>data.mode = 'own'</c>): die eigene gespeicherte Partie aus <c>/games</c>. Bis 0.512.0
  *   öffnete die Liste dafür den PGN-Viewer-DIALOG; der Nutzer wollte eine Seite (2026-09-23) — und die gab es
  *   für den Teilen-Link längst, samt Kurve und Analysieren-Knopf. Eigenes dazu: Zurück-Pfeil, Teilen-Link.
+ * Mit {@link given} zeigt sie eine Partie, die der Aufrufer schon geladen hat (Meisterpartien); dessen Knöpfe und Hinweise kommen
+ * über die Plätze `[header-action]` und `[review-note]` dazu.
  * Reused den PgnViewerService + chess-board/move-list aus dem PGN-Viewer.
  */
 @Component({
@@ -84,12 +104,13 @@ const TAP_MAX_MS = 500;
     TranslatePipe, ChessBoardComponent, MoveListComponent, ClockChartComponent, PositionRepertoiresComponent, GameReviewComponent,
     MistakesTrainerComponent, LiveEnginePanelComponent, PositionMenuComponent, MarkPositionButtonComponent, MatMenuModule, MatDialogModule,
     SimilarGamesComponent, GameRecapComponent, LoadErrorComponent, ShareUnavailableComponent, ClubSummaryLinkComponent, TrainerCommentsComponent, SanPipe, BoardGameTimeComponent,
+    GameStudyHeadComponent, GameStudyToolsComponent, GameStudyNotesComponent, BoardTabsComponent, ShortcutKeyPipe, BoardGripComponent, SecondBoardComponent,
   ],
   providers: [PgnViewerService, GameActionsService],
   templateUrl: './shared-game.component.html',
-  styles: [SHARED_GAME_STYLES]
+  styles: [BOARD_FRAME_STYLES, SHARED_GAME_STYLES]
 })
-export class SharedGameComponent implements OnInit, DoCheck {
+export class SharedGameComponent implements OnInit, DoCheck, HasPresentation {
   protected readonly formatResult = formatResult;
   private auth = inject(AuthService);
   private handoff = inject(HandoffService);
@@ -106,6 +127,8 @@ export class SharedGameComponent implements OnInit, DoCheck {
   /** Aktionen an der Partie (PGN, Teilen, Löschen, Foto, Roast, Lc0) — je Seite bereitgestellt (V33, Z26). */
   private actions = inject(GameActionsService);
 
+  /** Schon geladene Partie statt einer aus der Adresse. */
+  readonly given = input<SharedGame | null>(null);
   game: SharedGame | null = null;
   loading = true;
   notFound = false;
@@ -164,7 +187,8 @@ export class SharedGameComponent implements OnInit, DoCheck {
   evalsUrl: string | null = null;
   /** `GET …/similar` — ähnliche Meisterpartien (0.544.0). */
   similarUrl: string | null = null;
-  private analyzeUrl = '';
+  /** Leer = diese Partie rechnet nicht auf Knopfdruck (Vereinspartien von selbst, Meisterpartien gar nicht). */
+  analyzeUrl = '';
   // Signale statt Felder: sie ändern sich in HTTP-Antworten und in der Ausgabe der Kind-Komponente,
   // und nur ein gelesenes Signal markiert die Ansicht zuverlässig zum Neuzeichnen (Angular 22).
   /** Läuft gerade der Aufruf „Partie analysieren"? Sperrt den Knopf gegen Doppelklick — zwei Klicks
@@ -176,6 +200,24 @@ export class SharedGameComponent implements OnInit, DoCheck {
   /** Stand der Kurve unter dem Brett (`none` = noch keine Analyse → Knopf anbieten). */
   readonly reviewStatus = signal<GameEvalsStatus>('none');
   private readonly review = viewChild(GameReviewComponent);
+  private readonly studyTools = viewChild(GameStudyToolsComponent);
+  private readonly cdr = inject(ChangeDetectorRef);
+  /** Reiter, zweites Brett und eigene Einstellungen der Ansicht, für eigene und fremde Partien getrennt. */
+  readonly view: BoardViewController = new BoardViewController({
+    area: () => this.own ? 'ownGames' : 'otherGames',
+    shown: () => this.shownPosition(),
+    setEvals: on => this.setEvals(on),
+    dialogClosed: () => this.cdr.markForCheck(),
+  }, inject(BoardViewService), inject(MatDialog), new BoardTabsState(['moves', 'review', 'lookup'], 'rookhub_game_tab'));
+  readonly tabs = this.view.tabs;
+  /** Ausgeblendet verliert die Zugliste ihre Scroll-Stelle: beim Wiederzeigen zurück zum Zug auf dem Brett. */
+  private readonly movesBack = afterRenderEffect(() => {
+    if (!this.tabs.movesShown()) return;
+    const list = (this.host.nativeElement as HTMLElement).querySelector('.moves-section app-move-list');
+    const active = list?.querySelector<HTMLElement>('.var-move.active') ?? list?.querySelector<HTMLElement>('.move.active');
+    if (active) scrollIntoContainer(active, 'smooth', true);
+  });
+  private readonly studyNotes = viewChild(GameStudyNotesComponent);
   /** „Eigene Fehler nachspielen": Fehlerliste, Seite, Sitzung, Selbststart, Meldungen (Zerlegung Z26). */
   readonly trainer = new GameTrainingController({
     stopLive: () => this.stopLive(),
@@ -229,6 +271,8 @@ export class SharedGameComponent implements OnInit, DoCheck {
   }
   /** Formular-Einlesung der eigenen Partie (0.529.0) — `null` = kein Foto. */
   scanId: number | null = null;
+  /** Eigene Analyse vorhanden: das ⋮ bietet „PGN mit Analyse“ an. */
+  hasAnalysisTree = false;
   /** LeagueHub-Adresse für „Korrigieren" einer Vereinspartie (0.660.0); `null` außerhalb der Partner-Domains. */
   readonly leagueHub = leagueHubUrl();
   /** Pfeil für den besten Zug, geliefert vom Rückblick (Schalter dort); im Training leer. */
@@ -250,12 +294,13 @@ export class SharedGameComponent implements OnInit, DoCheck {
   }
 
   /** Live-Engine, ihre Engine-Wahl und „Analysieren" im Training (Zerlegung Z26, siehe `GameEngineController`). */
-  readonly engine = new GameEngineController({
+  readonly engine: GameEngineController = new GameEngineController({
     createSession: () => this.createLiveSession(),
     currentFen: () => this.service.currentFen,
     currentMoveIndex: () => this.service.currentMoveIndex,
     training: () => this.training(),
     loggedIn: () => this.auth.isLoggedIn,
+    keepLine: () => this.study.active(),
   }, this.externalEngines);
   /** Live-Engine + eigene Züge (0.525.0) — im Fehler-Training aus, dort verriete sie die Lösung. */
   readonly live = this.engine.live;
@@ -265,7 +310,42 @@ export class SharedGameComponent implements OnInit, DoCheck {
   readonly liveEngines = this.engine.liveEngines;
   /** Live-Engine wirklich an — nicht nur der Träger einer angeklickten Engine-Linie (1.107.0). */
   readonly liveOn = this.engine.liveOn;
-  private readonly stopLiveOnDestroy = inject(DestroyRef).onDestroy(() => this.engine.destroy());
+  /** Eigene Analyse: jeder Zug, jede Notiz wird im Linien-Baum der Partie gespeichert — ohne Konto bleiben eigene Züge vorläufig. */
+  readonly study: GameStudyController = new GameStudyController({
+    index: () => this.service.currentMoveIndex,
+    goTo: i => this.service.goToMove(i),
+    gameComments: () => this.service.currentGame?.comments ?? {},
+    saveFailed: err => this.studySaveFailed(err),
+  }, this.engine, inject(LineStudyService));
+  private left = false;
+  private readonly cleanUp = inject(DestroyRef).onDestroy(() => { this.left = true; this.study.destroy(); this.engine.destroy(); });
+
+  /** Den Stand zeigt die Zugliste. Eine Meldung nur, wenn der Server den Grund nennt (zu viele Züge, Kontolimit) — oder wenn
+   *  die Seite schon verlassen ist und den Stand niemand mehr sieht. */
+  private studySaveFailed(err: unknown): void {
+    const status = (err as { status?: number } | null)?.status ?? 0;
+    if (this.left || (status >= 400 && status < 500)) this.snackbar.warn(apiErrorText(err, this.translate, 'analysis.lineStudy.saveFailed'));
+  }
+
+  /** Gespeicherte Bewertungen zeigen (Pfeil, Symbole, Kurve, „Kurz erzählt“, eigene Varianten)? Startet nach den Einstellungen
+   *  der Ansicht und der Vorgabe im Profil; bis sie da sind aus, damit nichts aufblitzt. */
+  readonly evalsShown = signal(false);
+  private evalsChosen = false;
+
+  setEvals(on: boolean): void {
+    this.evalsChosen = true;
+    this.evalsShown.set(on);
+    this.study.setEvals(on);
+  }
+
+  reviewProgress(): { done: number; total: number } | null { return (this.analysisRunning() && this.review()?.progress()) || null; }
+
+  goToMove(index: number): void { this.engine.leaveLineAt(index); this.service.goToMove(index); }
+
+  /** Tab verborgen oder geschlossen: der gedrosselte Stand geht sofort hinaus. */
+  @HostListener('document:visibilitychange')
+  @HostListener('window:pagehide')
+  flushStudy(): void { this.studyNotes()?.saveComment(); this.study.flush(); }
 
   /** Grobe Zeiger (Handy, Tablet): dort heißt ein Tipp aufs Brett „blättern", gezogen wird per Drag. */
   readonly coarsePointer = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
@@ -290,19 +370,90 @@ export class SharedGameComponent implements OnInit, DoCheck {
     else if (rel > 0.6) this.navNext();
   }
 
-  /** Eine Figur auf dem Partie-Brett gezogen: wie auf Lichess eine eigene Variante ab hier — dafür gibt es die Live-Engine
-   *  (sie führt die Nebenvariante und rechnet sie gleich). Ist sie aus, wird sie dafür eingeschaltet. */
-  /** Zug auf dem Brett, während eine Sitzung läuft. Trug sie nur eine Engine-Linie (Engine aus), rechnet ab jetzt die
-   *  Live-Engine mit — wie beim ersten eigenen Zug auf dem Partie-Brett. */
-  onLiveMove(move: UserBoardMove): void {
-    if (this.engine.lineOnly()) this.toggleLive();
-    this.live()?.play(move, this.service.currentFen);
+  /** Zug auf dem Brett. Die Live-Engine schaltet er nie ein; läuft sie, rechnet sie mit. Angemeldet wird er
+   *  gespeichert, ohne Konto ist er eine vorläufige Variante. */
+  onBoardMove(move: UserBoardMove): void {
+    if (this.study.active()) this.study.play(move); else this.engine.play(move);
+  }
+  /** Das erste Brett zeigt neben dem zweiten die Partie: ein Zug dort beginnt eine neue Variante, statt die laufende fortzusetzen. */
+  onFirstBoardMove(move: UserBoardMove): void {
+    if (this.splitShown() && this.view.mode() === 'line' && this.live()?.variation().length) this.backToGame();
+    this.onBoardMove(move);
   }
 
-  /** Die angeklickte Engine-Linie auf dem Brett (1.107.0) — `null`, wenn das Brett keine zeigt. */
+  readonly present = inject(PresentService);
+  private readonly board = viewChild(ChessBoardComponent);
+  presentView(): PresentView | null {
+    const board = this.board(), pgn = this.service.currentGame, g = this.game;
+    if (!board || !pgn || !g) return null;
+    const flipped = board.viewColor === 'black', drawn = shapeArrows(board.drawn());
+    const t = this.training(), a = this.trainingAnalysis();
+    if (t) {
+      const m = t.current();
+      return { fen: a ? a.session.fen(a.base) : t.boardFen(), lastMove: a ? a.session.lastMove() ?? a.lastMove : t.lastMove(), flipped, arrows: drawn,
+        engineArrows: a?.session.arrows().map(x => ({ ...x, color: x.brush })), task: m && { key: `${this.gameId}:${m.ply}`, fen: m.fenBefore } };
+    }
+    const l = this.live(), line = l?.variation() ?? [], shown = this.shownPosition(), at = this.service.currentMoveIndex;
+    return {
+      fen: shown.fen, lastMove: shown.lastMove, flipped, title: `${g.white || '?'} – ${g.black || '?'}`, move: line.length || at >= 0 ? shown.name : null,
+      arrows: [...this.noteArrows().map(x => ({ from: x.from, to: x.to, color: x.brush })), ...drawn],
+      engineArrows: (l ? l.arrows() : this.evalsShown() ? this.bestArrows() : []).map(x => ({ from: x.from, to: x.to, color: x.brush })),
+      moves: movesText(pgn.fens[0], [...pgn.moves.slice(0, at + 1), ...line].map(m => m.san)),
+      comment: this.shownComment(),
+      evaluation: this.liveOn() ? l?.lines()[0]?.evalText : this.evalsShown() && !line.length ? this.review()?.storedHere().sf?.lines[0]?.evalText : null,
+    };
+  }
+
+  private noteMemo: { text: string; arrows: BoardArrow[] } = { text: '', arrows: [] };
+  /** Pfeile und Kreise aus dem Kommentar zum Zug auf dem Brett; dieselbe Liste, solange er sich nicht ändert (Brett-Eingabe). */
+  noteArrows(): BoardArrow[] {
+    const text = this.shownComment() ?? '';
+    if (this.noteMemo.text !== text) this.noteMemo = { text, arrows: parseCalCsl(text).map(s => ({ from: s.orig, to: s.dest ?? s.orig, brush: s.brush })) };
+    return this.noteMemo.arrows;
+  }
+  private shownComment(): string | null | undefined {
+    return this.study.active() ? this.study.node()?.comment : this.live()?.variation().length ? null : this.service.currentGame?.comments?.[this.service.currentMoveIndex];
+  }
+  private boardMemo: { note: BoardArrow[]; engine: BoardArrow[]; all: BoardArrow[] } | null = null;
+  boardArrows(engine: BoardArrow[]): BoardArrow[] {
+    const note = this.noteArrows(), m = this.boardMemo;
+    if (m?.note === note && m.engine === engine) return m.all;
+    this.boardMemo = { note, engine, all: note.length ? [...note, ...engine] : engine };
+    return this.boardMemo.all;
+  }
+
+  splitShown(): boolean { return this.view.split() && !this.training(); }
+
+  /** Die Stellung auf dem Brett, in einer Variante deren Zug. */
+  private shownPosition(): ShownPosition {
+    const l = this.live();
+    return { fen: this.positionFen(), lastMove: l?.lastMove() ?? this.service.lastMove, name: this.positionName() };
+  }
+
+  /** „3.Bc4“ zum Zug auf dem Brett bzw. (`gameOnly`) zum Partiezug; ohne Zug die Ausgangsstellung. */
+  positionName(gameOnly = false): string {
+    const own = gameOnly ? undefined : this.live()?.variation().at(-1);
+    return moveName(own?.fen ?? this.service.currentFen, own?.san ?? this.service.currentGame?.moves[this.service.currentMoveIndex]?.san)
+      || this.translate.instant('gameAnalysis.startPosition');
+  }
+
+  secondPosition(): ShownPosition {
+    return (this.view.mode() === 'pin' ? this.view.pinned() : null) ?? this.shownPosition();
+  }
+
+  secondTitle(): string {
+    if (this.view.mode() === 'pin') return this.view.pinned()?.name ?? '';
+    return this.translate.instant(this.live()?.variation().length ? 'boardView.line' : 'boardView.lineEmpty', { move: this.positionName() });
+  }
+
+  readonly playMove = (move: UserBoardMove) => this.onBoardMove(move);
+
+  /** Die Linie für die Variantenzeile: eine angeklickte Engine-Linie oder vorläufige eigene Züge, solange keine Live-Leiste sie
+   *  zeigt. Gespeicherte Varianten stehen in der Zugliste. */
   engineLine(): LiveEngineSession | null {
     const l = this.live();
-    return l && l.source() === 'engine' && l.allMoves().length ? l : null;
+    if (!l?.allMoves().length || l.source() === 'saved') return null;
+    return l.source() === 'own' && this.liveOn() ? null : l;
   }
 
   /** Züge der Engine-Linie mit Zugnummer für die Zeile unter dem Brett. */
@@ -325,17 +476,7 @@ export class SharedGameComponent implements OnInit, DoCheck {
     return !!l?.variation().length && l.source() !== 'engine';
   }
 
-  onBoardMove(move: UserBoardMove): void {
-    if (!this.live()) this.toggleLive();
-    this.live()?.play(move, this.service.currentFen);
-  }
-
-  /** Die Live-Leiste steht oben in der Seitenspalte (1.077.0); am PC scrollt die Spalte in sich — nach dem Einschalten
-   *  an ihren Anfang, sonst läge die Leiste über dem sichtbaren Ausschnitt. */
-  toggleLive(): void {
-    this.engine.toggleLive();
-    if (this.live()) (this.host.nativeElement as HTMLElement).querySelector('.side-section')?.scrollTo?.({ top: 0 });
-  }
+  toggleLive(): void { this.engine.toggleLive(); }
   private readonly host = inject(ElementRef);
 
   /** Eigene Engine-Instanz je Seite — als Methode, damit Tests keinen echten Stockfish starten müssen. */
@@ -449,6 +590,8 @@ export class SharedGameComponent implements OnInit, DoCheck {
     if (train === 'white' || train === 'black') this.trainer.startFromLink(train);
     const roast = Number(this.route.snapshot.queryParamMap?.get('roast'));
     this.roastId = Number.isInteger(roast) && roast > 0 ? roast : null;
+    const given = this.given();
+    if (given) { this.show(given); return; }
     const mode = this.route.snapshot.data?.['mode'];
     this.own = mode === 'own';
     // Trainerkommentare (Trainerstunden) nur an der eigenen Partie und nur mit dem Menüpunkt; der Menü-Dienst erst hier,
@@ -495,7 +638,7 @@ export class SharedGameComponent implements OnInit, DoCheck {
       this.analyzeUrl = this.games.analyzeUrl(id);
       this.games.mistakes(id).subscribe(p => this.dismissedPlies.set(p?.dismissedPlies ?? []));
       this.games.get(id).subscribe({
-        next: g => { this.shareToken = g.shareToken; this.scanId = g.scanId ?? null; this.show(g); this.loadSharedRoast(g.shareToken); },
+        next: g => { this.shareToken = g.shareToken; this.scanId = g.scanId ?? null; this.hasAnalysisTree = !!g.hasAnalysisTree; this.show(g); this.loadSharedRoast(g.shareToken); },
         error: e => this.loadFailed(e),
       });
       return;
@@ -534,26 +677,28 @@ export class SharedGameComponent implements OnInit, DoCheck {
     this.service.loadPgn(g.pgn);
     // `?ply=n`: aus einer geernteten Aufgabe hierher — auf die Stellung nach n Halbzügen springen
     const ply = Number(this.route.snapshot.queryParamMap?.get('ply'));
-    if (Number.isInteger(ply) && ply > 0) this.service.goToMove(ply - 1);
+    if (Number.isInteger(ply) && ply > 0) this.service.goToMove(Math.min(ply, this.service.currentGame?.moves.length ?? 0) - 1);
     this.loading = false;
-    // `?blind=1` (0.900.0, Wunsch 2026-11-08: „games/236?blind=1“): gleich aufs Brett ohne Engine, die Adresse ersetzt
-    if (this.route.snapshot.queryParamMap?.get('blind') === '1' && g.pgn) { this.analyzeWithoutEngine(true); return; }
-    if (this.auth.isLoggedIn) {
-      this.analyzeGame.status().subscribe(u => this.uploadStatus.set(u));
-      this.askAnalyzeMode(g);
-    }
+    this.openView(g);
+    if (this.auth.isLoggedIn) this.analyzeGame.status().subscribe(u => this.uploadStatus.set(u));
   }
 
-  /**
-   * `?ask=1` (0.855.1, Wunsch 2026-10-27: „bin auf club-games/226 gegangen und hab keine Frage wegen Analysieren bekommen"):
-   * der Sprung kam von einem „Analyse"-Knopf (LeagueHub), die Partie ist aber schon analysiert — dann fragt die Seite hier
-   * „mit/ohne Engine" (bzw. wendet die gemerkte Vorgabe an). Mit Engine bleibt man; ohne Engine geht es aufs Analysebrett.
-   */
-  private askAnalyzeMode(g: SharedGame): void {
-    if (this.route.snapshot.queryParamMap?.get('ask') !== '1' || !g.pgn) return;
-    void this.router.navigate([], { relativeTo: this.route, queryParams: { ask: null }, queryParamsHandling: 'merge', replaceUrl: true });
-    this.analyzeGame.choose().subscribe(choice => {
-      if (choice === 'blind') this.analyzeGame.startWithoutEngine(null, g.pgn, this.gamePage());
+  /** Eigene Varianten laden (mit Konto) und die Bewertungen nach der Vorgabe zeigen: an eigenen Partien nur mit „Mit Engine“, an
+   *  fremden immer außer mit „Ohne Engine“. Die alten Adressen `?blind=1` und `?ask=1` bleiben hier — die eine mit
+   *  ausgeblendeten Bewertungen, die andere ohne Frage. */
+  private openView(g: SharedGame): void {
+    // Nur an der eigenen Partie sagt der Server vorab, ob es Varianten gibt; sonst wird nachgesehen.
+    if (g.pgn && this.auth.isLoggedIn) this.study.open(g.pgn, !this.own || this.hasAnalysisTree);
+    const q = this.route.snapshot.queryParamMap, blind = q?.get('blind') === '1';
+    if (blind || q?.has('ask')) {
+      void this.router.navigate([], { relativeTo: this.route, queryParams: { blind: null, ask: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    }
+    if (blind) this.setEvals(false);
+    const evals = this.auth.isLoggedIn ? this.analyzeGame.loadMode().pipe(map(mode => this.own ? mode === 'engine' : mode !== 'blind')) : of(true);
+    this.view.open(evals, shown => {
+      if (this.evalsChosen || this.left) return;
+      this.evalsShown.set(shown);
+      this.study.setEvals(shown);
     });
   }
 
@@ -567,9 +712,9 @@ export class SharedGameComponent implements OnInit, DoCheck {
     if (this.gameId) this.actions.photo(this.gameId, download);
   }
 
-  /** Im Analysebrett öffnen — mit dem GANZEN PGN (Kopfdaten, Kommentare), nicht nur den Zügen (0.592.0); „Zurück" führt
-   *  hierher. Übergabe per Router-State wie aus der Partienliste. */
-  openInAnalysis(): void { this.actions.openInAnalysis(this.game?.pgn, this.router.url); }
+  /** Im Analysebrett öffnen — mit dem GANZEN PGN (Kopfdaten, Kommentare), nicht nur den Zügen (0.592.0), am Partiezug auf dem
+   *  Brett; „Zurück" führt hierher. Übergabe per Router-State wie aus der Partienliste. */
+  openInAnalysis(): void { this.actions.openInAnalysis(this.game?.pgn, this.router.url, this.service.currentMoveIndex + 1); }
 
   /**
    * „Gemeinsam analysieren“ (1.103.0): ganzer Baum der Partie in einen Raum, der Ersteller steht dort, wo das Brett gerade
@@ -583,22 +728,14 @@ export class SharedGameComponent implements OnInit, DoCheck {
       white: g.white ?? h['White'], black: g.black ?? h['Black'], date: h['Date'] || g.playedAt || (g.year ? String(g.year) : null),
       event: h['Event'], round: h['Round'],
     }, this.translate.currentLang() || 'de', round => this.translate.instant('tournaments.pairings.roundLabel', { round }));
+    const study = this.study.forRoom();
+    if (study) { this.roomLauncher.open({ title, ...study, study: true }); return; }
     this.roomLauncher.open({
       title, pgn: g.pgn,
       ply: this.service.currentMoveIndex + 1 - (this.live()?.variation().length ? this.live()!.branchBack() : 0),
       extraUci: (this.live()?.variation() ?? []).map(m => m.uci),
     });
   }
-
-  /** „Ohne Engine analysieren" aus dem ⋮ (0.855.0) — auch für schon analysierte Partien. */
-  analyzeWithoutEngine(replaceUrl = false): void {
-    if (!this.game?.pgn) return;
-    // ohne Konto kein Hintergrund-Einwurf — das Brett ohne Engine geht trotzdem (ohne gespeicherte Linien)
-    this.analyzeGame.startWithoutEngine(this.auth.isLoggedIn ? this.analyzeUrl || null : null, this.game.pgn, this.gamePage(), replaceUrl);
-  }
-
-  /** Pfad dieser Partieseite ohne Abfrage — Rücksprung „Mit Engine“ aus dem Analysebrett (0.900.0). */
-  private gamePage(): string { return this.router.url.split(/[?#]/)[0]; }
 
   /** „Mit Lc0 analysieren" — angemeldet, Vereinsmitglied, und die Partie hat noch keine Lc0-Analyse. */
   canLc0(): boolean {
@@ -637,11 +774,12 @@ export class SharedGameComponent implements OnInit, DoCheck {
   remove(): void {
     const id = this.gameId;
     if (!this.own || !id) return;
-    this.actions.deleteGame(id).subscribe(() => void this.router.navigate(['/games'], { queryParams: this.listQuery }));
+    this.actions.deleteGame({ id, white: this.game?.white, black: this.game?.black }).subscribe(() => void this.router.navigate(['/games'], { queryParams: this.listQuery }));
   }
 
   /** Das PGN als Datei „Weiß_Schwarz_Datum.pgn". */
   downloadPgn(): void { this.actions.downloadPgn(this.game); }
+  downloadAnalysisPgn(): void { this.study.flush(); if (this.gameId) this.actions.downloadAnalysisPgnOf(this.gameId); }
 
   /** Link „Fehler nachspielen" für eine Seite (0.740.0, Wunsch 2026-10-10): der Teilen-Link mit `?train=`. Wer ihn öffnet —
    *  angemeldet oder nicht —, landet direkt im Fehler-Training dieser Farbe. */
@@ -701,7 +839,8 @@ export class SharedGameComponent implements OnInit, DoCheck {
       return;
     }
     this.analyzing.set(true);
-    this.analyzeGame.analyze(this.analyzeUrl, this.uploadStatus(), this.game.pgn).subscribe(ok => {
+    // Keine Frage „mit/ohne Engine“ — die Bewertungen bleiben ein- oder ausgeblendet, wie sie sind.
+    this.analyzeGame.submit(this.analyzeUrl, this.uploadStatus()).subscribe(ok => {
       this.analyzing.set(false);
       if (ok) this.review()?.reload();
     });
@@ -709,7 +848,7 @@ export class SharedGameComponent implements OnInit, DoCheck {
 
   // ----- Knöpfe unter dem Brett, Tipp aufs Brett, ← → (0.667.0): in einer eigenen Variante durch SIE -----
 
-  private inVariation(): LiveEngineSession | null { return this.engine.inVariation(); }
+  inVariation(): LiveEngineSession | null { return this.engine.inVariation(); }
 
   canNavBack(): boolean {
     return !!this.inVariation()?.variation().length || this.service.currentMoveIndex >= 0;
@@ -766,7 +905,43 @@ export class SharedGameComponent implements OnInit, DoCheck {
   shortcuts(): ShortcutId[] {
     if (!this.hasGame) return [];
     const t = this.training(), phase = t?.phase(), stepping = !t || !!this.trainingAnalysis(), inVariation = !t && !!this.inVariation();
-    return available([stepping, 'previous', 'next'], [inVariation, 'out'], [phase === 'right' || phase === 'shown' || phase === 'wrong', 'advance']);
+    const game = !t && !!this.service.currentGame, study = game && this.study.active(), node = study ? this.study.node() : null;
+    return available([stepping, 'previous', 'next'], [game, 'first', 'last'], [inVariation, 'out'],
+      [study && !!this.study.neighbour(1), 'variantDown'], [study && !!this.study.neighbour(-1), 'variantUp'], [!!node && !this.study.isGame(node), 'removeLine'],
+      [game, 'engine', 'evals', 'split', 'pin', 'tabMoves', 'tabReview', 'tabLookup', 'customize', 'analysis'], [!!node, 'note'], [game && this.auth.isLoggedIn, 'room'], [phase === 'right' || phase === 'shown' || phase === 'wrong', 'advance']);
+  }
+
+  private openNotes(): void {
+    if (this.studyNotes()?.focus() !== false) return;
+    this.tabs.select('moves');   // am Handy gehört die Kommentarzeile zum Reiter „Züge“
+    this.cdr.detectChanges();
+    this.studyNotes()?.focus();
+  }
+
+  /** Gehalten wiederholt sich nur das Blättern — Entf löschte sonst Zug um Zug die ganze Variante. */
+  private heldSwitch(event: KeyboardEvent, id: ShortcutId): boolean {
+    return event.repeat && !['first', 'last', 'variantUp', 'variantDown'].includes(id) && this.shortcuts().includes(id);
+  }
+
+  /** Tasten der Ansicht; `false` = hier gibt es dafür gerade nichts, die Taste bleibt der Seite. */
+  private viewShortcut(id: ShortcutId): boolean {
+    if (id === 'out' || !this.shortcuts().includes(id)) return false;
+    switch (id) {
+      case 'first': this.navStart(); return true;
+      case 'last': this.navEnd(); return true;
+      case 'variantDown': case 'variantUp': this.study.goTo(this.study.neighbour(id === 'variantDown' ? 1 : -1)!); return true;
+      case 'engine': this.toggleLive(); return true;
+      case 'evals': this.setEvals(!this.evalsShown()); return true;
+      case 'split': this.view.toggleSplit(); return true;
+      case 'pin': this.view.pin(); return true;
+      case 'tabMoves': case 'tabReview': case 'tabLookup': return this.tabs.selectByKey(id);
+      case 'customize': this.view.customize(); return true;
+      case 'analysis': this.openInAnalysis(); return true;
+      case 'removeLine': this.studyTools()?.remove(); return true;
+      case 'note': this.openNotes(); return true;
+      case 'room': this.openRoom(); return true;
+      default: return false;
+    }
   }
 
   @HostListener('window:keydown', ['$event'])
@@ -797,5 +972,6 @@ export class SharedGameComponent implements OnInit, DoCheck {
     // wie gewohnt in der Partie.
     if (id === 'previous') { event.preventDefault(); this.navPrev(); }
     else if (id === 'next') { event.preventDefault(); this.navNext(); }
+    else if (id && (this.heldSwitch(event, id) || this.viewShortcut(id))) event.preventDefault();
   }
 }

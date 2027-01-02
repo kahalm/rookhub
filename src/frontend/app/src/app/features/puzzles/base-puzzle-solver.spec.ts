@@ -1,6 +1,7 @@
 import { fakeAsync, tick, discardPeriodicTasks } from '@angular/core/testing';
 import { Key } from 'chessground/types';
 import { BasePuzzleSolver } from './base-puzzle-solver';
+import { setPresentScores } from '../../shared/present/present-scores';
 import { StockfishService } from './stockfish.service';
 import { Chess } from 'chess.js';
 import { canReset } from './solver-actions.util';
@@ -1239,4 +1240,33 @@ describe('BasePuzzleSolver: nichts aus der vorigen Aufgabe', () => {
     expect(solver.state).toBe('LOADING');
     discardPeriodicTasks();
   }));
+});
+
+describe('BasePuzzleSolver in einer Präsentation', () => {
+  it('das Publikum bekommt die Stellung, in der gelöst wird, erst wenn sie steht', fakeAsync(() => {
+    const solver = new TestSolver({} as StockfishService);
+    expect(solver.presentView()).toBeNull();
+    solver.setup(START, 'e2e4 e7e5 g1f3');
+    const key = solver.boardTaskKey;
+    expect(solver.presentView()!.task).withContext('Vorspiel').toEqual({ key, fen: null });
+    tick(600);
+    const at = solver.fen, task = { key, fen: at, lastMove: ['e2', 'e4'] };
+    expect(solver.presentView()!.task).toEqual(jasmine.objectContaining(task));
+    solver.onMoveMade({ orig: 'e7' as Key, dest: 'e5' as Key });
+    expect(solver.presentView()!.task).withContext('nach dem eigenen Zug dieselbe Aufgabe').toEqual(jasmine.objectContaining(task));
+    expect(solver.presentView()!.fen).not.toBe(at);
+    discardPeriodicTasks(); tick(5000);
+  }));
+
+  it('was präsentiert wurde, zählt auch nach dem Ende der Präsentation nicht, die nächste Aufgabe wieder', () => {
+    const solver = new TestSolver({} as StockfishService) as unknown as { scored(): boolean; boardTaskKey: string };
+    solver.boardTaskKey = 'a';
+    expect(solver.scored()).toBeTrue();
+    setPresentScores(false);
+    expect(solver.scored()).toBeFalse();
+    setPresentScores(true);
+    expect(solver.scored()).toBeFalse();
+    solver.boardTaskKey = 'b';
+    expect(solver.scored()).toBeTrue();
+  });
 });

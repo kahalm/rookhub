@@ -73,7 +73,8 @@ sah der Browser 274: Linienliste, Zugbaum und Trainer endeten dort, der Server (
 synchron — eine async-Funktion läuft bis zum ersten `await` synchron). Repertoire-Seite (mit Fortschrittszeile, Zugbaum aus
 denselben Partien statt zweitem Parse) und Trainer; der Link sucht nur den EINEN Abschnitt (`splitPgnGames` + `findSection`, `features/repertoire/repertoire-line-link.ts`).
 
-**Partieseite am PC: drei Spalten** (0.714.0, gemeldet 2026-10-07 mit Screenshot: „viel vergeudeter Platz, sehr kleines
+**Partieseite am PC: drei Spalten** (überholt: jede Partie steht heute in zwei Spalten mit Reitern, siehe
+`live-engine-eigene-zuege-auf-der-partieseite.md`; 0.714.0, gemeldet 2026-10-07 mit Screenshot: „viel vergeudeter Platz, sehr kleines
 Brett"): ab 1280 px stehen Brett | Zugliste (300 px) | Auswertung (`.side-section`: Rückblick, Repertoire, ähnliche Partien,
 `clamp(340px, 24vw, 460px)`, scrollt in sich auf Brett-Höhe) nebeneinander; vorher lag die Auswertung unter dem Brett und die
 Seite war auf `--page-max-width` (1240 px) begrenzt — jetzt `min(1760px, 96vw)`. Brett:

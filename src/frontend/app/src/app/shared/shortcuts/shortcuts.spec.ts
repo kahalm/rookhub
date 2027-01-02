@@ -8,6 +8,11 @@ describe('Tastenliste', () => {
     expect(new Set(keys).size).toBe(keys.length);
   });
 
+  it('Bewertungen auf w, eigene Variante löschen auf Entf', () => {
+    expect([id('w'), id('Delete')]).toEqual(['evals', 'removeLine']);
+    expect(['z', 'x', '1', '2', '3', 'o'].map(k => id(k))).toEqual(['split', 'pin', 'tabMoves', 'tabReview', 'tabLookup', 'customize']);
+  });
+
   it('Umschalt+Pfeil steht neben Pos1/Ende und Bild↑/Bild↓', () => {
     const shift = { shiftKey: true };
     expect([id('ArrowLeft', shift), id('ArrowRight', shift), id('ArrowUp', shift), id('ArrowDown', shift)]).toEqual(['first', 'last', 'previousLine', 'nextLine']);
@@ -35,8 +40,8 @@ describe('Eigene Tasten', () => {
   afterEach(() => applyChosenKeys({}));
 
   it('ersetzt die Vorgabe, die zusätzliche Taste bleibt', () => {
-    expect(applied(changeKey('first', 'g'))).toEqual({ first: 'g' });
-    expect([id('g'), id('Home'), id('ArrowLeft', { shiftKey: true })]).toEqual(['first', 'first', null]);
+    expect(applied(changeKey('first', 'v'))).toEqual({ first: 'v' });
+    expect([id('v'), id('Home'), id('ArrowLeft', { shiftKey: true })]).toEqual(['first', 'first', null]);
     expect(applied(changeKey('first', 'Shift+ArrowLeft'))).withContext('Vorgabe steht nicht im Speicher').toEqual({});
   });
 

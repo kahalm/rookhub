@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using RookHub.Api.Data;
 using RookHub.Api.DTOs;
 using RookHub.Api.Models;
+using RookHub.Api.Services.Engines;
 using RookHub.Api.Services.Repertoires;
 using RookHub.Api.Services.Scoresheet;
 using RookHub.Api.Services.Accounts;
@@ -39,9 +40,10 @@ public class SavedGameService
     private readonly SavedGameImport _import;
     private readonly SavedGameListing _listing;
     private readonly PlayerTitles _titles;
+    private readonly SavedGameAnalysisMarks _marks;
 
     public SavedGameService(AppDbContext db, GameAnalysisService analyses, RepertoireAnalyzeService repertoires,
-        ILogger<SavedGameService>? logger = null, IMemoryCache? cache = null, ILichessGameHeaders? lichessHeaders = null)
+        LineStudyService studies, ILogger<SavedGameService>? logger = null, IMemoryCache? cache = null, ILichessGameHeaders? lichessHeaders = null)
     {
         _db = db;
         var log = logger ?? NullLogger<SavedGameService>.Instance;
@@ -49,8 +51,9 @@ public class SavedGameService
         _sharing = new SavedGameSharing(db, _titles);
         _link = new SavedGameAnalysisLink(db, analyses, repertoires);
         _correction = new SavedGameCorrection(db, this, analyses.InterruptJob);
-        _import = new SavedGameImport(db, this, _link, _correction, log, lichessHeaders);
-        _listing = new SavedGameListing(db, _titles);
+        _import = new SavedGameImport(db, this, _link, _correction, studies, log, lichessHeaders);
+        _marks = new SavedGameAnalysisMarks(db, studies, cache);
+        _listing = new SavedGameListing(db, _titles, _marks);
     }
 
     // ── Deckel je Konto (A6-007) ─────
@@ -139,6 +142,7 @@ public class SavedGameService
         dto.OwnerSide = DetermineOwnerSide(g, profile);
         dto.ScanId = await _db.ScoresheetScans.Where(sc => sc.SavedGameId == g.Id).Select(sc => (int?)sc.Id).FirstOrDefaultAsync();
         dto.ClubGameId = g.LeagueClubGameId;
+        dto.HasAnalysisTree = (await _marks.OwnAsync(userId, [(g.Id, dto.MoveCount)])).Contains(g.Id);
         (dto.WhiteElo, dto.BlackElo) = await _sharing.WithLeagueEloAsync(g.LeagueClubGameId, dto.WhiteElo, dto.BlackElo);
         (dto.WhiteTitle, dto.BlackTitle) = await _sharing.TitlesAsync(g, dto.WhiteElo, dto.BlackElo);
         if (dto.ScanId == null && g.LeagueClubGameId is { } clubId)
@@ -165,9 +169,28 @@ public class SavedGameService
             await ScoresheetScanService.ViewKeysAsync(_db, scanKeys.Select(k => k.Id).ToList()));
         // Die Zusammenfassung gehört zur Partie; die Kontingent-Zeilen bleiben (sonst hieße Löschen neues Kontingent).
         _db.OwnGameSummaries.RemoveRange(await _db.OwnGameSummaries.Where(s => s.SavedGameId == id).ToListAsync());
+        await RemoveAnalysisAsync(userId, g);
         _db.SavedGames.Remove(g);
         await _db.SaveChangesAsync();
         return true;
+    }
+
+    /// <summary>Die eigene Analyse der Partie (<see cref="LineStudy"/>) samt Stellungen und offenen Aufträgen — nur, wenn keine andere
+    /// eigene Partie dieselben Züge hat (beide teilten sich die Analyse). Analysen anderer Konten bleiben.</summary>
+    private async Task RemoveAnalysisAsync(int userId, SavedGame g)
+    {
+        if (SavedGameAnalysisMarks.KeyOf(g.Pgn) is not { } key) return;
+        var study = await _db.LineStudies.Include(s => s.Positions).FirstOrDefaultAsync(s => s.UserId == userId && s.GameKey == key);
+        if (study is null) return;
+        var others = _db.SavedGames.AsNoTracking()
+            .Where(x => x.UserId == userId && x.Id != g.Id && (g.MoveCount == null || x.MoveCount == null || x.MoveCount == g.MoveCount))
+            .Select(x => x.Pgn).AsAsyncEnumerable();
+        await foreach (var pgn in others)
+            if (SavedGameAnalysisMarks.KeyOf(pgn) == key) return;
+        var jobIds = study.Positions.Where(p => p.AnalysisJobId != null).Select(p => p.AnalysisJobId!.Value).ToList();
+        _db.AnalysisJobs.RemoveRange(await _db.AnalysisJobs.Where(j => j.UserId == userId && jobIds.Contains(j.Id)).ToListAsync());
+        _db.LineStudyPositions.RemoveRange(study.Positions);
+        _db.LineStudies.Remove(study);
     }
 
     /// <summary>

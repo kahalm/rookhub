@@ -1,4 +1,4 @@
-import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { ElementRef, EnvironmentInjector, NO_ERRORS_SCHEMA, createEnvironmentInjector, runInInjectionContext } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
@@ -23,6 +23,8 @@ import { ExternalEngineService } from './external-engine.service';
 import { AnalysisHistoryService } from './analysis-history.service';
 import { SnackbarService } from '../../core/snackbar.service';
 import { AuthService } from '../../core/auth.service';
+import { PresentService } from '../../shared/present/present.service';
+import { BoardViewService } from '../../shared/board-view/board-view.service';
 import { MaiaEngineService } from './maia/maia-engine.service';
 import { MaiaSparringCardComponent } from './maia/maia-sparring-card.component';
 import { defaults as chessgroundDefaults } from 'chessground/state';
@@ -30,6 +32,9 @@ import { GamesService } from '../games/games.service';
 import { AnalyzeGameService } from '../games/analyze-game.service';
 import { inFrame } from '../../testing/phone-frame';
 import { setEinkActive } from '../../core/eink';
+
+/** Präsentieren hat eigene Tests; hier steht nur der Knopf. */
+const PRESENT = { provide: PresentService, useValue: { link: () => null, open: () => {}, stop: () => {} } };
 
 /**
  * Fokussierter Test des Vorladens aus Query-Params (genutzt vom „Analysieren"-Button
@@ -105,8 +110,12 @@ function makeComponent(params: Record<string, string | null>, opts: {
     status: jasmine.createSpy('status').and.returnValue(of({ engineAvailable: true, ownEngine: false, openGames: 0, maxGames: 5 })),
     submit: jasmine.createSpy('submit').and.returnValue(of(true)),
   };
-  const c: any = new AnalysisComponent(engine, route, snackBar, router, auth, externalEngines, cdr, translate, opts.locale ?? 'de', history, dialog, maia,
-    games, analyzeGame);
+  const injector = createEnvironmentInjector([
+    { provide: AuthService, useValue: auth }, { provide: MatDialog, useValue: dialog }, PRESENT, { provide: ElementRef, useValue: new ElementRef(document.createElement('div')) },
+    { provide: BoardViewService, useValue: { settings: () => ({}), load: () => of(undefined), set: () => {} } },
+  ], TestBed.inject(EnvironmentInjector));
+  const c: any = runInInjectionContext(injector, () => new AnalysisComponent(engine, route, snackBar, router, auth, externalEngines, cdr, translate,
+    opts.locale ?? 'de', history, dialog, maia, games, analyzeGame));
   c.spar.maiaDelayMs = 0;
   c.__http = http;
   c.__query = { next: (ps: Record<string, string | null>) => { route.snapshot.queryParamMap = paramMap(ps); query.next(paramMap(ps)); } };
@@ -528,20 +537,6 @@ describe('AnalysisComponent freies Brett ohne Engine (0.895.0)', () => {
     expect(revealWhenReady).toHaveBeenCalled();
     expect(c.__router.navigate).toHaveBeenCalledWith([], jasmine.objectContaining({ queryParams: { blind: null } }));
     c.study = null;
-    c.ngOnDestroy();
-  });
-});
-
-describe('AnalysisComponent Rücksprung auf die Partieseite (0.900.0)', () => {
-  it('ohne Engine mit ?game=: „Mit Engine“ oben führt zur Partieseite, die Leiste deckt hier auf', () => {
-    const c = makeComponent({ blind: '1', game: '/club-games/236' });
-    c.ngOnInit();
-    expect(c.blind).toBeTrue();
-    c.toggleNoEngine();
-    expect(c.__router.navigateByUrl).toHaveBeenCalledWith('/club-games/236');
-    expect(c.blind).toBeTrue();
-    c.toggleNoEngine(true);
-    expect(c.blind).toBeFalse();
     c.ngOnDestroy();
   });
 });
@@ -1782,6 +1777,7 @@ describe('AnalysisComponent Brett-Steuerknöpfe (zugänglicher Name)', () => {
         { provide: MaiaEngineService, useValue: { chooseMove: () => Promise.resolve(null), release: () => {}, status: () => 'idle', prepare: () => Promise.resolve(false) } },
         { provide: GamesService, useValue: { importPgn: () => of({ ids: [] }), analyzeUrl: (id: number) => `/api/games/${id}/analyze` } },
         { provide: AnalyzeGameService, useValue: { status: () => of(null), submit: () => of(false) } },
+        PRESENT,
       ],
     }).compileComponents();
     fixture = TestBed.createComponent(AnalysisComponent);
@@ -1791,20 +1787,19 @@ describe('AnalysisComponent Brett-Steuerknöpfe (zugänglicher Name)', () => {
   afterEach(() => fixture.destroy());
 
   it('jeder Symbolknopf der Zugreihe hat ein aria-label mit dem Text seines Tooltips', () => {
-    const buttons: HTMLButtonElement[] = Array.from(fixture.nativeElement.querySelectorAll('.moves-card .controls > button, .moves-card .controls > app-move-nav button'));
-    // Anfang, Zurück, Vor, Ende, Stern, Brett drehen, Zurücksetzen (das ⋮-Menü ist eine eigene Komponente)
-    expect(buttons.length).toBe(7);
+    const buttons: HTMLButtonElement[] = Array.from(fixture.nativeElement.querySelectorAll('.nav > button, .nav > app-move-nav button'));
+    // Das „+“ und das ⋮ der Stellung sind eigene Komponenten.
     expect(buttons.map(b => b.getAttribute('aria-label'))).toEqual([
-      'pgnViewer.nav.first', 'pgnViewer.nav.previous', 'pgnViewer.nav.next', 'pgnViewer.nav.last',
-      'analysis.star.add', 'analysis.flip', 'common.reset',
+      'pgnViewer.nav.first (shortcuts.key.Shift+←)', 'pgnViewer.nav.previous (←)', 'pgnViewer.nav.next (→)', 'pgnViewer.nav.last (shortcuts.key.Shift+→)',
+      'boardView.backToMain', 'analysis.engine', 'games.study.evals', 'boardView.split', 'analysis.flip',
     ]);
-    const debugButtons = fixture.debugElement.queryAll(By.css('.moves-card .controls > button, .moves-card .controls > app-move-nav button'));
+    const debugButtons = fixture.debugElement.queryAll(By.css('.nav > button, .nav > app-move-nav button'));
     expect(debugButtons.map(d => d.injector.get(MatTooltip).message)).toEqual(buttons.map(b => b.getAttribute('aria-label')!));
   });
 
   it('Brett drehen: Knopf in der Zeile über dem Brett, der in der Zugreihe nur im App-Vollbild', () => {
     const el = fixture.nativeElement as HTMLElement;
-    const inRow = el.querySelector('.moves-card .flip-fs') as HTMLElement;
+    const inRow = el.querySelector('.nav .flip-fs') as HTMLElement;
     expect(getComputedStyle(inRow).display).toBe('none');
     el.classList.add('app-fullscreen');
     expect(getComputedStyle(inRow).display).not.toBe('none');
@@ -1819,12 +1814,12 @@ describe('AnalysisComponent Brett-Steuerknöpfe (zugänglicher Name)', () => {
 
   // UI-Sweep 2026-11-10 (d10-rk-zugbaum-hinweis-lang-tastatur): der Bedienhinweis zum Zugbaum steht hinter dem ? der
   // Zugreihe, nicht mehr als dauerhafter Absatz unter der Zugliste.
-  it('Zugbaum-Hinweis: ? in der Zugreihe, kein Hinweistext unter dem Baum', () => {
+  it('Zugbaum-Hinweis: ? im Kopf der Zugliste, kein Hinweistext unter dem Baum', () => {
     const c: any = fixture.componentInstance;
     c.onMove({ orig: 'e2', dest: 'e4' });
     expect(c.root.children.length).toBe(1);
     fixture.detectChanges();
-    const hint = fixture.nativeElement.querySelector('.moves-card .controls app-help-hint') as HTMLElement & { text?: string };
+    const hint = fixture.nativeElement.querySelector('app-help-hint.tree-help') as HTMLElement & { text?: string };
     expect(hint).not.toBeNull();
     expect(hint.text).toBe('analysis.tree.hint');
     expect(fixture.nativeElement.querySelector('.tree-hint')).toBeNull();
@@ -2562,6 +2557,7 @@ async function renderAnalysis(params: Record<string, string> = {}, lang?: string
       { provide: MaiaEngineService, useValue: { chooseMove: () => Promise.resolve(null), release: () => {}, status: () => 'idle', prepare: () => Promise.resolve(false) } },
       { provide: GamesService, useValue: { importPgn: () => of({ ids: [] }), analyzeUrl: (id: number) => `/api/games/${id}/analyze` } },
       { provide: AnalyzeGameService, useValue: { status: () => of(null), submit: () => of(false) } },
+      PRESENT,
     ],
   }).compileComponents();
   if (lang) {
@@ -2600,19 +2596,11 @@ describe('AnalysisComponent Figurenbuchstaben', () => {
 
 describe('AnalysisComponent Texte im Kopf und in der Zugwahl', () => {
   // d16-rk-mit-engine-wirkt-gedrueckt: der Text nennt schon die Handlung; „gedrückt“ dazu las sich als „Engine ist an“.
-  it('?blind=1: der Kopf-Knopf heißt „Mit Engine“ und meldet keinen Druckzustand', async () => {
-    const fixture = await renderAnalysis({ blind: '1' }, 'de');
-    const btn = (fixture.nativeElement as HTMLElement).querySelector('.blind-btn')!;
-    expect(btn.textContent).toContain('Mit Engine');
-    expect(btn.hasAttribute('aria-pressed')).toBeFalse();
-    fixture.destroy();
-  });
-
-  it('„FEN kopieren“ steht ohne Engine in der Brettzeile, sonst nur im ⋮ der Stellung', async () => {
+  it('„FEN kopieren“ steht in der Brettzeile, mit und ohne Bewertungen', async () => {
     for (const params of [{ blind: '1' }, {}] as Record<string, string>[]) {
       const fixture = await renderAnalysis(params, undefined, true);
       const copy = (fixture.nativeElement as HTMLElement).querySelector('app-analysis-board [data-testid="board-copy-fen"]');
-      expect(!!copy).withContext(JSON.stringify(params)).toBe(!!params['blind']);
+      expect(!!copy).withContext(JSON.stringify(params)).toBeTrue();
       fixture.destroy();
       TestBed.resetTestingModule();
     }
@@ -2704,10 +2692,11 @@ describe('AnalysisComponent Partie-Titel im Kopf', () => {
   // d13-rk-analyse-pgn-knoepfe-ohne-abstand, d16-rk-analyse-pgn-laden-allein: „PGN laden“ steht in derselben Umbruchzeile.
   it('Vorlage: „PGN laden“ ist der erste der Partie-Aktionen, mit 8 px Abstand', async () => {
     const fixture = await renderAnalysis({});
-    const row = fixture.nativeElement.querySelector('.io-card .pgn-actions .actions') as HTMLElement;
-    const buttons = row.querySelectorAll(':scope > button');
-    expect(buttons[0].textContent).toContain('analysis.loadPgn');
-    const load = buttons[0].getBoundingClientRect(), next = buttons[1].getBoundingClientRect();
+    fixture.componentInstance.tabs.select('setup');
+    fixture.detectChanges();
+    const row = fixture.nativeElement.querySelector('.pgn-actions') as HTMLElement;
+    const load = row.querySelector(':scope > button')!.getBoundingClientRect();
+    const next = row.querySelector(':scope > app-analysis-game-actions button')!.getBoundingClientRect();
     expect(Math.max(next.left - load.right, next.top - load.bottom)).toBeGreaterThanOrEqual(7.5);
     fixture.destroy();
   });
@@ -2811,11 +2800,9 @@ describe('AnalysisComponent mitgegebener Titel im Verlauf', () => {
 describe('AnalysisComponent Zurück-Knopf + Meldungen (übersetzt)', () => {
   it('der Zurück-Knopf heißt neutral „Zurück", auch aus der Partienliste', async () => {
     const fixture = await renderAnalysis({ from: '/games' });
-    const back = fixture.nativeElement.querySelector('.back-btn') as HTMLButtonElement;
+    const back = fixture.nativeElement.querySelector('.back') as HTMLButtonElement;
     expect(back).not.toBeNull();
-    expect(back.textContent).toContain('common.back');
-    expect(back.textContent).not.toContain('backToPuzzle');
-    expect(back.closest('.header')?.firstElementChild).withContext('vorn im Kopf, nicht als Balken über der Engine').toBe(back);
+    expect(back.getAttribute('aria-label')).toBe('common.back');
     fixture.destroy();
   });
 
@@ -2878,7 +2865,8 @@ describe('AnalysisComponent Seitenleiste: Beschriftungen passen (UX-048)', () =>
     it(`${lang}: Tiefe- und Linien-Feld zeigen ihre Beschriftung ungekürzt, die FEN-Knöpfe bleiben am Handy einzeilig`, async () => {
       const fixture = await renderAnalysis({}, lang);
       const el = fixture.nativeElement as HTMLElement;
-      const side = el.querySelector('.side-col') as HTMLElement;
+      const side = el.querySelector('.body') as HTMLElement;
+      fixture.componentInstance.tabs.select('setup');
       side.style.flex = '0 0 366px';   // 390 px Handy minus Seitenrand
       side.style.width = '366px';
       fixture.detectChanges();
@@ -2907,7 +2895,7 @@ describe('AnalysisComponent Seitenleiste: Beschriftungen passen (UX-048)', () =>
     it(`${lang}: am Desktop (Seitenleiste 520 px) bleiben Tiefe- und Linien-Feld auf einer Höhe${besideToggle ? ' neben dem Schalter' : ''}`, async () => {
       const fixture = await renderAnalysis({}, lang);
       const el = fixture.nativeElement as HTMLElement;
-      const side = el.querySelector('.side-col') as HTMLElement;
+      const side = el.querySelector('.body') as HTMLElement;
       side.style.flex = '0 0 520px';
       side.style.width = '520px';
       const c = fixture.componentInstance as any;
@@ -3212,23 +3200,6 @@ describe('AnalysisComponent „Partie analysieren" nach dem Sparring', () => {
   });
 });
 
-// d2-rk-analysis-brettspalte: am Laptop scrollte das Brett weg (Explorer rechts lief weiter, links leer), groß blieb es bei
-// 560 px in einer 1 100 px schmalen Mitte. Jetzt klebt die Brettspalte ab 769 px und richtet sich nach der Fensterhöhe.
-describe('AnalysisComponent Brettspalte (d2-rk-analysis-brettspalte)', () => {
-  it('klebt ab 769 px, passt in die Fensterhöhe und die Seite nutzt --page-max-width', async () => {
-    if (window.innerWidth < 769) { pending('Testfenster schmaler als 769 px'); return; }
-    const fixture = await renderAnalysis();
-    const el = fixture.nativeElement as HTMLElement;
-    const col = el.querySelector('.board-col') as HTMLElement;
-    const cs = getComputedStyle(col);
-    expect(cs.position).toBe('sticky');
-    expect(col.getBoundingClientRect().width).toBeLessThanOrEqual(Math.max(280, window.innerHeight - 170) + 1);
-    expect(col.getBoundingClientRect().width).toBeLessThanOrEqual(820 + 1);
-    expect(getComputedStyle(el.querySelector('.analysis-page')!).maxWidth).not.toBe('1100px');
-    fixture.destroy();
-  });
-});
-
 // Charakterisierung (Zerlegung Z22) vor dem Herausziehen der Einstellungen und der Adress-Parameter:
 // gemerkte Werte, ihre Grenzen und der Vorrang der Adresse vor dem Gemerkten.
 describe('AnalysisComponent gemerkte Einstellungen + Adresse (Charakterisierung Z22)', () => {
@@ -3388,53 +3359,52 @@ describe('AnalysisComponent Tippzonen am Handy (d14-rk-ohne-engine-tippzone-auf-
     const el: HTMLElement = fixture.nativeElement;
     el.style.width = '390px';
     document.body.appendChild(el);
-    const style = Array.from(document.head.querySelectorAll('style')).filter(s => s.textContent!.includes('.board-tap-prev')).pop()!;
-    const css = style.textContent!;
-    style.textContent = css.replace(/min-width: ?\d+px\)/g, 'min-width: 99999px)').replace(/max-width: ?768px/g, 'max-width: 99999px');
+    // Rahmen und Analysebrett haben je ein eigenes Stylesheet.
+    const styles = Array.from(document.head.querySelectorAll('style')).filter(s => /\.board-tap-prev|\.board-section/.test(s.textContent!));
+    const before = styles.map(s => s.textContent!);
+    for (const s of styles) s.textContent = s.textContent!.replace(/min-width: ?\d+px\)/g, 'min-width: 99999px)').replace(/max-width: ?768px/g, 'max-width: 99999px');
     try {
       fixture.detectChanges();
       await new Promise(r => setTimeout(r, 50));
       const rect = (sel: string) => el.querySelector(sel)!.getBoundingClientRect();
       return { bar: el.querySelector('.eval-bar')?.getBoundingClientRect(), prev: rect('.board-tap-prev'), next: rect('.board-tap-next'),
-        wrap: rect('.board-wrap'), col: rect('.board-col') };
-    } finally { style.textContent = css; fixture.destroy(); el.remove(); }
+        board: rect('app-analysis-board'), wrap: rect('.board-wrap') };
+    } finally { styles.forEach((s, i) => s.textContent = before[i]); fixture.destroy(); el.remove(); }
   }
 
   it('ohne Engine: „Zug zurück“ steht neben dem Brett, die Ränder sind gleich', async () => {
     const m = await measure({ blind: '1' });
     expect(m.bar).toBeUndefined();
     expect(m.prev.width).toBeCloseTo(15, 0);
-    expect(m.prev.right).toBeLessThanOrEqual(m.wrap.left);
-    expect(m.next.left).toBeGreaterThanOrEqual(m.wrap.right);
-    expect(Math.abs((m.wrap.left - m.col.left) - (m.col.right - m.wrap.right))).toBeLessThanOrEqual(1);
+    expect(m.prev.right).toBeLessThanOrEqual(m.board.left);
+    expect(m.next.left).toBeGreaterThanOrEqual(m.board.right);
+    expect(Math.abs((m.board.left - m.wrap.left) - (m.wrap.right - m.board.right))).toBeLessThanOrEqual(1);
   });
 
   it('mit Engine: die Zone bleibt über der Bewertungsleiste', async () => {
     const m = await measure({});
-    expect(m.prev.left).toBeCloseTo(m.bar!.left, 0);
-    expect(m.prev.right).toBeLessThanOrEqual(m.wrap.left);
+    expect(Math.abs(m.prev.left - m.bar!.left)).toBeLessThanOrEqual(1);
+    expect(m.prev.right).toBeLessThanOrEqual(m.board.left);
   });
 });
 
 // Bei 900–1099 px ist die Seitenspalte schmaler als die Leiste: das ⋮ ragte mit Fingerbedienung bis 110 px aus dem Fenster.
-// ? und ⋮ sind hier Attrappen in ihren gemessenen Größen, alles andere sind die echten Knöpfe und Stile (iframe).
+// Das ⋮ ist hier eine Attrappe in seiner gemessenen Größe, alles andere sind die echten Knöpfe und Stile (iframe).
 describe('AnalysisComponent Zugleiste im Fenster', () => {
   let el: HTMLElement;
   let fixture: ComponentFixture<AnalysisComponent>;
   beforeEach(async () => {
     fixture = await renderAnalysis();
     el = fixture.nativeElement as HTMLElement;
-    (el.querySelector('.controls app-help-hint') as HTMLElement).style.cssText = 'flex: none; width: 22px; height: 22px';
-  });
+      });
   afterEach(() => fixture.destroy());
 
   function bar(root: HTMLElement) {
-    const items = [...root.querySelectorAll<HTMLElement>('.moves-card .controls button, .moves-card .controls app-position-menu')]
+    const items = [...root.querySelectorAll<HTMLElement>('.nav button, .nav app-position-menu')]
       .map(b => b.getBoundingClientRect()).filter(r => r.width > 0);
     return {
       count: items.length, left: Math.min(...items.map(r => r.left)), right: Math.max(...items.map(r => r.right)),
-      nav: root.querySelector('.moves-card .nav-end')!.getBoundingClientRect().width,
-      rows: new Set(items.map(r => Math.round(r.top + r.height / 2))).size, card: root.querySelector('.moves-card')!.getBoundingClientRect(),
+      rows: new Set(items.map(r => Math.round(r.top + r.height / 2))).size, card: root.querySelector('.board-section')!.getBoundingClientRect(),
     };
   }
 
@@ -3444,16 +3414,75 @@ describe('AnalysisComponent Zugleiste im Fenster', () => {
         it(`${width} px, ${finger ? 'Finger' : 'Maus'}${full ? ', App-Vollbild' : ''}: alles in der Karte und im Fenster`, () => {
           el.classList.toggle('app-fullscreen', full);
           const size = width <= 480 ? 36 : 40;
-          (el.querySelector('.controls app-position-menu') as HTMLElement).style.cssText = `flex: none; width: ${size}px; height: ${size}px`;
+          (el.querySelector('.nav app-position-menu') as HTMLElement).style.cssText = `flex: none; width: ${size}px; height: ${size}px`;
           const m = inFrame(el, width, bar, width < 900 ? 844 : 960, finger);
-          expect(m.count).toBe(full ? 9 : 8);
+          expect(m.count).toBe(full ? 11 : 10);
           expect(m.left).toBeGreaterThanOrEqual(m.card.left);
           expect(m.right).toBeLessThanOrEqual(m.card.right);
           expect(m.card.right).toBeLessThanOrEqual(width);
-          expect(m.nav).toBe(width <= 480 ? 36 : finger ? 48 : 44);
-          if (!full && (width >= 1100 || width === 360 || width === 412)) expect(m.rows).withContext('Zeilen').toBe(1);
+          expect(m.rows).withContext('Zeilen').toBeLessThanOrEqual(2);
         });
       }
     }
   }
+});
+
+describe('AnalysisComponent im gemeinsamen Rahmen', () => {
+  const PGN = '1. e4 e5 2. Nf3 (2. Bc4 Nf6) 2... Nc6 *';
+  let c: any;
+  const press = (key: string) => c.onKey(new KeyboardEvent('keydown', { key }));
+  beforeEach(() => {
+    c = makeComponent({ pgn: PGN });
+    c.ngOnInit();
+    c.goToNode(c.root.children[0].children[0].children[1].children[0]);   // 2.Bc4 Nf6
+  });
+  afterEach(() => c.ngOnDestroy());
+
+  it('zweites Brett: links der Abzweig, rechts die Variante; ein Zug links beginnt dort eine neue', () => {
+    expect(c.firstBoard().fen).toBe(c.currentFen);
+    c.view.toggleSplit();
+    const e5 = c.root.children[0].children[0];
+    expect(c.firstBoard().node).toBe(e5);
+    expect(c.firstBoard()).toBe(c.firstBoard());   // dasselbe Objekt, solange die Stellung bleibt
+    expect(c.firstBoard().lastMove).toEqual(['e7', 'e5']);
+    expect(c.secondPosition().fen).toBe(c.currentFen);
+
+    c.onFirstBoardMove({ orig: 'd2', dest: 'd4' });
+    expect(c.currentNode.parent).toBe(e5);
+    expect(c.currentNode.san).toBe('d4');
+  });
+
+  it('Festgehalten: rechts bleibt die Stellung, links geht es weiter', () => {
+    const pinned = c.currentFen;
+    c.view.pin();
+    c.goTo(1);
+    expect(c.secondPosition().fen).toBe(pinned);
+    expect(c.firstBoard().node).toBe(c.currentNode);
+  });
+
+  it('Tasten wie an der Partie: zweites Brett, Reiter, Bewertungen, zurück zur Hauptvariante', () => {
+    press('z');
+    expect(c.view.split()).toBeTrue();
+    press('2');
+    expect(c.tabs.active()).toBe('setup');
+    press('w');
+    expect(c.blind).toBeTrue();
+    press('Escape');
+    expect(c.inVariation).toBeFalse();
+    expect(c.currentNode.san).toBe('e5');
+  });
+
+  it('im Stellungs-Editor gilt keine Taste der Ansicht', () => {
+    c.editing = true;
+    expect(c.shortcuts()).toEqual([]);
+    press('z');
+    expect(c.view.split()).toBeFalse();
+  });
+
+  it('Engine-Knopf bei ausgeblendeten Bewertungen: beides kommt zurück', () => {
+    c.engineOn = false;
+    c.toggleNoEngine();
+    c.toggleEngine();
+    expect([c.blind, c.engineOn]).toEqual([false, true]);
+  });
 });

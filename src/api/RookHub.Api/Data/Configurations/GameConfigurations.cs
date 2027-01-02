@@ -564,6 +564,7 @@ internal sealed class LineStudyConfiguration : IEntityTypeConfiguration<LineStud
         e.Property(s => s.Title).HasMaxLength(200);
         e.Property(s => s.TreeJson).HasColumnType("LONGTEXT");
         e.HasIndex(s => new { s.UserId, s.GameKey }).IsUnique();
+        e.HasIndex(s => new { s.UserId, s.HasOwnWork, s.UpdatedAt });   // Aufräumen der unberührten
         e.HasMany(s => s.Positions).WithOne(p => p.LineStudy).HasForeignKey(p => p.LineStudyId).OnDelete(DeleteBehavior.Cascade);
     }
 }
@@ -643,6 +644,10 @@ internal sealed class AnalysisRoomConfiguration : IEntityTypeConfiguration<Analy
         e.Property(r => r.NotesJson).HasColumnType("LONGTEXT");
         e.Property(r => r.Mode).HasMaxLength(16).IsRequired();
         e.Property(r => r.EngineMode).HasMaxLength(8).IsRequired().HasDefaultValue("free");
+        e.Property(r => r.LeadRule).HasMaxLength(8).IsRequired().HasDefaultValue("take");
+        e.Property(r => r.FollowRule).HasMaxLength(8).IsRequired().HasDefaultValue("free");
+        e.Property(r => r.WriteRule).HasMaxLength(8).IsRequired().HasDefaultValue("link");
+        e.Property(r => r.SourceLine).HasColumnType("TEXT");
         e.Property(r => r.LeaderId).HasMaxLength(32);
         e.Property(r => r.PositionPath).HasColumnType("TEXT").IsRequired();
         e.Property(r => r.LastMoveBy).HasMaxLength(40);

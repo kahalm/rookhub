@@ -166,6 +166,7 @@ public static class RateLimitingSetup
         options.AddPolicy("live-view-write", ctx => RookHub.Api.Services.RateLimitPartitions.LiveViewWrite(ctx, permitScale));
         options.AddPolicy("analysis-room-create", ctx => RookHub.Api.Services.RateLimitPartitions.AnalysisRoomCreate(ctx, permitScale));
         options.AddPolicy("analysis-room-op", ctx => RookHub.Api.Services.RateLimitPartitions.AnalysisRoomOp(ctx, permitScale));
+        options.AddPolicy("presentation-pair", ctx => RookHub.Api.Services.RateLimitPartitions.PresentationPair(ctx, permitScale));
         // Lückensuche einer Rekonstruktion (gap, gap/propose): reine CPU im Request-Thread — je KONTO gedrosselt, die
         // Gleichzeitigkeit über alle Konten deckelt GapSearchGate (RateLimitPartitions, Codereview N5-001).
         options.AddPolicy("reconstruction-gap", ctx => RookHub.Api.Services.RateLimitPartitions.ReconstructionGap(ctx, permitScale));

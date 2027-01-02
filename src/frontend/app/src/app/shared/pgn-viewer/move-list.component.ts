@@ -1,6 +1,6 @@
 import {
   Component, Input, Output, EventEmitter, OnChanges,
-  SimpleChanges, ElementRef, ViewChild, ChangeDetectionStrategy, input, inject } from '@angular/core';
+  SimpleChanges, ElementRef, ViewChild, ChangeDetectionStrategy, input, inject, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Move } from 'chess.js';
 import { TranslateService } from '@ngx-translate/core';
@@ -49,9 +49,9 @@ export interface MoveListMark {
         <div class="var-line" [class.var-nested]="depth > 0" [class.var-deep]="depth > 4">
           @for (it of line; track $index) {
             @if (it.kind === 'move') {
-              <button type="button" class="var-move" [class.active]="it === activeVariationMove && variationPreviewActive()"
+              <button type="button" class="var-move" [class.active]="it === variationAt() || (it === activeVariationMove && variationPreviewActive())"
                       [attr.aria-label]="figurine() ? (it.label | san:'spokenText') : null"
-                      (click)="onVariationMove(it)">{{ it.label | san:'text' }}</button>
+                      (click)="onVariationMove(it)">{{ it.label | san:'text' }}</button>@if (it.mark; as m) {<span class="mark" [style.background]="m.color" [style.color]="markText(m.color)">{{ m.symbol }}</span>}@if (it.evalText) {<span class="var-eval">{{ it.evalText }}</span>}
             } @else if (it.kind === 'comment') {
               <span class="var-cmt">{{ it.text }}</span>
             } @else {
@@ -89,22 +89,22 @@ export interface MoveListMark {
         <div class="move-row" role="none" [class.row-active]="isRowActive(pair)">
           <span class="move-number" role="none">{{ pair.number }}.</span>
           @if (pair.white !== undefined) {
-            <button type="button" class="move" role="option" [class.active]="pair.whiteIndex === currentMoveIndex"
+            <button type="button" class="move" role="option" [class.active]="pair.whiteIndex === currentMoveIndex" [class.fork]="onVariation()"
                     [attr.data-index]="pair.whiteIndex" [attr.tabindex]="pair.whiteIndex === tabStop() ? 0 : -1"
                     [attr.aria-selected]="pair.whiteIndex === currentMoveIndex"
                     [attr.aria-current]="pair.whiteIndex === currentMoveIndex ? 'true' : null"
                     [attr.aria-label]="figurine() ? spokenMove(pair.white!, pair.whiteIndex) : null"
-                    (click)="onMoveClick(pair.whiteIndex, $event)">{{ pair.white | san }}<ng-container *ngTemplateOutlet="markTpl; context: { $implicit: pair.whiteIndex }"></ng-container><ng-container *ngTemplateOutlet="clkTpl; context: { $implicit: pair.whiteIndex }"></ng-container></button>
+                    (click)="onMoveClick(pair.whiteIndex, $event)">{{ pair.white | san }}@if (notes()?.[pair.whiteIndex]; as n) {<span class="note">{{ n }}</span>}<ng-container *ngTemplateOutlet="markTpl; context: { $implicit: pair.whiteIndex }"></ng-container><ng-container *ngTemplateOutlet="clkTpl; context: { $implicit: pair.whiteIndex }"></ng-container></button>
           } @else {
             <span class="move-empty" role="none"></span>
           }
           @if (pair.black) {
-            <button type="button" class="move" role="option" [class.active]="pair.blackIndex === currentMoveIndex"
+            <button type="button" class="move" role="option" [class.active]="pair.blackIndex === currentMoveIndex" [class.fork]="onVariation()"
                     [attr.data-index]="pair.blackIndex" [attr.tabindex]="pair.blackIndex === tabStop() ? 0 : -1"
                     [attr.aria-selected]="pair.blackIndex === currentMoveIndex"
                     [attr.aria-current]="pair.blackIndex === currentMoveIndex ? 'true' : null"
                     [attr.aria-label]="figurine() ? spokenMove(pair.black!, pair.blackIndex!) : null"
-                    (click)="onMoveClick(pair.blackIndex!, $event)">{{ pair.black | san }}<ng-container *ngTemplateOutlet="markTpl; context: { $implicit: pair.blackIndex }"></ng-container><ng-container *ngTemplateOutlet="clkTpl; context: { $implicit: pair.blackIndex }"></ng-container></button>
+                    (click)="onMoveClick(pair.blackIndex!, $event)">{{ pair.black | san }}@if (notes()?.[pair.blackIndex!]; as n) {<span class="note">{{ n }}</span>}<ng-container *ngTemplateOutlet="markTpl; context: { $implicit: pair.blackIndex }"></ng-container><ng-container *ngTemplateOutlet="clkTpl; context: { $implicit: pair.blackIndex }"></ng-container></button>
           } @else {
             <span class="move-empty" role="none"></span>
           }
@@ -166,9 +166,12 @@ export interface MoveListMark {
     /* Sichtbarer Fokus (F8-018) in der Schriftfarbe — auf dem farbigen aktiven Zug also hell. */
     .move:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
     .move.active { background: var(--rh-accent); color: var(--mat-sys-on-primary, #fff); --rh-ink: var(--mat-sys-on-primary, #fff); }
+    /* Steht eine Variante auf dem Brett, ist ihr Zug der kräftige; der Partiezug davor bleibt nur blass markiert. */
+    .move.active.fork { background: color-mix(in srgb, var(--rh-accent) 22%, transparent); color: inherit; --rh-ink: var(--mat-sys-on-surface); }
     .move-empty { display: block; }
     /* Zug-Klasse aus der Engine-Auswertung (0.836.0): kleines farbiges Schild hinter dem Zug, die Schrift schwarz oder
        weiß je nach Schildfarbe (markText) — lesbar auf hellem, dunklem und dem farbigen aktiven Grund. */
+    .note { margin-left: 1px; font-weight: 700; }
     .mark {
       display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 8px;
       font-size: 11px; font-weight: 700; line-height: 16px; vertical-align: 1px;
@@ -210,6 +213,7 @@ export interface MoveListMark {
     .var-move:hover { background: color-mix(in srgb, var(--rh-accent) 16%, transparent); }
     .var-move:focus-visible { outline: 2px solid currentColor; outline-offset: 0; }
     .var-move.active { background: var(--rh-accent); color: var(--mat-sys-on-primary); text-decoration: none; }
+    .var-eval { margin: 0 3px; font-size: 11px; font-variant-numeric: tabular-nums; color: color-mix(in srgb, var(--rh-ink) 62%, transparent); }
     .var-cmt {
       font-style: italic; margin: 0 4px;
       color: var(--mat-sys-on-surface-variant, color-mix(in srgb, var(--rh-ink) 70%, transparent));
@@ -247,15 +251,25 @@ export class MoveListComponent implements OnChanges {
    *  ({@link variationPreviewActive}); ein Zugwechsel in der Hauptlinie vergisst ihn. */
   activeVariationMove: PgnVariationItem | null = null;
   readonly variationPreviewActive = input(true);
+  /** Optional: Variantenzug, den das Brett gerade zeigt — markiert auch beim Weiterblättern (statt des zuletzt angeklickten). */
+  readonly variationAt = input<PgnVariationItem | null>(null);
+  readonly onVariation = computed(() => !!this.variationAt() || this.variationPreviewActive());
+  /** Optional: eigenes Zug-Symbol und Bewertung am Zug („!", „?! ±"), Schlüssel = Zugindex. */
+  readonly notes = input<Readonly<Record<number, string>> | null>(null);
   /** Weiterscroll-Schatten, wenn die Liste selbst der Rollkasten neben dem Brett ist (DESIGN 5.3). */
   readonly scrollHint = input(false);
   @Output() moveClicked = new EventEmitter<number>();
+  /** Ein Zug aus {@link variations} wurde gewählt. */
+  @Output() variationClicked = new EventEmitter<PgnVariationMove>();
   /** Ein anklickbarer Zug in einem Kommentar wurde gewählt (Vorschau seiner Stellung). */
   @Output() commentMoveClicked = new EventEmitter<MoveListCommentSegment>();
 
   @ViewChild('moveListEl') moveListEl!: ElementRef<HTMLElement>;
 
   private readonly translate = inject(TranslateService, { optional: true });
+  /** Hohe Liste, die unten aus dem Bildschirm ragt: den aktiven Zug im sichtbaren Teil halten. */
+  @Input() onScreen = false;
+
   /** Name der Liste für Vorleser. */
   label(): string | null { return this.translate?.instant('moveList.label') ?? null; }
 
@@ -300,7 +314,7 @@ export class MoveListComponent implements OnChanges {
   readonly figurine = figurineNotation;
   /** `aria-label` eines Zugknopfs bei Figurensymbolen: Zug in Buchstaben, dazu alles, was der Knopf sonst zeigt. */
   spokenMove(san: string, index: number): string {
-    const move = localizeSan(san, this.translate?.currentLang(), spokenNotation()) + (this.marks()?.[index]?.symbol ?? '');
+    const move = localizeSan(san, this.translate?.currentLang(), spokenNotation()) + (this.notes()?.[index] ?? '') + (this.marks()?.[index]?.symbol ?? '');
     const time = this.times[index];
     return time ? `${move} ${this.clockLabel(time) ?? ''}` : move;
   }
@@ -357,6 +371,7 @@ export class MoveListComponent implements OnChanges {
   /** Klick auf einen Zug einer Variante: Stellung + Pfeile wie bei einem Kommentar-Zug melden. */
   onVariationMove(m: PgnVariationMove): void {
     this.activeVariationMove = m;
+    this.variationClicked.emit(m);
     this.commentMoveClicked.emit({
       move: m.san, fen: m.fen, from: m.from, to: m.to,
       arrows: (m.shapes ?? []).filter(s => s.dest).map(s => ({ from: s.orig, to: s.dest!, brush: s.brush })),
@@ -414,7 +429,8 @@ export class MoveListComponent implements OnChanges {
       if (!el) return;
       const active = el.querySelector('.move.active') as HTMLElement | null;
       if (!active) return;
-      scrollIntoContainer(active, behavior);
+      // Steht eine Variante auf dem Brett, zählt ihr Zug: der Partiezug davor kann weit darüber stehen.
+      scrollIntoContainer(el.querySelector<HTMLElement>('.var-move.active') ?? active, behavior, this.onScreen);
       // Liegt der Fokus auf einem Zug DIESER Liste, folgt er dem aktiven Zug (F8-018, Nacharbeit) — sonst bliebe der
       // Fokusring beim zuerst angesprungenen Zug stehen, während → die Markierung weiterschiebt, und Enter/Leertaste
       // sprängen dorthin zurück. Fokus anderswo (Eingabefeld, Knopf außerhalb) bleibt unberührt; das Brett bewegt
@@ -436,12 +452,15 @@ export class MoveListComponent implements OnChanges {
  * Seite und damit das Brett nach oben (gemeldet 2026-09-23). Gibt es keinen scrollbaren Vorfahren
  * außer der Seite, passiert NICHTS: das Brett darf sich beim Navigieren nie bewegen.
  */
-export function scrollIntoContainer(el: HTMLElement, behavior: ScrollBehavior = 'smooth'): void {
+export function scrollIntoContainer(el: HTMLElement, behavior: ScrollBehavior = 'smooth', onScreen = false): void {
   const container = scrollParentOf(el);
   if (!container) return;
   const c = container.getBoundingClientRect();
   const a = el.getBoundingClientRect();
-  const delta = a.top < c.top ? a.top - c.top : a.bottom > c.bottom ? a.bottom - c.bottom : 0;
+  // Reicht der Kasten unter den Bildschirmrand, zählt auf Wunsch nur sein sichtbarer Teil — sofern der etwas zeigt.
+  const end = onScreen && window.innerHeight - c.top > 120 ? Math.min(c.bottom, window.innerHeight) : c.bottom;
+  const bottom = end - (parseFloat(getComputedStyle(container).scrollPaddingBottom) || 0);   // klebende Fußzeile
+  const delta = a.top < c.top ? a.top - c.top : a.bottom > bottom ? a.bottom - bottom : 0;
   if (delta !== 0) container.scrollTo({ top: container.scrollTop + delta, behavior });
 }
 

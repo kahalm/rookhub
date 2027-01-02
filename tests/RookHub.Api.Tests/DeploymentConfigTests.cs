@@ -1285,20 +1285,22 @@ public class DeploymentConfigTests
         Assert.Contains("proxy_buffering off;", body);
     }
 
-    [Fact]
-    public void AnalysisRoomsLocation_ServerSentEventsUnbuffered_LongTimeout_PassesAccelHeader()
+    [Theory]
+    [InlineData("/api/analysis-rooms")]
+    [InlineData("/api/presentations")]
+    public void StreamLocation_ServerSentEventsUnbuffered_LongTimeout_PassesAccelHeader(string path)
     {
         // „Gemeinsam analysieren“ (1.079.0): gepuffert sähe Kind B den Zug von Kind A erst, wenn der Proxy-Puffer voll ist.
         var nginx = ReadRepoFile("src/frontend/nginx.conf");
-        var loc = Regex.Match(nginx, @"location \^~ /api/analysis-rooms \{(?<body>.*?)\n    \}", RegexOptions.Singleline);
-        Assert.True(loc.Success, "location ^~ /api/analysis-rooms fehlt in nginx.conf");
+        var loc = Regex.Match(nginx, @"location \^~ " + path + @" \{(?<body>.*?)\n    \}", RegexOptions.Singleline);
+        Assert.True(loc.Success, $"location ^~ {path} fehlt in nginx.conf");
         var body = loc.Groups["body"].Value;
         Assert.Contains("proxy_buffering off;", body);
         Assert.Contains("proxy_cache off;", body);
         Assert.Contains("proxy_read_timeout 3600s;", body);
         Assert.Contains("proxy_pass_header X-Accel-Buffering;", body);
         Assert.DoesNotContain("add_header", body);
-        Assert.True(nginx.IndexOf("location ^~ /api/analysis-rooms", StringComparison.Ordinal)
+        Assert.True(nginx.IndexOf("location ^~ " + path, StringComparison.Ordinal)
             < nginx.IndexOf("location ^~ /api/ {", StringComparison.Ordinal), "eigene Location vor der generischen /api/-Regel");
     }
 

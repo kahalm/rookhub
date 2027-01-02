@@ -33,6 +33,13 @@ public class AnalysisRoom
     /// <summary>Engine-Stufe für Nicht-Leiter (Phase 3, 1.085.0): „free“, „eval“ (nur „Bewertung zeigen“) oder „off“. Eine
     /// Anzeigeregel für Training („erst selbst denken“), kein Schutz gegen Schummeln.</summary>
     public string EngineMode { get; set; } = "free";
+    /// <summary>Regeln des Raums (<c>RoomRules</c>): wie die Leitung wechselt, ob die anderen folgen, wer schreibt.</summary>
+    public string LeadRule { get; set; } = "take";
+    public string FollowRule { get; set; } = "free";
+    public string WriteRule { get; set; } = "link";
+    /// <summary>Hauptlinie beim Eröffnen (UCI, durch Leerzeichen), wenn der Raum von einer Seite mit eigener Analyse kommt: dort legt
+    /// der Besitzer am Ende ab, was er übernimmt. <c>null</c> = sonst (Übernahme als eigener Eintrag im Verlauf).</summary>
+    public string? SourceLine { get; set; }
     /// <summary>Teilnehmer-Kennung des Leiters (vom Browser erzeugt); <c>null</c> = keiner.</summary>
     public string? LeaderId { get; set; }
     /// <summary>Gemeinsame Stellung des Raums als UCI-Weg, durch Leerzeichen getrennt („“ = Ausgangsstellung): im freien

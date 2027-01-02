@@ -3462,7 +3462,7 @@
     "notFound": "Ta partia nie istnieje lub została usunięta.",
     "clubNoAccess": "Tę partię klubową widzą tylko członkowie klubu.",
     "toMyGames": "Do moich partii",
-    "deleteConfirm": "Usunąć tę zapisaną partię?",
+    "deleteConfirm": "Usunąć partię „{{name}}”? Zapisana analiza też zostanie usunięta.",
     "deleteError": "Nie udało się usunąć partii.",
     "shared": {
       "notFound": "Ta udostępniona partia nie istnieje lub została usunięta."
@@ -3769,12 +3769,8 @@
     },
     "clubImport": "Dodaj do bazy klubowej (LeagueHub)",
     "analyzeChoice": {
-      "title": "Analizuj partię",
       "engine": "Z silnikiem",
-      "engineDesc": "Wykres oceny, klasy ruchów i twoje błędy – jak dotąd.",
-      "blind": "Bez silnika",
-      "blindDesc": "Przeklikaj partię i własne warianty bez oceny. Są zapisywane dla ciebie i analizowane w tle (nie wchodzą do dokładności partii); silnik włączasz i wyłączasz w każdej chwili.",
-      "remember": "Zapamiętaj mój wybór (zmienisz go w profilu)"
+      "blind": "Bez silnika"
     },
     "summary": {
       "title": "Podsumowanie partii",
@@ -4018,8 +4014,6 @@
       "progressShort": "{{done}}/{{total}} przeanalizowane",
       "bestShort": "{{best}}/{{rated}} najlepsze"
     },
-    "withoutEngine": "Bez silnika",
-    "withEngine": "Z silnikiem",
     "liveLoadFailed": "Nie udało się wczytać partii na żywo.",
     "nodesProgress": "{{nodes}}/{{goal}} węzłów",
     "nodes": "Węzły"

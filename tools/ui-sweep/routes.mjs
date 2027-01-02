@@ -206,13 +206,13 @@ export const ROUTES = [
   // Turm + Springer gegen Turm: Endspiel-Datenbank statt Browser-Tabelle, dazu „Trotzdem gewinnen" mit Stärkewahl und Maia-Schalter.
   r('rookhub', '/endgames/duel/rook-knight', 'any', { main: ['app-endgame-duel .board-section app-puzzle-board'] }),
   r('rookhub', '/guess/{guessId}', 'any', { main: ['.board-col app-chess-board', '.gb-container mat-card'] }),
-  r('rookhub', '/analysis', 'any', { main: ['.board-wrap app-analysis-board', '.board-col app-position-setup.editor-full'] }),
+  r('rookhub', '/analysis', 'any', { main: ['.board-wrap app-analysis-board', '.board-section app-position-setup.editor-full'] }),
   // „Analysieren“ an einem Live-Brett der Turnierseite (1.026.0): PGN der Live-Partie samt Zügen, Kopf und Uhren.
   r('rookhub', '/analysis?live={liveGameKey}', 'any', { label: 'analysis-live', main: ['.board-wrap app-analysis-board'],
     // „Ohne Engine analysieren“: noch kein eigener Zugbaum zu dieser Partie = 404 (line-study-session.ts fängt es ab).
     expectedFailures: [/^GET \/api\/line-studies\?key=[^ ]+ → 404$/] }),
   // „Ohne Engine analysieren“ (0.855.0/0.895.0): eigene Linien, keine Bewertung — so öffnet `?blind=1` von jeder Partieseite.
-  r('rookhub', '/analysis?blind=1&moves=e2e4,e7e5,g1f3,b8c6,f1b5', 'any', { label: 'analysis-ohne-engine', main: ['.board-wrap app-analysis-board', '.board-col app-position-setup.editor-full'] }),
+  r('rookhub', '/analysis?blind=1&moves=e2e4,e7e5,g1f3,b8c6,f1b5', 'any', { label: 'analysis-ohne-engine', main: ['.board-wrap app-analysis-board', '.board-section app-position-setup.editor-full'] }),
   // „Gemeinsam analysieren“ (1.079.0): Raum über den Link (auch ohne Konto); ungültig → „gibt es nicht (mehr)“-Karte.
   r('rookhub', '/analysis/room/{analysisRoomToken}', 'any', { label: 'analysis-room', main: ['.board-wrap app-analysis-board', '.gone-card'] }),
   // Endspiel-Datenbank unter der Engine (höchstens 7 Steine): Urteil und Zugliste; Antwort kommt über den Server von Lichess.
@@ -224,6 +224,8 @@ export const ROUTES = [
     expectedFailures: [/^GET \/api\/line-studies\?key=[^ ]+ → 404$/, /^PUT \/api\/line-studies → 409$/] }),
   // „Meine Analyseräume“ (1.103.0): eigene und beigetretene Räume; Raum eröffnen mit Namensfeld.
   r('rookhub', '/analysis/rooms', 'user', { main: ['ul.room-list > li', '.rooms-page .empty'] }),
+  r('rookhub', '/present', 'any', { label: 'present', main: ['.wait .code', '.stage'] }),
+  r('rookhub', '/present/connect', 'user', { label: 'present-connect', main: ['app-present-code-form'] }),
   r('rookhub', '/analysis/room/new', 'any', { label: 'analysis-room-new', main: ['mat-card.name-card'] }),
   r('rookhub', '/analysis/room/ungueltig1', 'any', { label: 'analysis-room-invalid', main: ['.gone-card'],
     expectedFailures: [/^GET \/api\/analysis-rooms\/ungueltig1 → 404$/] }),

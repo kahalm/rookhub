@@ -850,25 +850,25 @@ export const STATES = [
   // Tastenübersicht (Taste ?; auf jeder Breite, das Tastatur-Symbol der Kopfleiste gibt es nur mit Maus).
   { of: 'rookhub__analysis', name: 'tasten', steps: [{ press: '?' }], expect: dlg('app-shortcut-overview', '[mat-dialog-title]') },
   // „Stellung aufbauen“: Brett mit Figurenleisten statt des Analysebretts.
-  { of: 'rookhub__analysis', name: 'stellung-aufbauen', steps: [{ click: '.io-card .io-actions button:has(mat-icon:text-is("grid_view"))' }],
+  { of: 'rookhub__analysis', name: 'stellung-aufbauen', steps: [{ click: '#board-tab-setup' }, { click: '.io-actions button:has(mat-icon:text-is("grid_view"))' }],
     expect: 'app-position-setup.editor-full .ps-board' },
   // „Stellung aus Bild“: Fenster mit Bildauswahl (Dienst als eingeschaltet gestellt).
   { of: 'rookhub__analysis', name: 'stellung-aus-bild', auth: LOGGED_IN,
     mock: [{ path: /^\/api\/board-photo\/status$/, body: { available: true, blocked: null, dailyLimit: 20, usedToday: 0, unlimited: false } }],
-    steps: [{ click: 'app-board-photo-button button' }], expect: dlg('app-board-photo-dialog', '.bp-pick') },
+    steps: [{ click: '#board-tab-setup' }, { click: 'app-board-photo-button button' }], expect: dlg('app-board-photo-dialog', '.bp-pick') },
   // Eröffnungs-Explorer mit offenem Filter: Wertungs- und Tempo-Chips (gibt es nur bei der Lichess-Datenbank).
-  { of: 'rookhub__analysis', name: 'explorer-filter', auth: LOGGED_IN, storage: { rookhub_analysis_explorer_open: '1' },
-    steps: [{ click: 'app-opening-explorer mat-button-toggle[value="lichess"] button' }, { click: 'app-opening-explorer button:has(mat-icon:text-is("tune"))' }],
+  { of: 'rookhub__analysis', name: 'explorer-filter', auth: LOGGED_IN,
+    steps: [{ click: '#board-tab-lookup' }, { click: 'app-opening-explorer mat-button-toggle[value="lichess"] button' }, { click: 'app-opening-explorer button:has(mat-icon:text-is("tune"))' }],
     expect: 'app-opening-explorer .chips .chip' },
   // Maia-Karte neben dem Brett (Stärke, Start); „Start“ nie klicken, das lädt das Modell.
   { of: 'rookhub__analysis', name: 'maia-karte', steps: [{ click: 'app-position-menu button.position-menu-btn' }, { click: '.mat-mdc-menu-panel button.pm-sparring' }],
     expect: 'app-maia-sparring-card .maia-card' },
   // Zugwahl beim Blättern: an einer Abzweigung steht die Auswahl Hauptzug / Nebenvariante über dem Brett.
-  { of: 'rookhub__analysis', name: 'zugwahl', steps: [{ fill: '.io-card textarea', text: '1. e4 (1. d4 d5) e5 2. Nf3 *' },
-      { click: '.io-card .pgn-actions button:has(mat-icon:text-is("upload"))' }, { press: 'Home' }, { press: 'ArrowRight' }],
+  { of: 'rookhub__analysis', name: 'zugwahl', steps: [{ click: '#board-tab-setup' }, { fill: '#board-panel-setup textarea', text: '1. e4 (1. d4 d5) e5 2. Nf3 *' },
+      { click: '.pgn-actions button:has(mat-icon:text-is("upload"))' }, { press: 'Home' }, { press: 'ArrowRight' }],
     expect: '.next-choice .next-choice-opt' },
   // „Gemeinsam analysieren“: Fenster zum Eröffnen eines Raums (nicht absenden).
-  { of: 'rookhub__analysis', name: 'raum-anlegen', steps: [{ click: 'app-start-room-button button.room-btn' }], expect: dlg('app-room-create-dialog') },
+  { of: 'rookhub__analysis', name: 'raum-anlegen', steps: [{ click: '.header-actions button.room-btn' }], expect: dlg('app-room-create-dialog') },
   // Analyseraum teilen: Fenster mit QR-Code und Links.
   { of: 'rookhub__analysis-room', name: 'teilen', once: [/^\/api\/analysis-rooms\/[^/]+\/ops$/],   // Beitritt echt, sonst lehnt der Strom ab (403)
     steps: [{ click: '.header-actions button.share-btn' }], expect: dlg('app-room-share-dialog', '[mat-dialog-title]') },

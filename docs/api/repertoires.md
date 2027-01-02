@@ -492,8 +492,7 @@ Rochade, ohne e.p.-Feld und Zähler; Client-Spiegel `normalizeFen` in `position-
 
 Knopf „Teilen“ (`features/repertoire/share/`) auf der Detailseite (gewählte Linie oder Baum), im Baum eines Repertoires und im Trainer (Kasten „Linie
 fertig“). Was geteilt wird, beschreibt ein `RepertoireShareTarget`: Zugbaum + aktuelle Stelle. Linie = Originaltext mit
-Varianten (`repertoireDownloadPgn`, Marker raus) plus Kommentare der Hauptlinie (der Baum-Leser `parsePgnTree` übernimmt
-keinen Kommentartext); Baum = alle Linien durch die Stellung zusammengeführt, höchstens 2 500 Knoten (Raumgrenze 3 000).
+Varianten (`repertoireDownloadPgn`, Marker raus) samt Kommentaren und Symbolen; Baum = alle Linien durch die Stellung zusammengeführt, höchstens 2 500 Knoten (Raumgrenze 3 000).
 Passen nicht alle Linien hinein (`missingLines`), nennt „Gemeinsam analysieren“ ihre Zahl; Link und PGN tragen trotzdem alle.
 - **Gemeinsam analysieren** → `RoomLauncherService.open` (Raum mit Baum, Leiter am aktuellen Zug), Name
   „Repertoire · Linie · Zug“.

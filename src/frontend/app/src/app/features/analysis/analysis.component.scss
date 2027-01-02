@@ -1,136 +1,88 @@
+/* Den Rahmen (Brett links, Reiter rechts) stellt BOARD_FRAME_STYLES; hier steht nur, was allein das Analysebrett hat. */
+
 /* App-Vollbild (Host-Klasse auf app-root): Seitentitel weg — das Brett bekommt den Platz. */
-:host-context(.app-fullscreen) h1 { display: none; }
-/* Partie-Titel im Kopf (Wunsch 2026-11-28): die Knöpfe brechen am Handy darunter. Umbruch auf höchstens zwei Zeilen statt
-   einzeilig mit „…“ — am Touch-Gerät gibt es den Tooltip nicht (d13-rk-analyse-partietitel-gekappt). */
-.title-block { flex: 1 1 16rem; min-width: 0; }
+:host-context(.app-fullscreen) :is(h1, .game-meta) { display: none; }
+/* Partie-Titel im Kopf (Wunsch 2026-11-28): Umbruch auf höchstens zwei Zeilen statt einzeilig mit „…“ — am Touch-Gerät gibt es
+   den Tooltip nicht (d13-rk-analyse-partietitel-gekappt). */
 .game-title, .game-meta { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical;
   -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
-@media (max-width: 1199.98px) { .game-title { font-size: 1.375rem; line-height: 1.25; } }
-.game-meta { margin: 2px 0 0; font-size: .875rem; color: var(--mat-sys-on-surface-variant); }
-:host-context(.app-fullscreen) .game-meta { display: none; }
-.analysis-page { max-width: min(var(--page-max-width), 96vw); margin: 16px auto; padding: 0 12px; }
-.analysis-layout { display: flex; gap: 1.25rem; align-items: flex-start; flex-wrap: wrap; }
-/* Brettgröße an die Fensterhöhe gebunden (d2-rk-analysis-brettspalte): groß wächst das Brett bis 820 px, am Laptop
-   passt es samt Kopf unter die Falz. */
-.board-col { display: flex; gap: 8px; flex: 0 0 auto; width: min(64vw, calc(100vh - 170px), 820px); min-width: 280px; }
-.board-col.editing { display: block; width: min(64vw, 560px); }
-/* Editor einspaltig (wie das Brett: bis 899,98 px) in voller Breite und mittig, sonst sind die Felder am Handy nur 31 px. */
-@media (max-width: 899.98px) {
-  .board-col.editing { width: min(100%, 560px); min-width: 0; margin-inline: auto; }
-}
-/* Ab 900 px (DESIGN 4.2: mehrspaltig) klebt das Brett beim Scrollen (Explorer, Zugbaum laufen rechts weiter); die
-   Navbar klebt nicht, daher 12 px. a1-rk-analyse-tablet-brett: ab 769 px klebte es auch dort, wo Brett und Seitenspalte
-   nicht nebeneinander passten (Tablet 820 px) — einspaltig klebte ein 539-px-Brett über Engine und Zügen. Deshalb hält
-   die Brettspalte ab 900 px der Seitenspalte immer 300 px frei (zweispaltig garantiert), darunter steht sie mittig. */
-@media (min-width: 900px) {
-  .board-col:not(.editing) { position: sticky; top: 12px; align-self: flex-start;
-    width: min(64vw, calc(100vh - 170px), 820px, calc(100% - 300px)); }
-}
-@media (min-width: 769px) and (max-width: 899.98px) {
-  .board-col:not(.editing) { width: min(100%, calc(100vh - 170px)); margin-inline: auto; }
-}
-.editor-full { display: block; width: 100%; }
-/* Neben der Seitenspalte richtet sich der Editor nach der Fensterhöhe: „Übernehmen“ bleibt am Laptop über der Falz. */
-@media (min-width: 900px) {
-  .editor-full { --ps-board-size: min(100%, max(20rem, calc((100vh - 17rem) * .75))); --ps-tools-size: var(--ps-board-size); }
-}
+.game-meta { margin: 0; font-size: .875rem; color: var(--mat-sys-on-surface-variant); }
+
+/* ---- Bewertungsleiste: im Rand der Karte links vom Brett, sie kostet keine Brettbreite. ---- */
 /* a1-rk-evalbar-hell: Rahmen aus dem Umriss-Token, sonst verschwindet der weiße Teil im hellen Design auf der hellen
-   Seite. Weiß/Schwarz selbst sind Figurenfarben (Weiß- und Schwarzanteil) und tragen in beiden Themen. */
-/* So hoch wie das gezeichnete Brett (Maße von chessground an data-board-dims, shared/chess/board-overlay); ohne Maße auto = gestreckt. */
-.eval-bar { width: 14px; align-self: stretch; height: calc(var(---cg-height) / var(--rh-ui-zoom, 1)); background: #3a3a3a; border-radius: 3px; overflow: hidden; position: relative;
-  border: 1px solid var(--mat-sys-outline); box-sizing: border-box; }
+   Seite. Weiß/Schwarz selbst sind Figurenfarben (Weiß- und Schwarzanteil) und tragen in beiden Themen.
+   So hoch wie das gezeichnete Brett (Maße von chessground an data-board-dims, shared/chess/board-overlay). */
+.eval-bar { position: absolute; left: -20px; bottom: 0; width: 14px; height: calc(var(---cg-height) / var(--rh-ui-zoom, 1)); background: #3a3a3a; border-radius: 3px;
+  overflow: hidden; border: 1px solid var(--mat-sys-outline); box-sizing: border-box; }
 /* d15-rk-bewertungsleiste-engine-aus: ohne Bewertung leer und gestrichelt wie .lb-evalbar.empty der Live-Bretter; Platz bleibt. */
 .eval-bar.empty { background: transparent; border-style: dashed; }
-/* d9-rk-analyse-bewertungsleiste-ueberstand: über dem Brett liegt die Vollbild-Knopfzeile (22 px Knopf + 2 px Abstand,
-   shared/fullscreen/board-fullscreen-button) — die Leiste beginnt erst darunter, auf Höhe der Brettkante. Ohne
-   Element-Vollbild (iOS) gibt es die Zeile nicht; im App-Vollbild liegt der Knopf fix oben und belegt keinen Platz. */
-.board-col.fs-row .eval-bar { margin-top: 24px; }
-:host-context(.app-fullscreen) .board-col.fs-row .eval-bar { margin-top: 0; }
 .eval-white { position: absolute; bottom: 0; left: 0; right: 0; background: #f5f5f5; transition: height .3s; }
-.board-wrap { flex: 1; min-width: 260px; position: relative; }
-/* Zugwahl beim Blättern (0.857.0): klein, oben rechts über dem Brett, nicht modal. */
+
+/* Zugwahl beim Blättern (0.857.0): klein, oben rechts über dem Brett, nicht modal; unter der 24-px-Knopfzeile. */
 .next-choice { position: absolute; top: 8px; right: 8px; z-index: 5; min-width: 150px; max-height: 60%; overflow-y: auto;
   display: flex; flex-direction: column; padding: 6px; border-radius: 8px;
   background: var(--mat-sys-surface-container-high); color: var(--mat-sys-on-surface); box-shadow: var(--mat-sys-level3); }
-/* Unter der 24-px-Knopfzeile beginnen, wie die Bewertungsleiste. */
-.board-col.fs-row .next-choice { top: 28px; }
-:host-context(.app-fullscreen) .board-col.fs-row .next-choice { top: 8px; }
+.fs-row .next-choice { top: 28px; }
+:host-context(.app-fullscreen) .fs-row .next-choice { top: 8px; }
 .next-choice-head { font-size: 12px; color: var(--mat-sys-on-surface-variant); padding: 2px 8px 4px; }
 .next-choice-opt { display: flex; justify-content: space-between; gap: 12px; padding: 6px 8px; border: 0; border-radius: 6px;
   background: transparent; color: inherit; font: 600 15px/1.2 monospace; text-align: left; cursor: pointer; }
 .next-choice-opt.sel { background: var(--mat-sys-primary-container); color: var(--mat-sys-on-primary-container); }
 .next-choice-main { font-size: 12px; font-weight: 400; opacity: 0.75; }
-.side-col { flex: 1; min-width: min(280px, 100%); display: flex; flex-direction: column; gap: 12px; }
-/* z1-rk-analysis-seitenspalte: das große Brett darf die Seitenspalte nicht unter ~440 px drücken (Engine-Linien,
-   Explorer-Umschalter); ab 1600 px wird die Seite breiter, damit beide Platz haben. */
-@media (min-width: 1100px) {
-  .board-col:not(.editing) { width: min(64vw, calc(100vh - 170px), 820px, calc(100% - 460px)); }
-  .side-col { min-width: 440px; }
+
+/* Stellungs-Editor: neben den Zügen nach der Fensterhöhe, „Übernehmen“ bleibt am Laptop über der Falz. */
+.editor-full { display: block; width: 100%; max-width: 560px; margin-inline: auto; }
+@media (min-width: 769px) {
+  .editor-full { --ps-board-size: min(100%, max(20rem, calc((100vh - 17rem) * .75))); --ps-tools-size: var(--ps-board-size); }
 }
-@media (min-width: 1600px) {
-  .analysis-page { max-width: min(1680px, 96vw); }
-}
-/* Unterspalten der Seitenleiste: unter 2400 px nur Hüllen ohne eigenes Kästchen — Layout wie zuvor. */
-.side-a, .side-b { display: contents; }
-/* u1-rk-analyse-3spalten: ab 2400 px drei Spalten — Brett bis 1 100 px (höchstens Fensterhöhe), Engine + Züge,
-   Explorer (hier offen) + Repertoires + FEN/PGN. Jede Unterspalte mindestens 440 px. */
-@media (min-width: 2400px) {
-  .analysis-page { max-width: min(2560px, 96vw); }
-  .board-col:not(.editing) { width: min(64vw, calc(100vh - 170px), 1100px, calc(100% - 960px)); }
-  .side-col { flex-direction: row; align-items: flex-start; min-width: 900px; }
-  .side-a, .side-b { display: flex; flex-direction: column; gap: 12px; flex: 1 1 0; min-width: 440px; }
-}
-.back-btn { flex: none; }
-@media (max-width: 599.98px) {
-  .back-btn { min-width: 44px; padding: 0 10px; }
-  .back-btn mat-icon { margin: 0; }
-  .back-label { display: none; }
-}
-.muted { color: var(--mat-sys-on-surface-variant); font-style: italic; margin: 8px 0 0; }
-/* Die Leiste braucht rund 400 px (Finger), im App-Vollbild 442 px. Zwischen 900 und 1099 px hat die Seitenspalte weniger, auf
-   schmalen Handys auch: dort bricht sie um, statt das ⋮ aus dem Fenster zu schieben. */
-.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; }
-/* b1-w-analyse-verlauf-klebt: den Abstand zum Brett trägt der Kopf selbst — am h1 wirkte er bei zentrierter Ausrichtung
-   nur halb, und ohne Vollbild-Knopf (Safari/iOS) klebte „Verlauf" 4 px über dem Brett. */
-.header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
-.header h1 { margin: 0; }
-.header-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* ---- Über den Reitern: Engine, Endspiel-Datenbank, Sparring ---- */
+.moves-top { overflow: hidden; }
+.moves-top > * { display: block; }
+/* Die Karten bringen eigenen Grund und Schatten mit; hier liegen sie schon in einem Rahmen. */
+.moves-top ::ng-deep > :is(app-analysis-engine-card, app-maia-sparring-card) > mat-card { background: transparent; box-shadow: none; border: 0; border-radius: 0; }
+@media (min-width: 769px) { .moves-top { max-height: 46vh; overflow-y: auto; } }
+
+/* ---- Zugliste ---- */
+.list-head { display: flex; align-items: center; gap: 4px; flex: none; min-height: 44px; padding: 2px 4px 2px 12px; box-sizing: border-box; font-size: .875rem;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
+.list-head .title { flex: 1 1 auto; min-width: 0; font-weight: 600; }
+.list-head .tree-help { margin: 0 8px 0 4px; }
 .star-btn.on mat-icon { color: #f9a825; }
-.star-jumps { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 2px 0 8px; }
+.star-jumps { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 6px 12px; }
 .star-jumps .star-icon { color: #f9a825; font-size: 18px; width: 18px; height: 18px; }
 .star-jumps .jump { font: inherit; font-family: 'Courier New', monospace; font-size: .85rem; padding: 1px 8px; border-radius: 999px;
   border: 1px solid rgba(249, 168, 37, .6); background: transparent; color: inherit; cursor: pointer; }
 .star-jumps .jump.active { background: rgba(249, 168, 37, .25); }
-.controls .spacer { flex: 1; }
+.muted { color: var(--mat-sys-on-surface-variant); font-style: italic; margin: 12px; }
+.moves-section > app-analysis-take-button { flex: none; padding: 6px 8px; border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
+.notes-section :is(.promote, .remove) { --mat-icon-button-state-layer-size: 36px; width: 36px; height: 36px; padding: 6px; }
+@media (pointer: coarse) { .notes-section :is(.promote, .remove) { --mat-icon-button-state-layer-size: 44px; width: 44px; height: 44px; padding: 10px; } }
+
+/* ---- Reiter „Stellung“ ---- */
+.full { width: 100%; }
+.reset { flex: none; align-self: flex-start; }
+.io-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+/* „PGN laden“ und die Partie-Aktionen in einer Zeile, sonst Umbruch mit 8 px (d13-rk-analyse-pgn-knoepfe-ohne-abstand);
+   die Aktionen bringen ihren unteren Abstand selbst mit. */
+.io-actions app-analysis-game-actions { flex: 0 1 auto; min-width: 0; margin-bottom: -8px; }
+
 /* Drehen steht in der Zeile über dem Brett. Im App-Vollbild fällt die weg, nur dann dreht dieser Knopf. */
-.controls .flip-fs { display: none; }
-:host-context(.app-fullscreen) .controls .flip-fs { display: inline-block; }
-/* UI-Sweep 2026-10-11: neun Symbolknöpfe (seit dem „+" in 0.749.0) brauchen 432 px — am Handy ragte das ⋮ aus dem Fenster.
-   Unter 480 px rücken sie auf 36 px zusammen, auch die in app-mark-position-button und app-position-menu. */
-@media (max-width: 480px) {
-  .controls { gap: 0; margin-inline: -8px; }   /* 318 px in einer Zeile, auch bei 360 px Breite */
-  .controls ::ng-deep .mat-mdc-icon-button { width: 36px; height: 36px; padding: 6px; --mat-icon-button-state-layer-size: 36px; }
-  .controls ::ng-deep .mat-mdc-icon-button .mat-mdc-button-touch-target { width: 36px; height: 36px; }
-}
-.movetree { margin-top: 8px; }
-// UI-Sweep 2026-11-10 (d10-rk-zugbaum-hinweis-lang-tastatur): .tree-hint entfällt, der Text steht hinter dem ? der Zugreihe.
-.controls .tree-help { margin: 0 4px; }
-.io-card .full { width: 100%; }
-.io-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.flip-fs { display: none; }
+:host-context(.app-fullscreen) .flip-fs { display: inline-block; }
+
 .board-tap { display: none; }
 @media (max-width: 768px) {
-  .board-col { width: 100%; min-width: 0; position: relative; }
-  .board-wrap { min-width: 0; }
-  /* Schmale (halb so breite), unsichtbare Tap-Streifen — kein Button-Look. */
-  .board-tap { display: block; flex: 0 0 auto; width: 15px; align-self: stretch; border-radius: 6px;
+  /* Schmale, unsichtbare Tap-Streifen neben dem Brett — kein Button-Look. „Zurück“ liegt über der Bewertungsleiste. */
+  .viewer:not(.split) .board-wrap { padding-inline: 18px 15px; box-sizing: border-box; }
+  .viewer:not(.split) .board-wrap.no-eval { padding-inline: 15px; }
+  .viewer:not(.split) .board-tap { display: block; position: absolute; top: 0; bottom: 0; width: 15px; z-index: 2; border-radius: 6px;
     cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   .board-tap:active { background: color-mix(in srgb, currentColor 12%, transparent); }
-  /* „Zurück" liegt als Overlay ÜBER der Bewertungsleiste (links), statt eine eigene Spalte zu
-     belegen → das Brett bekommt die gesparte Breite. */
-  .board-tap-prev { position: absolute; left: 0; top: 0; bottom: 0; width: 15px; z-index: 2; }
-  /* „Ohne Engine“ gibt es keine Leiste — die Zone läge auf der a-Linie (d14-rk-ohne-engine-tippzone-auf-brett). */
-  .board-col.no-eval .board-tap-prev { position: static; }
+  .board-tap-prev { left: 0; }
+  .board-tap-next { right: 0; }
+  .eval-bar { left: 1px; }
+  .split .eval-bar { left: -7px; width: 6px; }
+  /* Halb so breites Brett: der Name endet vor der Auswahl des zweiten. */
+  .split .board-name { max-width: 100%; }
 }
-
-/* „Bewertung zeigen“ (1.079.0): eigene Zeile unter den Knöpfen der Zugliste. */
-.peek-row { margin: 4px 0 8px; }

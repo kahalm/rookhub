@@ -95,6 +95,8 @@ public class EndpointAuthInventoryTests
         "POST /api/analysis-rooms",                                  // AnalysisRoomsController.Create (Gemeinsam analysieren, auch Gäste, 1.079.0)
         "GET /api/analysis-rooms/{token}",                           // AnalysisRoomsController.Get
         "POST /api/analysis-rooms/{token}/ops",                      // AnalysisRoomsController.Op (Bearbeiten nur mit Konto des Erstellers oder X-Analysis-Room-Key)
+        "POST /api/presentations/screens",                          // PresentationsController.Create (Bildschirm ohne Konto, kann nur anzeigen)
+        "GET /api/presentations/screens/{id}/stream",               // PresentationsController.Stream (SSE)
         "GET /api/analysis-rooms/{token}/stream",                    // AnalysisRoomsController.Stream (SSE)
         "GET /api/kids/courses",                                     // KidsController.GetCourses
         "GET /api/kids/courses/{bookId:int}/puzzles",                // KidsController.GetCoursePuzzles

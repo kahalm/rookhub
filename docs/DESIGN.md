@@ -832,9 +832,10 @@ Aktionen und Querverweise, nie der Rückweg (d16). Gäste (öffentlicher Kurs ü
 - **Symbole für Partie-Aktionen:** „In die Vereins-Datenbank“ trägt überall `storage` (Menüeintrag und Knopf), `groups` steht für
   „Gemeinsam analysieren“. Nie dasselbe Symbol an zwei Einträgen eines Menüs. (d16)
 - **Partiekopf (0.948.0, d10):** „Originalpartie öffnen“ und die Teilen-Einträge stehen auf ALLEN Breiten nur im ⋮; im Kopf
-  bleiben „Ohne Engine“ (ab 600 px), „Zusammenfassung“ und „Fehler nachspielen“ — das wird der Hauptknopf (`mat-flat-button`),
-  sobald es „Partie analysieren“ nicht mehr gibt (analysierte oder Vereinspartie); nie fünf gleichrangige Knöpfe
-  (d10-rk-partiekopf-fuenf-sekundaerknoepfe). Am Handy steht „Ohne Engine“ nur im ⋮ (d10-rk-partie-handy-ohne-engine-eigene-zeile).
+  bleiben „Partie analysieren“ bzw. „Zusammenfassung“ und die Symbole der Ansicht; nie fünf gleichrangige Knöpfe
+  (d10-rk-partiekopf-fuenf-sekundaerknoepfe). „Fehler nachspielen“ steht im Reiter „Auswertung“, bei fremden Partien mit dem Spielernamen.
+  „In Analyse öffnen“ steht als Symbol im Kopf der Zugliste; der Eintrag im ⋮ bleibt. Die Varianten der eigenen Analyse stehen in der Zugliste (Aufbau wie in der Lesepartie), eigene
+  Symbole direkt hinter dem Zug; ein Klick zeigt die Variante auf dem Brett mit der Zeile „Eigene Analyse“ darunter.
   Von 769 bis 1439 px stehen die Knöpfe in eigener Zeile unter dem Titel, das ⋮ fest oben rechts auf Titelhöhe; „Zusammenfassung
   anfordern“ ist bis 768 px ein 44-px-Symbolknopf mit Namen für Vorleser und als Tooltip (d15).
 - Brett-Stellungen haben ein eigenes ⋮ (`features/analysis/position-menu.component.ts`).
@@ -878,6 +879,7 @@ Aktionen und Querverweise, nie der Rückweg (d16). Gäste (öffentlicher Kurs ü
   passiert. Lösch-Rückfragen mit einem Schlüssel `….delete…Confirm` (`isDeleteConfirmKey`) bekommen „Löschen“
   (`common.delete`) von selbst; andere Gefahraktionen geben `labels.confirm` mit („Ersetzen“, „Verwerfen“ …),
   Rückfragen zum Zurücksetzen `common.reset` (d15). Am besten dasselbe Wort wie am auslösenden Knopf (1.245.6).
+- **Lösch-Rückfragen nennen, was gelöscht wird** (Name von Kurs, Raum, Repertoire, Partie, Linie), und sagen, was mitgeht.
 - **Einheit im Eingabefeld** („Min“, „%“) ist ein `matTextSuffix`; `matSuffix` ist für Symbole und klebt am Rand. (1.245.6)
 - **Breiten** (Ist: 360–760 px, häufig 440 / 400 / 560). **Regel ab jetzt:** einfache Frage/kurzes Formular
   400–440 px, Auswahl-Dialog 560 px, Inhalts-Dialog bis 760 px, immer `maxWidth: '94vw'`;
@@ -1238,8 +1240,8 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   „Löschen“. Übersicht: eigener Abschnitt „Mit mir geteilt“ unter den eigenen Blättern, Karte mit Besitzer-Zeile; eigene
   Karten mit Mitbearbeitern zeigen „n Mitbearbeiter“. Hat jemand dazwischen geändert: Warn-Snackbar + Neuladen.
 - **Eine Zugleiste für alle Bretter** (`app-move-nav`, `shared/move-nav/`): `first_page`, `chevron_left`, `chevron_right`, `last_page`
-  in dieser Reihenfolge, Namen und Tooltips aus `pgnViewer.nav.*`, Tippziel ≥ 44 px (Finger 48 px; Ausnahme: das
-  Analysebrett nutzt bis 480 px Breite 36 px, weil dort acht Knöpfe und das ? in eine Zeile sollen). Reicht die Breite nicht, bricht die
+  in dieser Reihenfolge, Namen und Tooltips aus `pgnViewer.nav.*`, Tippziel ≥ 44 px (Finger 48 px; am
+  Analysebrett nach den Regeln der Partieseite). Reicht die Breite nicht, bricht die
   Zeile um, statt aus Fenster oder Spalte zu ragen. Am Anfang sind die ersten zwei gesperrt, am
   Ende die letzten zwei. **Die Knöpfe ganz an den Anfang und ganz ans Ende fragen vorher nach** (`appConfirmJump`, 1.243.4; Bestätigen in der
   normalen Farbe, nicht rot), auch in eigenen Leisten mit diesen beiden Knöpfen; Tasten springen ohne Frage. Was nur diese Seite braucht, steht in derselben Zeile dahinter; „Brett drehen“ gehört in die Brettzeile, nicht
@@ -1273,13 +1275,14 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   Das leere Kommentarfeld auf `/games/:id/edit` ist dort eine Zeile hoch und wächst mit dem Text. Vorlauf bis zum Brett ≤ 40 % (4.6).
   Blätterknöpfe und Umschalter unter dem Brett (`.board-nav`) sind auf Touch und bis 640 px ≥ 44 px hoch; das Brett zieht am Handy dafür
   182 px von der Bildschirmhöhe ab (d15).
-- **Gemeinsam analysieren** (1.079.0, `/analysis/room/:token`): Kopfknopf „Gemeinsam analysieren“ (`mat-stroked-button`,
-  `groups`) im Analysebrett neben „Ohne Engine“; Teilen-Dialog mit Umschaltgruppe „Mitmachen | Nur zusehen“, ein Satz
+- **Gemeinsam analysieren** (1.079.0, `/analysis/room/:token`): Symbolknopf „Gemeinsam analysieren“
+  (`groups`) im Kopf des Analysebretts; Teilen-Dialog mit Umschaltgruppe „Mitmachen | Nur zusehen“, ein Satz
   darunter, QR-Code, Linkfeld + „Kopieren“ (nach dem Anlegen „Raum öffnen“ als Hauptknopf, Kopieren sekundär).
   Darf jemand den Raum bearbeiten, kennt dieses Gerät den Schlüssel aber nicht, steht statt der Wahl unter dem Hinweis der leise Satz „Den
   Link zum Mitmachen kennt nur das Gerät, auf dem du den Raum eröffnet hast.“; Zuschauer sehen ihn nicht (d15). Raumseite
-  wie das Analysebrett (Brett klebt ab 900 px, Seitenspalte ≤ 440 px): Hauptknopf „Link teilen“ im Kopf, darunter eine
-  leise Statuszeile mit Symbol + Text (verbunden/verbinde/unterbrochen, „Du schaust zu“ — nie nur Farbe). Modus-Karte:
+  im Rahmen der Partieseite (8.1) mit den Reitern „Züge | Raum“: Raumleiste zwischen Kopf und Brett, Anmerkungen aller unter dem
+  Brett, Engine und Hinweise über den Reitern. Verbindung steht mit Symbol + Text unter dem Titel (nie nur Farbe). Im Reiter „Raum“ die
+  Art mitzumachen, Anwesende und das Sichern. Modus-Karte:
   Umschaltgruppe „Frei | Folgen“ + ?, Zeile „Leitung: X“ mit Fahne, „Brett übernehmen“ (`mat-stroked-button`), für
   Leiter/Besitzer der Schalter „Gemeinsames Brett für alle“; im gemeinsamen Brett stattdessen „Gemeinsames Brett“ fett +
   ? und darunter leise „X hat gezogen“. Anwesende als Liste (≥ 44 px je Zeile, Symbol Konto/Gast mit Namen im
@@ -1297,7 +1300,8 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   Kommentarliste (Farbpunkt, Name fett, Zeit `short` + „bearbeitet“, Text darunter; Stift/Papierkorb nur für Autor,
   Leitung, Besitz), Eingabezeile + „Kommentieren“ (`mat-stroked-button`), Textknöpfe „Meine Pfeile hier löschen“ / „Alle
   Pfeile hier löschen“, ein Satz zum Zeichnen. Kommentare der Hauptlinie im Raum als eigene Zeile (0,85 rem, kursiv, Zug
-  aufrecht fett) unter der Zugzeile statt nur als Sprechblase.
+  aufrecht fett) unter der Zugzeile statt nur als Sprechblase; am Analysebrett ebenso. Das Kommentarfeld der Anmerkungskarte
+  ist eine Zeile, die mit dem Text wächst (höchstens 9em, dann rollt sie); Enter speichert.
   **Phase 3 (1.085.0):** Karte „Engine im Raum“ über der Engine-Karte (`app-room-engine-card`), nur wenn es etwas zu zeigen
   gibt: Leitung/Besitz wählt „Engine für die anderen“ als `mat-button-toggle-group` Frei / Nur Bewertung / Aus (+ ?-Hilfe
   mit dem Satz „Anzeigeregel, kein Schutz gegen Schummeln“); die Leitung hat darunter den Schalter „Meine Engine zeigen“
@@ -1362,18 +1366,16 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
 - **Anmeldung bei Real Chess Training** (`/connect/rct`): schmale Seite (520 px), Titel, EIN Satz mit dem Kontonamen und dem, was
   übergeben wird, darunter „Weiter“ (gefüllt) und „Abbrechen“ (Text). Ohne Recht, während einer Impersonation oder bei einem
   unvollständigen Link: Karte mit Symbol und Grund, darunter umrandet „Zurück zu Real Chess Training“.
-- Analysebrett: Zusatzkarten unter der Zugliste starten zugeklappt — der Eröffnungs-Explorer zeigt nur die Kopfzeile
-  (Titel + Aufklapp-Pfeil) und fragt erst aufgeklappt; ein auf dem Gerät gemerkter Zustand gilt weiter (0.760.0).
+- Analysebrett: der Eröffnungs-Explorer steht im Reiter „Nachschlagen“ und fragt erst, wenn der Reiter offen ist.
 - **„Zug raten“ an der Stellung** (1.136.0, `app-guess-position-link`): unter der Kopfzeile des Eröffnungs-Explorers, auch
   zugeklappt, ein `mat-stroked-button` mit `track_changes` (Symbol der Punktepartie) „Zug raten“ → `/guess?fen=…`, daneben
   leise (12 px, on-surface-variant, `.rh-dots`) „N spielbar · N im Bestand“. Geht keine Partie durch die Stellung, steht
   statt des Knopfs ein leiser Satz mit demselben Symbol (kein gesperrter Knopf); in der Grundstellung nichts.
-- **„Zug raten“ auf der Partieseite des Explorers** (1.137.0, `/explorer/game/masters|lichess/:id`): im Kopf unter der
-  Metazeile EINE Aktion je Stand — gerechnet: `mat-flat-button` primary „Zug raten“ (`track_changes`) → `/guess/<id>`;
-  angefordert: `mat-stroked-button` mit `hourglass_top` zur Liste; nicht gerechnet: `mat-stroked-button` „Zum Raten
-  anfordern“ + leiser Satz, was danach passiert; abgemeldet: „Zum Anfordern anmelden“. Bei Lichess-Partien steht der
-  kleine Link „Auf Lichess öffnen“ (`open_in_new`) rechts in der Zeile mit den Partieangaben, nicht bei „Zug raten“ (d16). Explorer-Partien am Analysebrett öffnen diese Seite; das
-  Lichess-Symbol (`open_in_new`, 14 px) steht daneben.
+- **„Zug raten“ auf der Partieseite des Explorers** (1.137.0, `/explorer/game/masters|lichess/:id`): dieselbe Partieansicht wie überall (8.1),
+  im Kopf EINE Aktion je Stand statt „Partie analysieren“ — gerechnet: `mat-flat-button` primary „Zug raten“ (`track_changes`) → `/guess/<id>`;
+  angefordert: `mat-stroked-button` mit `hourglass_top` zur Liste; nicht gerechnet: `mat-stroked-button` „Zum Raten anfordern“; abgemeldet:
+  „Zum Anfordern anmelden“. Der leise Satz, was danach passiert, steht im Reiter „Auswertung“; das Lichess-Original im ⋮. Explorer-Partien am
+  Analysebrett öffnen diese Seite; das Lichess-Symbol (`open_in_new`, 14 px) steht daneben.
 - **„Auch auf Lichess suchen“** (1.137.0, `/guess`, nur angemeldet): `mat-slide-toggle` unter der Filterzeile, Vorgabe aus, im niedrigen Fenster erst mit Suchtext sichtbar (d13);
   eingeschaltet zuerst der leise Hinweis, was Lichess kann (nur Kontonamen), mit Link zur Meisterpartien-Suche, darunter
   die Treffer als einfache Linkliste — getrennt von der eigenen Liste.
@@ -1383,14 +1385,13 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   FEN“, ein zweiter Symbolknopf `restart_alt` führt zur Grundstellung zurück. Nur das FEN-Feld steht in Monospace, die Zugzeile in der
   Dialogschrift; unter 600 px steht sie in voller Breite unter den Knöpfen statt daneben (d15). Das Brett ist bespielbar: ein
   Zug per Ziehen oder Antippen wirkt wie ein Klick in der Zugliste, auch wenn er dort nicht steht (1.247.0).
-- Analysebrett: Kopfzeile links „← Zurück“ (Rahmenknopf, nur mit `?from=`; unter 600 px nur das Symbol, 1.245.5), rechts `.header-actions` — „Ohne Engine“/„Mit Engine“ (`mat-stroked-button`, Symbol
-  `visibility_off`/`visibility`, ohne `aria-pressed`: Text und Symbol nennen schon die Handlung, ein Druckzustand dazu las sich als „Engine ist an“; d16) vor „Verlauf“; auf dem freien Brett, nicht mit Linien-Baum (dort die
-  Karte „Ohne Engine“). Die Adresse führt `?blind=1` mit (0.895.0). Seit 0.898.0 auch mit Linien-Baum (Partie): derselbe Knopf schaltet
-  den Modus, die Leiste „Ohne Engine“ bleibt (Fortschritt, Zähler). Kam man von einer Partieseite (`?game=`), führt
-  „Mit Engine“ dorthin zurück; die Partieseite trägt das Gegenstück „Ohne Engine“ (0.900.0). Die Karte „Deine Linien mit Engine“ hat
-  nur „Engine einschalten“ zum Aufdecken; zurück führt allein „Ohne Engine“ im Kopf — ein Weg je Richtung (1.155.0).
-  Partietitel und Unterzeile links davon brechen auf höchstens zwei Zeilen um (nie einzeilig mit „…“, am Touch fehlt der
-  Tooltip), der Titel unter 1200 px in 1,375 rem (d13-rk-analyse-partietitel-gekappt).
+- **Analysebrett** (`/analysis`): derselbe Rahmen wie die Partieseite (8.1, `shared/board-view/`), Reiter „Züge | Stellung | Nachschlagen“
+  (Nachschlagen nur mit Konto). „Stellung“ hält FEN, PGN, Brett-Editor, Foto, Partie-Aktionen und „Zurücksetzen“. Im Kopf nur Symbole
+  (Raum, Präsentieren, Ansicht, Verlauf), am Handy im ⋮. Engine, Bewertungen und zweites Brett schaltet die Knopfreihe unter dem
+  Brett; ohne Bewertungen trägt die Adresse `?blind=1`. Über den Reitern stehen Engine, Tablebase, Fortschritt der Linien und das
+  Sparring; kommt die Partie aus LeagueHub, auch das Übernehmen. Eigenes Einstellungsbündel „freie Stellungen“. Partien (`?game=`)
+  öffnen die Partieseite. Partietitel und Unterzeile brechen auf höchstens zwei Zeilen um (nie einzeilig mit „…“, am Touch fehlt
+  der Tooltip; d13-rk-analyse-partietitel-gekappt).
 - **Vorzug im Trainingsmodus** (1.059.0, `PuzzleBoardComponent`, Viz-Brett mit `premovable`): ein Zug, der während der
   Gegnerantwort angetippt/gezogen wird, tönt Start- und Zielfeld flächig in `--rh-info` (Deckkraft 0,45, wie chessgrounds
   Premove-Feld) und wird gespielt, sobald der Löser am Zug ist; Antippen, Rechtsklick oder Escape heben ihn auf.
@@ -1418,8 +1419,7 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   an der Spitze tragen (`label`, eine Zahl: wie oft), gleiches Start- und Zielfeld zeichnet einen Kreis ums Feld, und auch
   ein reines Anzeige-Brett meldet das angetippte Feld (`squareSelect`), damit man darauf eine Figur wählen kann. Die Wahl
   gibt es immer auch ohne Brett (Chip-Liste), weil ein Feld kein Tastaturziel ist.
-- Analysebrett: Brettspalte klebt erst ab **900 px**, wo Brett und Seitenspalte sicher nebeneinander stehen (Brettspalte
-  lässt dort 300 px frei); 769–899 px steht das Brett mittig einspaltig und scrollt mit. Bewertungsleiste mit 1-px-Rahmen
+- Analysebrett: Die Bewertungsleiste steht im Rand der Karte links vom Brett und kostet keine Brettbreite, am Handy neben dem Brett; mit 1-px-Rahmen
   `--mat-sys-outline` (Weißanteil sonst im hellen Design unsichtbar). Ohne Bewertung (Engine aus oder noch kein Wert, keine
   Tablebase, kein Partie-Ende) ist sie ein leerer, gestrichelter Rahmen in gleicher Größe wie an den Live-Brettern (8.2), Tooltip
   und Name „Keine Bewertung“ — nie halb gefüllt mit „0.00“; „Ohne Engine“ blendet sie ganz aus. Im Analyseraum ebenso, solange die Engine keine Zeile liefert oder ausgefallen ist. (d15) Pfeile (autoShapes) erst auf ein gemessenes Brett
@@ -1428,6 +1428,35 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   wachsen mit dem Brett); am Handy (≤ 480 px) Nebenknöpfe 36 px, damit ◀ ▶ je ≥ 56 px bleiben (Partieseite,
   a1-rk-brettleiste-plus; die 36 px auch im Analysebrett). Die Blätterknöpfe von `lh-game-replay` rasten mit dem Brett ein
   (`max-width: round(down, 100%, 8px)`) und sitzen mittig wie es; Browser ohne `round()` (Chromium unter 125, Boox) behalten bis zu 7 px Überstand (d15).
+- **Eigene Partie (`/games/:id`): zwei Spalten** (statt Brett | Zugliste | Auswertung). Links Brett, eine Knopfreihe und die Kommentarzeile, zusammen ohne
+  Scrollen sichtbar. Knopfreihe: ⏮ ◀ ▶ ⏭ | „Zurück zur Partie“, Live-Engine (`memory`), Bewertungen (`visibility`/`visibility_off`), zweites Brett, „+“, ⋮;
+  unter 447 px Brettbreite zwei Reihen. Kommentarzeile: die sechs Zugzeichen, „mehr“ für die Einschätzungen, daneben das Feld mit dem Zug im Platzhalter
+  („Kommentar zu 3…Sf6“; Enter = neue Zeile, gesichert beim Verlassen); in einer eigenen Variante dazu Hochstufen und Löschen. Rechts, so hoch wie die linke
+  Spalte: eingeschaltet die Live-Leiste (Bewertung und Tiefe im Kopf, je Linie eine Zeile, auf die beste einklappbar); die Reiter „Züge | Auswertung |
+  Nachschlagen“; der gewählte Inhalt, der in sich scrollt. Kopf der Zugliste: „Züge · Eigene Analyse“, Speicherstand, „In Analyse öffnen“.
+  Reiter: immer rechts, `role="tab"`, Symbol + Name, am Handy und in schmaler Spalte (≤ 380 px) Name unter dem Symbol, gewählt fett in `--rh-accent` mit Grund und Unterstrich; anfangs
+  „Züge“, der letzte wird je Gerät gemerkt. Die Zugliste bekommt den Platz neben dem Brett bis 760 px. Handy: Brett → Knöpfe → Reiter → Kommentarzeile (Teil von „Züge“) → Zugliste;
+  „Partie analysieren“ steht dort im Reiter „Auswertung“.
+  Der Aufbau gilt für jede Partie: eigene, geteilte, Vereins-, Meister- und Lichess-Partie. Fremde zeigen die Bewertungen von Anfang an (außer mit der
+  Profilvorgabe „Ohne Engine“); ohne Konto bleiben eigene Züge vorläufig und die Ansicht am Gerät.
+- **Wo bin ich:** über dem Brett steht der Zug („3…Sf6“). Steht das Brett in einer Variante, ist ihr Zug kräftig markiert und der Partiezug am Abzweig nur blass.
+- **Zweites Brett** (`shared/board-view/second-board`): neben dem ersten, gleich groß. „Variante“: links die Partie am Abzweig, rechts die Variante; wer links
+  zieht, beginnt eine neue. „Festgehalten“: rechts bleibt die mit der Nadel gemerkte Stellung stehen. Über jedem Brett steht, was es zeigt. Bis 1150 px stehen
+  die Züge unter den Brettern, am Handy sind beide Bretter halb so breit.
+- **Brettgröße ziehen** (`board-grip`): Griff zwischen Brett und Zügen, nur Maus und Tastatur (←/→), Doppelklick = Vorgabe. Mit einem und mit zwei Brettern getrennt gemerkt.
+- **Analyseraum** (`features/analysis/room/`): Leiste über dem Brett wie bei der Präsentation: „Raum offen · n Personen“, die Regeln als Text, Symbole für Link und
+  Regeln, „Beenden“ nur für den Besitzer. Regeln stehen in EINEM Formular (`app-room-rules-form`) beim Eröffnen und im Raum; keine zweite Stelle für Modus oder
+  Engine-Stufe. Im Raum neue Züge tragen einen Punkt. Beenden zeigt das Neue mit Häkchen, alles vorausgewählt.
+- **Präsentation** (`shared/present/`, `features/present/`): `present_to_all` im Kopf der Partie (am Handy im ⋮), sonst „Präsentieren“ im ☰-Menü, Taste `d`. Solange sie läuft,
+  steht über jeder Seite eine Leiste: kleines Brett mit dem Bild des Publikums (nicht am Handy), Stand in Worten, Symbolschalter „Publikum sieht“, Einfrieren (`i`), „Beenden“. Farbkante links in
+  Akzentfarbe, eingefroren in `--rh-warn`. An einer Aufgabe kommen „Lösung zeigen“ (Hauptknopf) und der Schalter „Aufgaben werten“ dazu.
+  Die Seite fürs Publikum (`/present`) ist immer schwarz, ohne Kopf- und Fußzeile und ohne Bedienung außer Vollbild; Schrift in Anteilen der Fensterhöhe, damit sie aus der letzten Reihe lesbar ist.
+- **„Ansicht anpassen“** (`tune` im Kopf, am Handy im ⋮): Bewertungen, zweites Brett und Reiter beim Öffnen, je Bereich und Gerät (PC/Handy) am Konto. Abweichungen
+  tragen „Geändert“, „Auf Vorgabe zurücksetzen“ steht im Fuß. Die Knöpfe unter dem Brett gelten nur für die offene Partie.
+- **Symbole statt Text an der Partie:** Nebenaktionen und Schalter als Symbolknopf mit `appIconLabel`, Zustand über `aria-pressed` und Akzentgrund,
+  44 px; Text behält nur die Hauptaktion „Partie analysieren“. „Zurück zur Partie“ steht immer in der Knopfleiste und ist in der Partie gesperrt, damit nichts springt.
+- **Speicherstand** (`cloud_sync`/`cloud_done`): Symbol mit Text („Gespeichert“) im Kopf der Zugliste; gescheitert ein Knopf
+  „Nicht gespeichert – erneut versuchen“ in `--rh-error`.
   Am Seitenbrett der Zusammenfassung stehen alle Knöpfe auf einer Mittellinie (◀ ▶ 44 px, Nebenknöpfe bis 480 px 36 px); von 320 bis 359 px
   Breite ohne Abstand, und die Leiste darf 8 px ins Polster der Karte, damit auch sieben Knöpfe einzeilig bleiben (d16).
 - **Partie-Zusammenfassung:** ab 900 px zweispaltig, Text | klebendes Brett mit ⏮ ◀ ▶ ⏭, Engine-Knopf (`memory`, an = Akzentfarbe, drei Linien darunter), „+“ (Stellung markieren, als letzter Knopf der Zeile wie auf der Partieseite; ≤ 480 px Nebenknöpfe ⏮ ⏭ Engine „+“ 36 px, die Zeile bleibt bis 320 px Seitenbreite so breit wie das Brett) und Zugliste (Spalte `clamp(320px, 40vw, 520px)`, Seite `--page-max-width`, Text ≤ 75ch, nie höher als das Fenster: Brett gibt nach, Zugliste scrollt); darunter steht das Brett unter dem Text, ein Zug-Klick öffnet es aber als Blatt über dem Text (DESIGN 5.6, Griff + Titel + X, Engine an, Zugliste darunter) statt zu scrollen. „Die Partie“ hinter dem Abschnitt „Zusammenfassung“: `h2` + Zugfolge als Fließtext, Zugpaare brechen nicht in sich um (`inline-block`, `nowrap`), Nummer in on-surface-variant, Züge als Textknöpfe wie `.mv`, der Zug am Brett mit Akzentfläche, Ergebnis fett am Ende — diese Zugliste nur noch bei Texten OHNE eigenen Abschnitt „Die Partie“. **Verschmolzener Text** (ab 0.963.0, neue Zusammenfassungen): „Die Partie“ ist ein Fließtext in Absätzen nach Partiephasen (Zeilenhöhe 1,75), der Abschnitt „Zusammenfassung“ entfällt; Partiezüge als Textknöpfe in Textfarbe, fett (700), ohne Unterstreichung, kein Umbruch im Zug; Untervarianten in runden Klammern kleiner (0,9 em), kursiv, in on-surface-variant, ihre Züge aufrecht und dünner (500); Zugzeichen färben den ganzen Zug: `!`/`!!` `--rh-success`, `?`/`??`/`?!` `--rh-error` (die Bedeutung trägt das Zeichen, E-Ink: Textfarbe); Hover Akzentfläche 16 %, der Partiezug am Brett Akzentfläche mit on-primary (E-Ink: Rahmen); Ergebnis fett hinter dem letzten Partiezug. **Empfohlene Übungen** (0.960.0) als letzter Abschnitt: `h2`, ein Satz Einleitung, je Stelle `h3` (Zugnummer als Textknopf wie `.mv` + Grund), Karten im Raster `auto-fill` ≥ 140 px (umrandet, Radius 8, Brett ohne eigene Bedienung, darunter Übereinstimmung + „Lichess · Wertung“ in on-surface-variant, Häkchen/Kreuz in Erfolg/Fehler); höchstens drei Stellen offen, Rest hinter umrandetem Knopf „Weitere Stellen (N)“; Lösen ab 900 px in einem umrandeten Kasten über den Karten, darunter als Blatt (5.6); ohne Stellen kein Abschnitt und kein Leersatz. **Buchbeispiele** (0.962.0) stehen vorn in derselben Kartenreihe (gleiche Karte, Brett = Diagrammstellung ohne Zugmarke): unter der Übereinstimmung eine Quellzeile in on-surface-variant, 0,75 rem — Symbol `menu_book`, Titel kursiv, „· Autor · Kapitel“ (ohne Kapitel „S. N“ bzw. „Abschnitt N“ im EPUB), als Link in den Leser an das Diagramm, umbricht statt abzuschneiden; ohne bestätigte Buchlösung ist die ganze Karte ein Link in den Leser mit „Beispiel im Buch“ statt der Wertung (kein Löser). **Bewertung an jedem Brett** (1.055.0): Seitenbrett/Blatt, Bretter im Fließtext und Diagramme tragen rechts eine senkrechte Bewertungsleiste (12 px, im Fließtext 8 px; Farben wie die Leiste des Analysebretts: Weiß- und Schwarzanteil als Figurenfarben, Rahmen `--mat-sys-outline`; aus Schwarz-Sicht wächst Weiß von oben; beginnt unter der Vollbild-Knopfzeile auf Höhe der Brettkante) und darunter mittig unter dem Brett die Zahl aus Weiß-Sicht (600, `tabular-nums`, 0,875 rem, Form wie `formatEval`: „+1.25“, „#3“, Matt/Patt auf dem Brett „1-0“/„0-1“/„½-½“). Das Brett gibt die Leistenbreite ab, nie die Seite. Ohne Bewertung (Nebenlinie, nicht gerechnet) weder Leiste noch Zahl; blätternde Bretter halten den Platz unsichtbar frei, damit das Brett nicht springt.
@@ -1685,7 +1714,7 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   entfällt die Klammer mit den Bewertungen. (d14)
 - Tippzone „Zug zurück“ am Handy liegt über der Bewertungsleiste; fehlt die Leiste („Ohne Engine“), bekommt sie eine
   eigene Spalte neben dem Brett und liegt nie auf der a-Linie. (d14)
-- **Stellungs-Editor** am Analysebrett: unter 900 px volle Breite bis 560 px, mittig; ab 900 px richtet sich das Brett nach der Fensterhöhe,
+- **Stellungs-Editor** am Analysebrett: volle Breite bis 560 px, mittig; ab 769 px richtet sich das Brett nach der Fensterhöhe,
   damit „Übernehmen“ bei 768 px Höhe über der Falz bleibt; Werkzeugzeile und Knöpfe stehen an denselben Kanten wie das Brett
   (`--ps-tools-size`). Die Figurenleiste liegt hell wie dunkel auf demselben festen Mittelton
   (`--rh-board-gray-d`, ≥ 3:1 zu schwarzen und weißen Figuren), die gewählte Figur auf `--rh-board-gray-l` mit schwarzem Innenrahmen. (d15)
@@ -2091,7 +2120,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   „Erklärung hören“**: ein umrandeter Knopf (Text wechselt zu „Anhalten“, `aria-pressed`), Zeitspanne daneben,
   Schalter „Nur Ton“ (Bild aus, Ton läuft; Vorgabe AN im E-Ink-Modus), kompaktes Video ≤ 360 px nur bei „nur Ton“ aus;
   hält am Ende des Ausschnitts selbst an. Endbild: ✓/✗-Zähler als Text, „Falsche wiederholen“ primär.
-  **Trainerkommentar an der Partie** (`/games/:id`, nur eigene Partie): eigene Karte in der Seitenspalte VOR den
+  **Trainerkommentar an der Partie** (`/games/:id`, nur eigene Partie): eigene Karte im Reiter „Nachschlagen“, früher in der Seitenspalte VOR den
   Repertoires, sichtbar getrennt von der Engine-Erklärung („Warum war das ein Fehler?“, 💬) — Rahmen `--mat-sys-outline`,
   4-px-Kante + 6-%-Fläche `--rh-info`, Überschrift „🎓 Trainerkommentar · Datum“; Nebenvariante mit eigenem Mini-Brett
   (120 px); Links „▶ im Video ab 0:12:10“ (nur mit Video) und „Nachspielen“. Darüber eine leise Sprungzeile
@@ -2144,6 +2173,8 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   Zusammenfassungs-Symbol vor ▶ (fertig `article` als Icon-Link, angefordert/beim Schreiben `hourglass_top` ohne Knopf,
   sonst leerer 40-px-Platz — die Knöpfe springen nicht; in der schmalen Liste ohne Platz, d15), Turnier als gedämpfte dritte Zeile unter den Namen, einzeilig mit
   „…“ und vollem Namen im Tooltip.
+  Hat die Partie eine eigene Analyse, steht „Eigene Analyse“ als erster Chip vor Klassifizierern und Tags; das ⋮ bietet dann
+  zusätzlich „PGN mit Analyse herunterladen“ (`account_tree`) direkt unter „PGN herunterladen“, auch auf der Partieseite.
 - Analyse-Aufträge `/analysis/jobs` (1.108.0): „Versteckte Aufträge einblenden“ (ohne Klammer, am Handy einzeilig) als `mat-checkbox` unter dem
   Einleitungssatz, das ? direkt dahinter (U+00A0); welche Aufträge gemeint sind, steht nur dort (d16). Vorgabe aus, je Gerät gemerkt (`localStorage rookhub_analysis_jobs_show_hidden`).
   Eingeblendete Aufträge tragen ihre Art als umrandete Pille hinter dem Status (nicht farbig — der Status behält die
@@ -3486,6 +3517,8 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | 2026-12-31 | 1.242.0 | RookHub: Tab- und App-Symbol als goldener Turm auf fast schwarzem Grund; goldene Symbole in allen übrigen Leerzuständen und Schlussbildern, `search-empty` bei Suche ohne Treffer (3.5) | Passend zu den goldenen Symbolen der Seite | Iconpack v2 des Users, Wunsch 31.12. |
 | 2026-12-31 | 1.241.1 | Spielervorbereitung: „Zurück“ aus einer Partie führt zur Karte, an dieselbe Stelle der Partienliste (8.1) | Der Knopf sprang an den Seitenanfang, „Zurück“ im Browser bis zur Suche | Durchklicken im Browser 31.12. |
 | 2026-12-31 | 1.241.0 | RookHub: goldene Linien-Symbole auf den Startseiten-Kacheln und in sieben Leerzuständen (3.5) | Eigener Stil an großen Stellen; klein bleiben Material Icons lesbarer | Iconpack des Users, Wunsch 31.12. |
+| 2026-12-30 | offen | RookHub, Partienliste: Chip „Eigene Analyse“ und im ⋮ „PGN mit Analyse herunterladen“, nur an Partien mit eigener Analyse (8.1) | Gespeicherte Analysen waren in der Liste nicht zu erkennen; „PGN herunterladen“ bleibt die gespielte Partie | Nutzerwunsch 29.12. |
+| 2026-12-30 | offen | RookHub, Analysebrett: Kommentare der Hauptlinie als eigene Zeile unter dem Zug, Kommentarfeld wächst mit dem Text (8.1) | Kommentare aus einem PGN sind oft lang; der Tooltip an der Sprechblase ist am Handy nicht erreichbar | Nutzerwunsch 29.12. |
 | 2026-12-30 | 1.234.0 | RookHub, Gesamtbaum: Bewertungsfeld auch im ausgeglichenen Bereich gefüllt (grau, wie Remis im Balken); dritte Reihenfolge „Bewertung“ (8.1) | Nur mit Rahmen hatte das Feld die Grundfarbe des Designs und hob sich kaum von hell oder dunkel ab; den besten Zug ohne Suchen finden | Nutzerwunsch 30.12. |
 | 2026-12-28 | 1.238.0 | RookHub, Repertoire: Seite „Entscheidungen“ mit Vergleich mehrerer eigener Züge, Weg dorthin aus dem Kopf der Repertoire-Seite und aus dem Lernen über `alt_route`, „Nächste Entscheidung“ in der Fußzeile; der Kopf bricht am Handy um, wenn die Symbolknöpfe nicht in eine Zeile passen (8.1) | Welchen von mehreren Zügen man spielt, lässt sich nur im direkten Vergleich entscheiden | Entwurf, Wunsch User 28.12. |
 | 2026-12-29 | 1.238.0 | RookHub, Leseansicht (8.1): aus der Engine-Linie angetippte Züge bleiben als „Eigene Züge“ stehen, ← geht Zug für Zug zurück | Die Züge waren nirgends zu sehen, und ← sprang in der Linie zurück | Wunsch User 29.12. |
@@ -3546,6 +3579,15 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | 2026-12-25 | offen | RookHub, Gesamtbaum: Zeichen, Bewertung und Kommentar an eigenen Zügen in einem Fenster, am Entwurf und nachträglich (8.1) | Festhalten, warum man einen Zug gewählt hat; ein Fenster statt Knöpfen im Kasten, dort ist am Handy kein Platz | Issue #39 |
 | 2026-12-26 | offen | RookHub, Gesamtbaum: die Zeile heißt „Fehlergefahr“ mit gering/mittel/hoch statt „Schwierigkeit“ mit leicht/mittel/schwer (8.1) | „Leicht“ las sich bei ruhigen, strategischen Stellungen falsch: dort verdirbt man wenig, einen guten Plan zu finden ist trotzdem nicht leicht | Nutzertest 26.12. |
 | 2026-12-25 | offen | RookHub, Gesamtbaum: Schwierigkeit der Stellung in der Engine-Ansicht, auf Klick für beide Seiten, je mit Erklärung am „i“ (8.1) | Die Bewertung sagt nicht, ob man die Stellung leicht verdirbt; ohne Erklärung bliebe unklar, was der Wert ist | Issue #46 |
+| 2026-12-31 | offen | Eigene Partie (8.1): zwei Spalten statt drei; Kommentarzeile immer unter dem Brett, Reiter „Züge, Auswertung, Nachschlagen“ immer rechts; Zugliste über die volle Höhe, Live-Leiste knapp darüber | Mehr Platz für viele Varianten; die Auswertung drängt sich nicht auf | Nutzerwunsch 31.12. |
+| 2026-12-31 | offen | Eigene Partie (8.1): Symbolknöpfe statt Text, Schalter „Bewertungen“ statt „Ohne Engine“, sichtbarer Speicherstand; Tasten `w` und Entf | Eigene Züge werden sofort gespeichert, ein Zug startet nie die Engine | Nutzerwunsch 31.12. |
+| 2026-12-31 | offen | Analyseraum (5.12): Rahmen der Partieseite mit den Reitern „Züge, Raum“, Anmerkungen unter dem Brett, „Meine Räume“ als Symbol | Eine Ansicht statt mehrerer Eigenbauten | Nutzerwunsch 31.12. |
+| 2026-12-31 | offen | Analysebrett (5.12, 8.1): Rahmen der Partieseite mit Reitern „Züge, Stellung, Nachschlagen“, zweitem Brett und eigener Ansicht; Knopf „Ohne Engine“ wird zum Schalter „Bewertungen“, drei Spalten ab 2400 px entfallen | Eine Ansicht statt mehrerer Eigenbauten | Nutzerwunsch 31.12. |
+| 2026-12-31 | offen | Alle Partien (5.4, 8.1): geteilte, Vereins-, Meister- und Lichess-Partien in derselben Ansicht wie die eigene; „Ohne Engine“ samt Rückfrage entfällt, „Fehler nachspielen“ im Reiter „Auswertung“ | Eine Ansicht statt mehrerer Eigenbauten | Nutzerwunsch 31.12. |
+| 2026-12-31 | offen | Analyseraum (5.12): Raumleiste, Regeln beim Eröffnen und im Raum, neue Züge mit Punkt, Auswahl beim Beenden | Regeln statt verstreuter Schalter | Wunsch User |
+| 2026-12-31 | offen | Präsentation (5.12): Leiste über allen Seiten, schwarze Seite `/present` fürs Publikum, Aufgaben ohne Lösung bis „Lösung zeigen“ | Vortrag am Beamer, auch vom Handy gesteuert | Wunsch User |
+| 2026-12-31 | offen | Eigene Partie (8.1): zweites Brett (Variante oder festgehaltene Stellung), Brettgröße ziehbar, „Ansicht anpassen“ je Bereich und Gerät am Konto; Schalter in der Knopfreihe unter dem Brett, Kommentarzeile einzeilig, Zug über dem Brett | Variante und Partie gleichzeitig sehen, ohne dass die Vorgabe mehr Knöpfe zeigt | Nutzerwunsch 31.12. |
+| 2026-12-31 | offen | Partieseite: Varianten, Kommentare und Symbole der eigenen Analyse in der Zugliste, „In Analyse öffnen“ als Fußzeile der Zugliste (Menüs, Partiekopf) | Hochgeladene Varianten waren gespeichert, aber nicht zu sehen; der Weg ins Analysebrett stand nur im ⋮ | Nutzerwunsch |
 | 2026-12-25 | offen | RookHub, Gesamtbaum: Engine-Ansicht zuschaltbar, Leiste der Partieseite über der Zugliste; Züge der Linie laufen im Baum (8.1) | Eine Stellung prüfen, ohne die Übersicht über die Repertoires zu verlieren | Issue #40 |
 | 2026-12-23 | offen | Einstellung „Zugschreibweise“ (wie die Sprache, Figurensymbole, Englisch) in „Brett & Figuren“ und im Profil; Vorleser hören bei Figurensymbolen Buchstaben (`appSpokenMoves`); im Fließtext kommt die Anzeige aus dem erkannten Zug (5.14) | Figurensymbole bzw. englische Kürzel sind vielen vertrauter als die der Oberflächensprache | Issue #11 |
 | 2026-12-25 | offen | RookHub, Repertoire: Tooltip der Farbmarke nennt die Herkunft; Snackbar, wenn die Farbe ein Schreibziel wegnimmt oder eine Kapitelfarbe nicht gespeichert wurde (8.1). LeagueHub, „Interessante Stellung“: Blättern stellt das Brett zurück (5.12) | „Automatisch erkannt“ stimmte nicht immer; nichts still ändern oder verlieren | Prüfung PR #26/#41 |
@@ -3966,3 +4008,4 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | 2027-01-01 | 1.249.0 · E-Ink, Brett-Koordinaten (d16) | Im E-Ink-Modus entfallen die Brett-Koordinaten unter 340 px gezeichneter Breite (bisher unter 300 px), auf allen Oberflächen; außerhalb des Modus bleibt die Grenze bei 300 px (3.6, 5.12) | Am Boox ist das Brett im Aufgabenblatt bei 200 % UI-Größe rund 306 px breit, die Linienbuchstaben stießen an die Figuren | Entscheidung des Betreibers 01.01.2027, Fund d16-rk-eink-koordinaten-brett-306px |
 | 2027-01-01 | 1.249.0 · RookHub, öffentliche Startseite (d16) | Kopfleiste auf `/` und `/de` zurückgenommen: „Konto anlegen“ umrandet, „Anmelden“ bis 480 px ohne Füllung; Detailseiten und alle übrigen Gastseiten unverändert (8.1) | Zwei gefüllte Knöpfe mit demselben Ziel, in der Leiste und im Seitenkopf | Entscheidung des Betreibers 01.01.2027, Fund d16-rk-startseite-zwei-hauptknoepfe |
 | 2027-01-01 | 1.249.0 · Gedankenstrich (d16) | Gedankenstrich in allen Sprachen, Oberflächen und Servertexten „ – “ statt „ — “ (6, 5.13, 8.3); in LeagueHub „ · “ zwischen Brettangabe und Paarung | Beide Striche standen gemischt, in `en.json` rund 500-mal „ — “ | Entscheidung des Betreibers 01.01.2027, Fund d16-rk-en-gedankenstrich-gemischt |
+| 2027-01-02 | Lösch-Rückfragen | Die Rückfrage nennt, was gelöscht wird, und was mitgeht (5.6) | Bisher „Diese … löschen?“ ohne Namen | Entscheidung des Betreibers 02.01.2027 |

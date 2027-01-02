@@ -1,4 +1,95 @@
 {
+  "present": {
+    "title": "Prezentiraj",
+    "end": "Završi prezentaciju",
+    "window": "Drugi prozor ovdje",
+    "windowHint": "Povuci na projektor ili podijeli u videopozivu",
+    "blocked": "Preglednik je blokirao prozor. Dopusti skočne prozore za ovu stranicu i pokušaj ponovno.",
+    "screen": "Drugi zaslon",
+    "screenHint": "Poveži projektor ili televizor kodom, i s mobitela",
+    "screenLogin": "Poveži projektor ili televizor kodom. Za to se trebaš prijaviti.",
+    "codeHint": "Kod je prikazan na drugom zaslonu. Ondje otvori",
+    "code": "Kod",
+    "connect": "Poveži",
+    "connected": "Zaslon je povezan.",
+    "codeUnknown": "Taj kod ne postoji ili je istekao.",
+    "codeTooMany": "Previše pokušaja. Pričekaj minutu.",
+    "connectFailed": "Povezivanje nije uspjelo. Pokušaj ponovno.",
+    "connectTitle": "Poveži zaslon",
+    "next": "Povezano. Sada otvori što želiš pokazati:",
+    "sees": "Publika vidi:",
+    "show": {
+      "title": "Naslov i zadnji potez",
+      "arrows": "Strelice i oznake",
+      "moves": "Potezi",
+      "comment": "Komentar",
+      "engine": "Engine i ocjena"
+    },
+    "status": {
+      "window": "Prezentacija traje i prati te",
+      "screen": "Zaslon je povezan i prati te",
+      "frozen": "Zamrznuto: publika i dalje vidi ovu sliku",
+      "frozenMove": "Zamrznuto: publika i dalje vidi {{move}}",
+      "task": "Publika vidi samo zadatak",
+      "noBoard": "Ovdje nema ploče. Publika i dalje vidi zadnju.",
+      "pickBoard": "Otvori stranicu s pločom i publika će je vidjeti.",
+      "trouble": "Nema veze sa zaslonom. Pokušava se dalje."
+    },
+    "release": "Pokaži rješenje",
+    "freeze": "Zamrzni",
+    "unfreeze": "Pokaži sada",
+    "stop": "Završi",
+    "score": "Računaj zadatke",
+    "scoringOn": "Zadaci se računaju kao inače.",
+    "scoringOff": "Zadaci se trenutačno ne računaju.",
+    "scoringAlways": "Zadaci iz Woodpeckera uvijek se računaju.",
+    "windowGone": "Drugi prozor je zatvoren. Prezentacija je završena.",
+    "screenGone": "Drugi zaslon više nije povezan.",
+    "screenTitle": "RookHub prezentacija",
+    "waiting": "Uskoro počinje.",
+    "ended": "Prezentacija je završena. Možeš zatvoriti prozor.",
+    "paired": "Povezano. Uskoro počinje.",
+    "scan": "Skeniraj kod mobitelom.",
+    "enter": "Ili u RookHubu: izbornik, Prezentiraj, Drugi zaslon",
+    "offline": "Nema veze s RookHubom. Pokušava se dalje."
+  },
+  "boardView": {
+    "title": "Prilagodi prikaz",
+    "scope": {
+      "pc": "Vrijedi za {{area}} na računalu. Na mobitelu može biti drukčije.",
+      "phone": "Vrijedi za {{area}} na mobitelu. Na računalu može biti drukčije."
+    },
+    "area": {
+      "ownGames": "vlastite partije",
+      "otherGames": "tuđe partije",
+      "positions": "slobodne pozicije"
+    },
+    "evals": "Prikaži ocjene pri otvaranju",
+    "evalsHint": "Gumb ispod ploče vrijedi samo za otvorenu partiju.",
+    "split": "Druga ploča",
+    "splitHint": "Prikazuje varijantu uz partiju ili zadržanu poziciju.",
+    "tab": "Kartica pri otvaranju",
+    "tabLast": "Zadnja odabrana",
+    "tabSetup": "Pozicija",
+    "tabRoom": "Soba",
+    "size": "Veličina ploče: povuci crtu između ploče i poteza. Dvostruki klik je vraća.",
+    "resize": "Povuci za veličinu ploče, dvostruki klik vraća",
+    "changed": "Promijenjeno",
+    "reset": "Vrati na zadano",
+    "notSaved": "Poslužitelj nije dostupan. Promjena vrijedi samo na ovom uređaju.",
+    "deviceOnly": "Bez prijave promjena vrijedi samo na ovom uređaju.",
+    "pin": "Zadrži poziciju",
+    "game": "Partija: {{move}}",
+    "main": "Glavna varijanta: {{move}}",
+    "backToMain": "Natrag na glavnu varijantu",
+    "line": "Varijanta: {{move}}",
+    "lineEmpty": "Ovdje se odvija varijanta",
+    "second": {
+      "what": "Sadržaj druge ploče",
+      "line": "Varijanta",
+      "pin": "Zadržano"
+    }
+  },
   "repertoireTrainer": {
     "resetProgress": "Poništi napredak",
     "train": "Treniraj",
@@ -180,6 +271,8 @@
     }
   },
   "apiErrors": {
+    "line_study_limit": "Već imaš 5.000 partija s vlastitom analizom. Ova analiza nije spremljena, a ništa nije izbrisano.",
+    "line_study_too_large": "Analiza bi imala više od 1.500 poteza i nije spremljena. Ranije spremljena ostaje kakva jest.",
     "write_target_prep": "Pripreme za protivnike ne mogu biti cilj upisa.",
     "repertoire_color": "Ovaj repertoar postavljen je na drugu boju i ovdje ne može biti odredište.",
     "not_write_target": "Ovaj repertoar (više) nije cilj upisa za ovu boju. Ponovno odaberi cilj.",
@@ -1179,9 +1272,9 @@
     },
     "displayNameHint": "Prikazuje se drugima umjesto „{{username}}“.",
     "analyzeChoice": {
-      "title": "Analiziraj partiju",
-      "ask": "Pitaj svaki put",
-      "hint": "Što radi „Analiziraj partiju“ – pitaj, uvijek s engineom ili uvijek bez. Vrijedi na svim tvojim uređajima."
+      "title": "Ocjene pri otvaranju",
+      "ask": "Ovisno o partiji",
+      "hint": "Otvaraju li se partije s vidljivim ocjenama ili bez njih. „Ovisno o partiji“: vlastite bez, tuđe s ocjenama. Vrijedi na svim tvojim uređajima."
     },
     "summaryLanguage": {
       "title": "Jezik sažetka partije",
@@ -3060,6 +3153,7 @@
     }
   },
   "calc": {
+    "moreSymbols": "Više simbola",
     "annotate": "Bilješke",
     "clearAnnotations": "Ukloni simbole",
     "comment": "Komentar",
@@ -4615,7 +4709,7 @@
     "notFound": "Ova partija ne postoji ili je uklonjena.",
     "clubNoAccess": "Ovu klupsku partiju vide samo članovi kluba.",
     "toMyGames": "U moje partije",
-    "deleteConfirm": "Izbrisati ovu spremljenu partiju?",
+    "deleteConfirm": "Izbrisati partiju „{{name}}“? Briše se i njezina spremljena analiza.",
     "deleteError": "Partiju nije moguće izbrisati.",
     "shared": {
       "notFound": "Ova dijeljena partija ne postoji ili je uklonjena."
@@ -4830,7 +4924,32 @@
     },
     "engineLine": {
       "label": "Varijanta: linija enginea",
-      "show": "Prikaži poziciju nakon ovog poteza"
+      "show": "Prikaži poziciju nakon ovog poteza",
+      "own": "Vlastita varijanta (nije spremljena)"
+    },
+    "study": {
+      "commentTo": "Komentar uz {{move}}",
+      "commentStart": "Komentar uz početnu poziciju",
+      "evals": "Ocjene",
+      "evalsHidden": "Ocjene su skrivene.",
+      "evalsShow": "Prikaži ocjene",
+      "noneHint": "Pokreni „Analiziraj partiju“ – zatim se ovdje pojavljuju graf, klase poteza, točnost i tvoje greške.",
+      "noneClub": "Ova partija još nije analizirana. Klub je analizira automatski, a zatim se ovdje pojavljuju graf, klase poteza i točnost.",
+      "removed": "Varijanta obrisana",
+      "foreignLine": "Ova linija još nije dio tvoje analize. Odigraj u njoj vlastiti potez pa je možeš komentirati.",
+      "tab": {
+        "label": "Odjeljci partije",
+        "moves": "Potezi",
+        "lookup": "Pretraži"
+      },
+      "state": {
+        "new": "Tvoji se potezi spremaju",
+        "loading": "Učitavanje …",
+        "saving": "Spremanje …",
+        "saved": "Spremljeno",
+        "failed": "Nije spremljeno – pokušaj ponovno",
+        "loadFailed": "Nije učitano – pokušaj ponovno"
+      }
     },
     "live": {
       "toggle": "Engine uživo – isprobaj vlastite poteze",
@@ -4840,6 +4959,8 @@
       "undo": "Vrati potez",
       "backToGame": "Natrag na partiju",
       "redo": "Naprijed",
+      "allLines": "Prikaži sve linije",
+      "bestLine": "Prikaži samo najbolju liniju",
       "engineMenu": "Engine uživo",
       "nodes": "{{nodes}} čvorova",
       "unreachable": "{{name}} ne odgovara – računa se u pregledniku"
@@ -4909,6 +5030,9 @@
       "clubLinked": "Ova partija je kopija iz klupske baze. Ako ispraviš poteze, a ti si je prenio (ili si upravitelj), ispravak vrijedi i tamo i u svim kopijama – inače tvoja kopija postaje zasebna verzija.",
       "sheetStateFailed": "Spremljeno stanje zapisnika nije bilo moguće učitati. Spremanje mijenja samo poteze i podatke, očitanje zapisnika ostaje nepromijenjeno."
     },
+    "pgnWithAnalysis": "Preuzmi PGN s analizom",
+    "ownAnalysis": "Moja analiza",
+    "ownAnalysisHint": "Uz ovu partiju spremljene su vlastite varijante, simboli ili komentari",
     "pgnCopy": "Kopiraj PGN",
     "pgnCopied": "PGN kopiran",
     "pgnCopyFailed": "PGN se nije mogao kopirati",
@@ -4916,12 +5040,13 @@
       "short": "Učitaj",
       "button": "Učitaj PGN",
       "title": "Učitaj PGN",
-      "hint": "Odaberi datoteku ili zalijepi PGN – može i više partija odjednom.",
+      "hint": "Odaberi datoteku ili zalijepi PGN – može i više partija odjednom. Varijante, simboli i komentari postaju tvoja analiza partije.",
       "file": "Odaberi datoteku",
       "paste": "Zalijepi PGN",
       "import": "Učitaj",
       "summary": "{{imported}} novih, {{duplicates}} već postoji, {{failed}} nije preuzeto",
       "truncated": "Preuzeto je samo prvih 200 partija.",
+      "analysesNotSaved": "Spremljeno bez varijanti i komentara: {{count}} (previše poteza ili nema više mjesta za analize).",
       "failedTitle": "Nije preuzeto",
       "reason": {
         "illegal": "potez glavne varijante nije ispravan",
@@ -4938,12 +5063,8 @@
     },
     "clubImport": "Dodaj u klupsku bazu (LeagueHub)",
     "analyzeChoice": {
-      "title": "Analiziraj partiju",
       "engine": "S engineom",
-      "engineDesc": "Graf ocjene, klase poteza i tvoje greške – kao do sada.",
-      "blind": "Bez enginea",
-      "blindDesc": "Prođi partiju i vlastite varijante bez ikakve ocjene. Spremaju se za tebe i ocjenjuju u pozadini (ne ulaze u točnost partije); engine uključuješ i isključuješ kad god želiš.",
-      "remember": "Zapamti moj izbor (može se promijeniti u profilu)"
+      "blind": "Bez enginea"
     },
     "summary": {
       "title": "Sažetak partije",
@@ -5000,7 +5121,7 @@
     "masterGame": {
       "title": "Majstorska partija",
       "notFound": "Ove majstorske partije nema u exploreru.",
-      "lichessTitle": "Partija s Lichessa",
+      "guessReady": "Već izračunato: s „Pogodi potez“ pogađaš partiju potez po potez.",
       "guessRunning": "Još se izračunava – već možeš početi.",
       "guessQueued": "Zatraženo, čeka na engine",
       "guessFailed": "Izračun ove partije nije uspio.",
@@ -5084,6 +5205,9 @@
       "needMoves": "Najprije odigraj barem jedan potez.",
       "needClub": "Najprije odaberi klub.",
       "needNames": "Najprije upiši bijelog i crnog.",
+      "analysisHint": "Varijante, simboli i komentari spremaju se kao tvoja analiza ove partije.",
+      "analysisLost": "Partija je spremljena, ali tvoja analiza nije.",
+      "analysisFailed": "Pokušaj ponovno.",
       "mainlineHint": "Prenosi se samo glavna linija, varijante otpadaju.",
       "white": "Bijeli",
       "black": "Crni",
@@ -5245,8 +5369,6 @@
       "loadFailed": "Tvoje spremljene varijante za ovu partiju nije bilo moguće učitati. Ništa se ne sprema dok ponovni pokušaj ne uspije.",
       "saveFailed": "Tvoje varijante nije bilo moguće spremiti – sljedeći potez pokušava ponovno."
     },
-    "withoutEngine": "Bez enginea",
-    "withEngine": "S engineom",
     "liveLoadFailed": "Partija uživo nije se mogla učitati.",
     "from": {
       "puzzle": "Zadatak #{{id}}",
@@ -9236,7 +9358,6 @@
   "analysisRoom": {
     "deletedAccount": "Izbrisan račun",
     "start": "Analiziraj zajedno",
-    "applyPositionFirst": "Najprije primijeni poziciju.",
     "title": "Zajednička analiza",
     "createFailed": "Soba se nije mogla stvoriti.",
     "opFailed": "Nije uspjelo – ploča opet prikazuje trenutačno stanje.",
@@ -9276,8 +9397,7 @@
       "free": "Slobodno",
       "follow": "Prati",
       "freeHint": "Slobodno: sam se krećeš kroz zajedničko stablo. Prati: tvoja ploča prikazuje ono što prikazuje voditelj.",
-      "viewerHint": "Za promjenu zajedničkog stabla trebaš poveznicu za sudjelovanje.",
-      "sharedToggle": "Zajednička ploča za sve"
+      "viewerHint": "Za promjenu zajedničkog stabla trebaš poveznicu za sudjelovanje."
     },
     "movedBy": "{{name}} je odigrao potez",
     "youLead": "Ti vodiš",
@@ -9312,11 +9432,6 @@
     },
     "creating": "Soba se stvara …",
     "engine": {
-      "level": "Engine za ostale",
-      "free": "Slobodno",
-      "eval": "Samo ocjena",
-      "off": "Isključeno",
-      "levelHint": "Za trening: prvo sam razmisli. „Isključeno“ skriva karticu enginea, strelice, linije i „Prikaži ocjenu“ svima osim voditelju; „Samo ocjena“ još dopušta „Prikaži ocjenu“. Pravilo prikaza, ne zaštita od varanja.",
       "lockedOff": "Voditelj je isključio engine za ovu sobu – prvo sam razmisli.",
       "lockedEval": "Voditelj u ovoj sobi dopušta samo „Prikaži ocjenu“.",
       "share": "Prikaži moj engine",
@@ -9380,6 +9495,74 @@
       "deleteConfirm": "Izbrisati sobu „{{name}}“ za sve? Stablo, komentari i strelice se gube.",
       "leaveConfirm": "Ukloniti „{{name}}“ s popisa? Sama soba ostaje.",
       "deleteFailed": "To nije uspjelo."
+    },
+    "addedHere": "Dodano u sobi",
+    "rules": {
+      "change": "Promijeni pravila",
+      "changeHint": "Odmah vrijedi za sve u sobi.",
+      "person": "Osoba",
+      "personLater": "Kad osoba uđe u sobu, tamo joj predaješ vodstvo. Do tada vodiš ti.",
+      "nobody": "Još nema nikoga tko smije sudjelovati.",
+      "passOn": "Vodstvo se smije predati dalje",
+      "give": "Predaj vodstvo: {{name}}",
+      "mustFollow": "Svi prate vodstvo.",
+      "lead": {
+        "question": "Tko vodi?",
+        "me": "Samo ja",
+        "person": "Određena osoba",
+        "all": "Svi"
+      },
+      "follow": {
+        "question": "Moraju li ostali pratiti?",
+        "fixed": "Da, uvijek",
+        "loose": "Da, ali se smiju odvojiti",
+        "free": "Ne, svatko igra slobodno"
+      },
+      "engine": {
+        "question": "Engine",
+        "off": "Isključen",
+        "eval": "Samo ocjene",
+        "free": "Slobodan za sve"
+      },
+      "write": {
+        "question": "Pisanje i crtanje",
+        "leader": "Samo ja",
+        "link": "Tko ima poveznicu za sudjelovanje",
+        "all": "Svi"
+      }
+    },
+    "bar": {
+      "openOne": "Soba otvorena · 1 osoba",
+      "open": "Soba otvorena · osoba: {{count}}",
+      "lead": {
+        "all": "Svi vode"
+      },
+      "follow": {
+        "fixed": "Svi prate",
+        "loose": "Odvajanje dopušteno",
+        "free": "Svatko igra slobodno"
+      },
+      "engine": {
+        "off": "Engine isključen",
+        "eval": "Samo ocjene",
+        "free": "Engine slobodan"
+      },
+      "write": {
+        "leader": "Piše samo vodstvo",
+        "link": "Pisanje uz poveznicu za sudjelovanje",
+        "all": "Svi pišu"
+      }
+    },
+    "end": {
+      "button": "Završi",
+      "title": "Završi sobu",
+      "study": "Što treba ući u tvoju analizu ove partije?",
+      "history": "Što želiš zadržati? Dodaje se u tvoju povijest kao nova analiza.",
+      "nothing": "U sobi nije nastalo ništa novo.",
+      "stays": "Nakon toga samo ti možeš pisati u sobi. Ostaje pod „Moje sobe“.",
+      "stay": "Ostani u sobi",
+      "takeOver": "Preuzmi i završi",
+      "done": "Preuzeto u tvoju analizu"
     }
   },
   "moveNotation": {
@@ -9678,6 +9861,12 @@
       "other": "Ostalo"
     },
     "action": {
+      "split": "Druga ploča uklj./isklj.",
+      "pin": "Zadrži poziciju",
+      "tabMoves": "Kartica „Potezi“",
+      "tabReview": "Druga kartica („Pregled partije“, „Pozicija“ ili „Soba“)",
+      "tabLookup": "Kartica „Pretraži“",
+      "customize": "Prilagodi prikaz",
       "previous": "Potez natrag",
       "next": "Potez naprijed",
       "first": "Na početak",
@@ -9687,6 +9876,7 @@
       "variantDown": "U varijante, sljedeća varijanta",
       "variantUp": "Prethodna varijanta, natrag u liniju",
       "out": "Natrag u liniju",
+      "removeLine": "Izbriši vlastitu varijantu odavde",
       "advance": "Dalje (kartica: okreni)",
       "hint": "Savjet",
       "solution": "Prikaži rješenje",
@@ -9695,18 +9885,23 @@
       "pause": "Pauziraj liniju",
       "comments": "Komentari uklj./isklj.",
       "engine": "Engine uklj./isklj.",
+      "evals": "Procjene uklj./isklj.",
       "analysis": "Otvori na ploči za analizu",
       "tree": "Prikaži poziciju u stablu",
       "reading": "Prikaz za čitanje uklj./isklj.",
       "star": "Zvjezdica uklj./isklj. (analiza)",
+      "present": "Prezentiraj",
+      "freeze": "Zamrzni prezentaciju",
       "privateTry": "Isprobaj privatno (soba za analizu)",
       "photo": "Druga fotografija (zapisnik partije)",
       "help": "Ovaj pregled",
+      "room": "Otvori sobu za analizu",
       "note": "Napiši komentar"
     },
     "key": {
       "Shift": "Shift",
       "Home": "Home",
+      "Delete": "Del",
       "End": "End",
       "PageUp": "Page Up",
       "PageDown": "Page Down",
