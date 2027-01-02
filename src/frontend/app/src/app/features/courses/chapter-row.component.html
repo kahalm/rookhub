@@ -57,6 +57,12 @@
         <mat-icon>more_vert</mat-icon>
       </button>
       <mat-menu #chapterMenu="matMenu" class="nav-main-menu">
+        @if (canEditLines()) {
+          <a mat-menu-item class="new-line" [routerLink]="['/courses', bookId(), 'lines', 'new']" [queryParams]="{ chapter: chapter().name ?? null }">
+            <mat-icon>add</mat-icon>
+            <span>{{ 'courses.editor.titleNew' | translate }}</span>
+          </a>
+        }
         @if (canManage()) {
           <button mat-menu-item (click)="addLines.emit()">
             <mat-icon>playlist_add</mat-icon>
@@ -98,6 +104,12 @@
             <span>{{ 'courses.detail.downloadChapterPgn' | translate }}</span>
           </button>
         }
+        @if (!isCalculation() && chapter().solvedCount < chapter().quizCount) {
+          <button mat-menu-item class="mark-solved" (click)="markSolved.emit()">
+            <mat-icon>check_circle</mat-icon>
+            <span>{{ 'courses.solved.markSolved' | translate }}</span>
+          </button>
+        }
         <button mat-menu-item (click)="resetChapter.emit()">
           <mat-icon>restart_alt</mat-icon>
           <span>{{ 'courses.detail.resetChapter' | translate }}</span>
@@ -129,7 +141,7 @@
           {{ 'courses.detail.selectChapter' | translate }}
         </mat-checkbox>
       }
-      <ul class="line-grid">
+      <ul class="line-grid" [class.line-grid--edit]="canEditLines()">
         @for (line of lines(); track line.id) {
           <li class="line-tile" [class.rh-tile]="!selecting()" [class.line-tile--selected]="selecting() && selectedIds().has(line.id)"
               [attr.title]="line.fen">
@@ -164,6 +176,7 @@
                               (change)="toggleLine.emit({ line, on: $event.checked })"></mat-checkbox>
               }
               <span class="round">{{ line.round }}</span>
+              @if (line.solved) { <mat-icon class="solved" role="img" [attr.aria-label]="'courses.solved.isSolved' | translate" [matTooltip]="'courses.solved.isSolved' | translate">check_circle</mat-icon> }
               @if (line.moveCount > 0) {
                 <span class="pill" [matTooltip]="'courses.detail.hasSolution' | translate">
                   {{ (line.moveCount === 1 ? 'courses.detail.pliesOne' : 'courses.detail.plies') | translate:{ count: line.moveCount } }}
@@ -177,6 +190,11 @@
               <p class="line-comment">{{ text }}</p>
             }
             <div class="line-actions">
+              @if (canEditLines() && !line.isQuiz) {
+                <a mat-icon-button class="edit-line" [routerLink]="['/courses', bookId(), 'lines', line.id, 'edit']" [appIconLabel]="'courses.editor.titleEdit' | translate">
+                  <mat-icon>edit</mat-icon>
+                </a>
+              }
               <button mat-icon-button (click)="copyLineFen.emit(line)" [appIconLabel]="'calc.copyFen' | translate">
                 <mat-icon>content_copy</mat-icon>
               </button>

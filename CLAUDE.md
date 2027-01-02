@@ -137,6 +137,7 @@ Diese Datei lädt in JEDE Sitzung — sie enthält nur Arbeitsregeln, Befehle un
 - Endless Puzzle Sync (auth + anon) → `docs/api/endless-puzzle-sync.md`
 - Kurse (auth, gruppen-/admin-gated) → `docs/api/kurse.md`
 - Kurs-Detailseite + Inhaltspflege (auth) → `docs/api/kurs-detailseite-inhaltspflege.md`
+- Kurs-Editor (auth) — Linien am Brett schreiben, Kurs als eigene Kopie, Fortschritt von Hand, „In einen Kurs“ → `docs/api/kurs-editor.md`
 - Woodpecker-Training über Kurse (auth, 0.773.0) — feste Zyklen wie im Buch → `docs/api/woodpecker.md`
 - Trainerstunden / Trainingsvideos (privat je Konto, Admin-Import, 0.986.0) — Video, Trainerkommentare an eigenen Partien, Stellungs-/Volltextsuche, Nachspielen → `docs/api/trainingsvideos.md`
 - Video-Archiv (privat je Konto, 1.178.0) — RepCheck lädt Kursvideos (chessly/Chessable) im Browser, RookHub muxt per ffmpeg, „Meine Videos“ → `docs/api/video-archiv.md`

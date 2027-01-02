@@ -218,6 +218,8 @@ export interface CourseDetail {
   isPinned: boolean;
   /** Darf der Aufrufer Kapitel/Linien bearbeiten (Besitzer oder Admin)? */
   canManage: boolean;
+  /** Linien-Editor möglich: `canManage` und kein Quell-PGN (importierte Kurse erst kopieren). */
+  canEditLines?: boolean;
   puzzleCount: number;
   solvedCount: number;
   progressPercent: number;
@@ -251,7 +253,37 @@ export interface CourseLine {
   isInfoOnly: boolean;
   /** Halbzüge der gespeicherten Linie (0 = reine Stellung). */
   moveCount: number;
+  /** Hat der Aufrufer diese Aufgabe gelöst (von Hand oder im Löser)? */
+  solved?: boolean;
+  /** Quizfrage mit Antworten — nicht im Linien-Editor. */
+  isQuiz?: boolean;
 }
+
+/** Pfeil (`o` → `d`) oder Feld (`d` leer), Farbe green/red/blue/yellow. */
+export interface CourseLineShape { o: string; d?: string | null; b: string; }
+
+/** Inhalt einer Linie im Linien-Editor. Schlüssel zählen Halbzüge ab 0; bei Kommentaren und Pfeilen `-1` = vor dem ersten Zug. */
+export interface CourseLineContent {
+  title: string | null;
+  chapter: string | null;
+  fen: string;
+  /** UCI. */
+  moves: string[];
+  /** Letzter vorgespielter Halbzug, `-1` = ab dem ersten Zug lösen. */
+  startPly: number;
+  isInfoOnly: boolean;
+  comments: Record<number, string>;
+  shapes: Record<number, CourseLineShape[]>;
+  altMoves: Record<number, string[]>;
+}
+
+export interface CourseLineEdit extends CourseLineContent { id: number; round: string; version: string; solved: boolean; }
+
+/** Kurs, in den der Aufrufer Linien schreiben kann. */
+export interface EditableCourse { bookId: number; name: string; chapters: string[]; }
+
+/** Ergebnis von „als gelöst/ungelöst markieren“; `undoToken` gilt 15 Minuten. */
+export interface CourseSolvedChange { changed: number; undoToken: string | null; }
 
 /** Eine beim Einfügen verworfene Zeile (Grund invalid_fen/duplicate/too_many). */
 export interface CourseLineIssue {

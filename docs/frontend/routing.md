@@ -40,6 +40,7 @@
 | `/ebooks/:id` | EbookReaderComponent (PDF-Leser mit pdf.js aus `/assets/pdfjs/`, Seite x / N, Zoom, gemerkter Lesestand; andere Formate: Download-Karte) | `authGuard` + `menuGuard('ebooks')` |
 | `/courses` | CourseListComponent | `authGuard` + `menuGuard('courses')` (`course-access.guard.ts` gibt es nicht mehr, Codereview F1-017; was lesbar ist, entscheidet die API) |
 | `/courses/:bookId` | CourseDetailComponent (Detailseite: Metadaten + Kapitel-Verwaltung, Stellungen per Memo einfügen) | `authGuard` + `menuGuard('courses')` |
+| `/courses/:bookId/lines/new`, `/courses/:bookId/lines/:lineId/edit` | LineEditorComponent (Linien-Editor, `?chapter=`; MUSS vor der `:mode`-Route stehen) → `docs/api/kurs-editor.md` | `authGuard` + `menuGuard('courses')`, `unsavedChangesGuard` |
 | `/courses/:bookId/flashcards` | FlashcardsComponent (Lern-/Druckansicht: AUSGANGSSTELLUNG vorn [Aufgabe], Lösung+Abschlusstext hinten; `?lines=<ids>`/`?chapter=`; MUSS vor der `:mode`-Route stehen) | `authGuard` + `menuGuard('courses')` |
 | `/repertoires/:id/plans` | RepertoirePlansComponent („Pläne“: Kapitel wählen, Züge je Figur, Merkregeln; `?chapter=<Name>&view=pieces`; siehe `docs/api/plaene.md`) | `authGuard` + `menuGuard('repertoires')` |
 | `/repertoires/:id/flashcards` | FlashcardsComponent (UMGEKEHRT: Endstellung+[%cal]-Pfeile vorn, Linie+Abschlusstext hinten; `?lines=<lineKeys>`) | `authGuard` |

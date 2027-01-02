@@ -547,7 +547,7 @@ describe('RepertoireLinesComponent Design-Check d14', () => {
     el.querySelector<HTMLElement>('.line-item button.mat-mdc-menu-trigger')!.click();
     fixture.detectChanges();
     const icons = Array.from(document.querySelectorAll('.mat-mdc-menu-item mat-icon')).map(i => i.textContent!.trim());
-    expect(icons).toEqual(['school', 'playlist_add', 'bolt', 'pause_circle', 'share', 'download']);
+    expect(icons).toEqual(['school', 'playlist_add', 'bolt', 'pause_circle', 'library_add', 'share', 'download']);
     document.querySelectorAll('.cdk-overlay-container').forEach(o => o.innerHTML = '');
   });
 });

@@ -73,6 +73,12 @@ public static class ApiErrorCodes
     public const string CourseTooLarge = "course_too_large";
     /// <summary>Zu viele offene Teil-Uploads von course-import (je Konto bzw. insgesamt, 1.177.0) — später erneut versuchen.</summary>
     public const string CourseUploadBusy = "course_upload_busy";
+    /// <summary>Linien-Editor: Stellung, Züge, Alternativen oder Trainingsstart passen nicht zusammen.</summary>
+    public const string CourseLineInvalid = "course_line_invalid";
+    /// <summary>Linien-Editor: die Linie wurde seit dem Öffnen geändert → 409.</summary>
+    public const string CourseLineChanged = "course_line_changed";
+    /// <summary>Linien-Editor: importierter Kurs, Kalkulationsbuch oder Quizfrage.</summary>
+    public const string CourseNotEditable = "course_not_editable";
     /// <summary>Gerade werden andere große PGN umgewandelt („Als Baum herunterladen“, „in Linien aufteilen“) → 429.</summary>
     public const string PgnConversionBusy = "pgn_conversion_busy";
 

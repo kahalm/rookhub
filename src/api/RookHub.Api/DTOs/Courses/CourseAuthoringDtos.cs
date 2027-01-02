@@ -28,6 +28,8 @@ public class CourseDetailDto
     public bool IsPinned { get; set; }
     /// <summary>Darf der Aufrufer Inhalte bearbeiten (Kapitel/Linien)? Besitzer oder Admin.</summary>
     public bool CanManage { get; set; }
+    /// <summary>Lassen sich Linien von Hand anlegen und ändern? <see cref="CanManage"/>, kein Kalkulationsbuch, kein Quell-PGN.</summary>
+    public bool CanEditLines { get; set; }
 
     /// <summary>Zählbasis wie in der Kursübersicht: Kalkulationsbuch = ALLE Stellungen, sonst Quiz-Linien.</summary>
     public int PuzzleCount { get; set; }
@@ -153,4 +155,8 @@ public class CourseLineDto
     /// <summary>Anzahl Halbzüge der gespeicherten Linie (0 = reine Stellung). Die Züge selbst werden
     /// hier NICHT ausgeliefert — die Detailseite soll keine Lösung verraten.</summary>
     public int MoveCount { get; set; }
+    /// <summary>Im eigenen Fortschritt gelöst (Erklärlinie: gesehen).</summary>
+    public bool Solved { get; set; }
+    /// <summary>Auswahl-/Felderfrage; der Linien-Editor kennt sie nicht.</summary>
+    public bool IsQuiz { get; set; }
 }

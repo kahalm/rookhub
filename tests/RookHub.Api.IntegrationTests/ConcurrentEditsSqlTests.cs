@@ -15,6 +15,7 @@ namespace RookHub.Api.IntegrationTests;
 /// Gleichzeitige Änderungen gegen ECHTES MariaDB: das Nebenläufigkeits-Kennzeichen der Aufgabenblätter
 /// (<c>WHERE Version = @alt</c>) und der eindeutige Index der Partie-Zusammenfassungen (Partie + Sprache).
 /// </summary>
+[Collection(ApiFactoryCollection.Name)]
 public class ConcurrentEditsSqlTests(ConcurrentEditsSqlFixture fixture) : IAsyncLifetime, IClassFixture<ConcurrentEditsSqlFixture>
 {
     public Task InitializeAsync() => fixture.ResetAsync();

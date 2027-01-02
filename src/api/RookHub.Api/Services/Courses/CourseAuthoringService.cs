@@ -117,6 +117,8 @@ public class CourseAuthoringService
             SharedByUsername = personal.SharedBy,
             IsPinned = personal.IsPinned,
             CanManage = isAdmin || book.OwnerUserId == userId,
+            CanEditLines = (isAdmin || book.OwnerUserId == userId)
+                && await CourseLineEditService.Editable(_db.Books.Where(b => b.Id == bookId)).AnyAsync(ct),
             PuzzleCount = total,
             SolvedCount = Math.Min(done, total),
             ProgressPercent = CourseProgressRules.Percent(done, total),
@@ -269,7 +271,9 @@ public class CourseAuthoringService
             .InReadingOrder()
             .Select(bp => new
             {
-                bp.Id, bp.LineId, bp.Round, bp.Title, bp.Chapter, bp.Fen, bp.Comment, bp.IsInfoOnly, bp.Moves,
+                bp.Id, bp.LineId, bp.Round, bp.Title, bp.Chapter, bp.Fen, bp.Comment, bp.IsInfoOnly, bp.Moves, IsQuiz = bp.Quiz != null,
+                Solved = _db.CoursePuzzleResults.Any(r => r.UserId == userId && r.BookPuzzleId == bp.Id)
+                    || _db.CourseInfoViews.Any(v => v.UserId == userId && v.BookPuzzleId == bp.Id),
             })
             .ToListAsync(ct);
         return lines
@@ -287,6 +291,8 @@ public class CourseAuthoringService
                 MoveCount = string.IsNullOrWhiteSpace(l.Moves)
                     ? 0
                     : l.Moves.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length,
+                Solved = l.Solved,
+                IsQuiz = l.IsQuiz,
             })
             .ToList();
     }

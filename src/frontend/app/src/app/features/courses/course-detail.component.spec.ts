@@ -1,3 +1,4 @@
+import { Injector, runInInjectionContext } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
@@ -8,6 +9,8 @@ import { Observable, Subject, of, throwError } from 'rxjs';
 import { CourseDetailComponent } from './course-detail.component';
 import { CourseDetail, CourseLine, CourseManageChapter, CourseService } from './course.service';
 import { CourseLanguageService } from './course-language.service';
+import { CourseAuthoringApi } from './course-authoring-api';
+import { CourseSolvedActions } from './course-solved.actions';
 import { inFrame } from '../../testing/phone-frame';
 import { useRealTranslations } from '../../testing/real-translations';
 import { saveBookOffline } from '../puzzles/book-offline.util';
@@ -57,7 +60,7 @@ let linkResult: { ebookId: number | null; ebookTitle: string | null; linked: num
 function make(api: Record<string, unknown> = {}, dialogResult: unknown = false,
               detailOver: Partial<CourseDetail> = {},
               series: { calc?: Record<string, unknown>; calcEditions?: Record<string, unknown> } = {},
-              query: Record<string, string> = {}) {
+              query: Record<string, string> = {}, extra: Record<string, unknown> = {}) {
   const calls: string[] = [];
   const warnings: string[] = [];
   /** Rückfrage (ConfirmService): antwortet sofort; Vorgabe „ja", ein Test stellt `answer` um. */
@@ -86,22 +89,27 @@ function make(api: Record<string, unknown> = {}, dialogResult: unknown = false,
   const calcEditions = {
     visible: () => of([]), manage: () => of([]), upsert: () => of({}), remove: () => of(undefined), ...series.calcEditions,
   };
-  const component = new CourseDetailComponent(
-    { snapshot: { paramMap: { get: () => '58' }, queryParamMap: { get: (k: string) => query[k] ?? null } } } as never,
-    { navigate: () => Promise.resolve(true) } as never,
-    courses as never,
-    calc as never,
-    calcEditions as never,
-    dialog as never,
-    { warn: (m: string) => warnings.push(m), quick: () => undefined,
-      info: (m: string) => calls.push(`info:${m}`), success: (m: string) => calls.push(`success:${m}`) } as never,
-    { instant: (k: string) => k } as never,
-    { sendAndNotify: (target: number | null, items: unknown[]) => calls.push(`worksheet:${target}:${items.length}`) } as never,
-    courseLang(),
-    confirm as never,
-    { has: (perm: string) => perm === 'weeklyposts.manage' } as never,
-    { getAll: () => { calls.push('weeklyList'); return of([{ scheduledAt: '2026-10-09T17:00:00Z' }]); } } as never,
-  );
+  // Die zwei Dienste holt die Komponente per inject(), deshalb ein Injektor mit ihren Attrappen.
+  const injector = Injector.create({ providers: [
+    { provide: CourseSolvedActions, useValue: { mark: (id: number, solved: boolean, target: unknown) => { calls.push(`mark:${id}:${solved}:${JSON.stringify(target)}`); return of(undefined); } } },
+    { provide: CourseAuthoringApi, useValue: { copyCourse: (id: number, name: string, p: boolean) => { calls.push(`copy:${id}:${name}:${p}`); return of({ bookId: 99, displayName: name }); }, ...extra } },
+  ] });
+  const component = runInInjectionContext(injector, () => new CourseDetailComponent(
+      { snapshot: { paramMap: { get: () => '58' }, queryParamMap: { get: (k: string) => query[k] ?? null } } } as never,
+      { navigate: () => Promise.resolve(true) } as never,
+      courses as never,
+      calc as never,
+      calcEditions as never,
+      dialog as never,
+      { warn: (m: string) => warnings.push(m), quick: () => undefined,
+        info: (m: string) => calls.push(`info:${m}`), success: (m: string) => calls.push(`success:${m}`) } as never,
+      { instant: (k: string) => k } as never,
+      { sendAndNotify: (target: number | null, items: unknown[]) => calls.push(`worksheet:${target}:${items.length}`) } as never,
+      courseLang(),
+      confirm as never,
+      { has: (perm: string) => perm === 'weeklyposts.manage' } as never,
+      { getAll: () => { calls.push('weeklyList'); return of([{ scheduledAt: '2026-10-09T17:00:00Z' }]); } } as never,
+  ));
   return { component, calls, warnings, confirm };
 }
 
@@ -115,6 +123,67 @@ describe('CourseDetailComponent', () => {
     const before = calls.length;
     await component.createWeeklyFromChapter({ name: 'Stellungen', solverIndex: null } as never);
     expect(calls.length).toBe(before);
+  });
+
+  it('Kapitel und Auswahl von Hand als gelöst markieren: Rückfrage nur beim Kapitel, danach frisch laden', () => {
+    const { component, calls, confirm } = make({}, false, { isCalculation: false });
+    component.ngOnInit();
+    component.markChapterSolved(chapter({ quizCount: 5, solvedCount: 2 }));
+    expect(confirm.ask.calls.mostRecent().args[1]).toEqual({ name: 'Kapitel 1', count: 3 });
+    expect(calls).toContain('mark:58:true:{"chapter":"Kapitel 1"}');
+    expect(calls.filter(c => c === 'getDetail').length).toBe(2);
+    component.toggleSelecting();
+    component.setLineSelected([line({ id: 11 }), line({ id: 12 })], true);
+    component.markSelected(false);
+    expect(calls).toContain('mark:58:false:{"lineIds":[11,12]}');
+    expect(component.selecting).toBeFalse();
+    expect(confirm.ask).toHaveBeenCalledTimes(1);
+  });
+
+  it('Auswahl einem Kapitel zuordnen: Kapitel aus dem Dialog, leer = ohne, Abbrechen ändert nichts', async () => {
+    const run = async (answer: unknown) => {
+      const moveLines = jasmine.createSpy('move').and.returnValue(of({ moved: 2 }));
+      const { component } = make({}, answer, { isCalculation: false, canEditLines: true }, {}, {}, { moveLines });
+      component.ngOnInit();
+      component.toggleSelecting();
+      component.setLineSelected([line({ id: 11 }), line({ id: 12 })], true);
+      await component.moveSelected();
+      return { component, moveLines };
+    };
+    const named = await run({ chapter: 'Gabel' });
+    expect(named.moveLines).toHaveBeenCalledOnceWith(58, [11, 12], 'Gabel');
+    expect(named.component.selecting).toBeFalse();
+    expect((await run({ chapter: null })).moveLines).toHaveBeenCalledOnceWith(58, [11, 12], null);
+    const cancelled = await run('');
+    expect(cancelled.moveLines).not.toHaveBeenCalled();
+    expect(cancelled.component.selectedLineIds.size).toBe(2);
+  });
+
+  it('bearbeitbarer Kurs mit einem Kapitel öffnet es beim ersten Laden, mit mehreren bleiben alle zu', () => {
+    const open = (over: Partial<CourseDetail>) => {
+      const { component } = make({}, false, { isCalculation: false, canEditLines: true, ...over });
+      component.ngOnInit();
+      return component;
+    };
+    const one = open({});
+    expect(one.expanded['Kapitel 1']).toBeTrue();
+    one.toggleChapter(chapter());
+    (one as unknown as { load(): void }).load();
+    expect(one.expanded['Kapitel 1']).withContext('zugeklappt bleibt zu').toBeFalse();
+    const two = open({ chapters: [chapter(), chapter({ name: 'B' })] });
+    expect(two.expanded['Kapitel 1']).toBeFalsy();
+    Object.assign(two, { openFirst: 'copy' });
+    (two as unknown as { load(): void }).load();
+    expect([two.expanded['Kapitel 1'], two.expanded['B']]).withContext('nach dem Kopieren').toEqual([true, undefined as never]);
+    expect(open({ canEditLines: false }).expanded['Kapitel 1']).toBeFalsy();
+  });
+
+  it('Kurs kopieren: Name aus dem Dialog, danach zur Kopie', async () => {
+    const { component, calls } = make({}, { name: 'Meins', withProgress: true }, { isCalculation: false });
+    component.ngOnInit();
+    await component.copyCourse();
+    expect(calls).toContain('copy:58:Meins:true');
+    expect(component.busy).toBeFalse();
   });
 
   it('„Als Baum herunterladen“ fragt erst nach dem Umfang; Abbrechen lädt nichts (1.175.0)', () => {
@@ -664,6 +733,20 @@ describe('CourseDetailComponent Kopf (gerendert)', () => {
     return Math.round(p.getBoundingClientRect().height / lh);
   }
 
+  it('über der Kapitelliste: „Neue Linie“ bei eigenen Kursen, „Kopieren und bearbeiten“ bei importierten, sonst keins', async () => {
+    const shown = async (over: Partial<CourseDetail>) => {
+      const { el } = await render(over);
+      const found = ['new-line', 'copy-edit'].filter(c => el.querySelector(`.section-actions .${c}`));
+      el.remove();
+      TestBed.resetTestingModule();
+      return found;
+    };
+    expect(await shown({ canEditLines: true })).toEqual(['new-line']);
+    expect(await shown({ canEditLines: false })).toEqual(['copy-edit']);
+    expect(await shown({ canEditLines: false, canManage: false })).toEqual([]);
+    expect(await shown({ canEditLines: false, isCalculation: true })).toEqual([]);
+  });
+
   it('klappt eine lange Beschreibung zu und per „Mehr" (aria-expanded) auf', async () => {
     const { el, detect } = await render({ description: LONG });
     const p = el.querySelector('p.description')!;
@@ -771,8 +854,8 @@ describe('CourseDetailComponent Kopf (gerendert)', () => {
     await useRealTranslations('de');
     both.detect();
     const two = rects(both.el);
-    expect(two.buttons.length).toBe(2);
-    expect(two.buttons[0].top).toBe(two.buttons[1].top);
+    expect(two.buttons.length).toBe(3);   // dazu „Kopieren“ beim importierten Kurs
+    expect(two.buttons.map(b => b.top)).withContext(JSON.stringify(two.buttons)).toEqual(two.buttons.map(() => two.buttons[0].top));
     expect(two.buttons[0].top).toBeGreaterThanOrEqual(two.title.bottom);
     expect(both.el.querySelector('.add-chapter')!.getAttribute('aria-label')).toBe('Kapitel hinzufügen');
     TestBed.resetTestingModule();

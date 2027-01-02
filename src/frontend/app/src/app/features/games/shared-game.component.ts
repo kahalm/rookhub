@@ -16,6 +16,8 @@ import { ClockChartComponent } from '../../shared/pgn-viewer/clock-chart.compone
 import { PgnViewerService } from '../../shared/pgn-viewer/pgn-viewer.service';
 import { PreferencesService } from '../../core/preferences.service';
 import { HandoffService } from '../../core/handoff.service';
+import { TakeToCourseService } from '../courses/line-editor/take-to-course.service';
+import { draftFromPgn } from '../courses/line-editor/take-to-course.util';
 import { AuthService } from '../../core/auth.service';
 import { SnackbarService } from '../../core/snackbar.service';
 import { GameAnalysisAlternative, GuessUploadStatus } from '../analysis/game-analysis.service';
@@ -98,6 +100,7 @@ export class SharedGameComponent implements OnInit, DoCheck {
   readonly clubImport = this.auth.has('league.contribute') && !!this.handoff.leagueHubUrl;
   private router = inject(Router);
   private readonly roomLauncher = inject(RoomLauncherService);
+  private readonly courseTarget = inject(TakeToCourseService);
   private snackbar = inject(SnackbarService);
   private translate = inject(TranslateService);
   private analyzeGame = inject(AnalyzeGameService);
@@ -588,6 +591,14 @@ export class SharedGameComponent implements OnInit, DoCheck {
       ply: this.service.currentMoveIndex + 1 - (this.live()?.variation().length ? this.live()!.branchBack() : 0),
       extraUci: (this.live()?.variation() ?? []).map(m => m.uci),
     });
+  }
+
+  /** „In einen Kurs“: die Partie als Kurs-Linie, Aufgabe ab der gezeigten Stellung. */
+  toCourse(): void {
+    const g = this.game;
+    if (!g?.pgn) return;
+    const title = [g.white, g.black].filter(Boolean).join(' – ') || null;
+    void this.courseTarget.open(draftFromPgn(g.pgn, this.service.currentMoveIndex + 1, title));
   }
 
   /** „Ohne Engine analysieren" aus dem ⋮ (0.855.0) — auch für schon analysierte Partien. */

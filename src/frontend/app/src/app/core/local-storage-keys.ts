@@ -162,6 +162,7 @@ export const STORAGE_KEYS: readonly StorageKeyEntry[] = [
   d('rh.repertoire.treeEngine', 'Gesamtbaum und Leseansicht: Engine zeigen'),
   d('rh.repertoire.treeComments', 'Gesamtbaum: Kommentare neben dem Brett zeigen'),
   d('rh.repertoire.treeCommentPlaces', 'Gesamtbaum: Herkunft der Kommentare aufgeklappt'),
+  u('rh.course.lastTarget', 'zuletzt gewählter Zielkurs von „In einen Kurs“'),
   d('rh.board.layout', 'Aufteilung von Brett, Kommentar, Engine und Zügen'),
   d('rh.board.infoHeight.comment', 'Neben dem Brett: gezogene Höhe des Kommentars'),
   d('rh.board.infoHeight.engine', 'Neben dem Brett: gezogene Höhe von Kommentar und Engine'),

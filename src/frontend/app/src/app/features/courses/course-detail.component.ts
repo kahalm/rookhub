@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnDestroy, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
 import { apiErrorText } from '../../core/api-error';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -41,6 +41,10 @@ import { setThemeKeys } from './course-themes.util';
 import { ClampMoreDirective } from '../../shared/clamp-more/clamp-more.directive';
 import { ChapterRowComponent } from './chapter-row.component';
 import { UserVideosPanelComponent } from '../user-videos/user-videos-panel.component';
+import { CourseSolvedActions } from './course-solved.actions';
+import { CourseAuthoringApi } from './course-authoring-api';
+import type { CopyCourseDialogData, CopyCourseDialogResult } from './copy-course-dialog.component';
+import type { MoveLinesDialogData, MoveLinesDialogResult } from './move-lines-dialog.component';
 import { copyText } from '../../shared/clipboard.util';
 import { TreeScope, askTreeScope } from '../../shared/tree-scope-dialog/tree-scope-dialog.component';
 
@@ -86,6 +90,8 @@ export class CourseDetailComponent implements OnInit, OnDestroy {
   busy = false;
 
   private subs = new Subscription();
+  private readonly solvedActions = inject(CourseSolvedActions);
+  private readonly authoring = inject(CourseAuthoringApi);
 
   /** Kalk-Serie (Ausgaben, Verteiler) und Kapitelpunkte — eigener Zustandshalter, siehe {@link CalcSeriesController}. */
   readonly series: CalcSeriesController;
@@ -201,16 +207,39 @@ export class CourseDetailComponent implements OnInit, OnDestroy {
     const ch = this.route.snapshot.queryParamMap?.get('chapter');
     this.pendingChapter = ch != null && ch !== '' && Number.isInteger(Number(ch)) ? Number(ch) : null;
     this.load();
+    // Von Kurs zu Kurs (Kopie, verknüpfter Kurs) behält der Router diese Seite.
+    this.subs.add(this.route.paramMap?.subscribe(p => {
+      const id = Number(p.get('bookId'));
+      if (!id || id === this.bookId) return;
+      this.bookId = id;
+      this.detail = null;
+      this.linesByChapter = {};
+      this.expanded = {};
+      this.selecting = false;
+      this.selectedLineIds = new Set<number>();
+      this.openFirst ||= true;
+      this.load();
+    }));
   }
 
   /** Solver-Index des Kapitels aus `?chapter=`, das nach dem ersten Laden aufgeklappt wird (danach null). */
   private pendingChapter: number | null = null;
 
+  /** Erstes Laden dieses Kurses; `copy` = gerade als Kopie angelegt. */
+  private openFirst: boolean | 'copy' = true;
+
   /** Kapitel aus `?chapter=` aufklappen (einmalig) und hinscrollen; unbekannter Index → nichts. */
   private openPendingChapter(detail: CourseDetail): void {
     const idx = this.pendingChapter;
     this.pendingChapter = null;
-    if (idx == null) return;
+    const first = this.openFirst;
+    this.openFirst = false;
+    if (idx == null) {
+      // Zum Bearbeiten führen die Stifte an den Linien; in einem zugeklappten Kapitel sähe man sie nicht.
+      const [only, ...more] = detail.chapters;
+      if (only && detail.canEditLines && (first === 'copy' || (first && !more.length)) && !this.expanded[this.key(only)]) this.toggleChapter(only);
+      return;
+    }
     const ch = detail.chapters.find(c => c.solverIndex === idx);
     if (!ch) return;
     if (!this.expanded[this.key(ch)]) this.toggleChapter(ch);
@@ -485,6 +514,70 @@ export class CourseDetailComponent implements OnInit, OnDestroy {
         error: () => { this.busy = false; this.fail('courses.detail.resetChapterFailed'); },
       }));
     });
+  }
+
+  /** Kapitel, das man schon kennt: alle offenen Aufgaben auf einmal als gelöst führen. */
+  markChapterSolved(chapter: CourseManageChapter): void {
+    const count = chapter.quizCount - chapter.solvedCount;
+    this.confirm.ask(count === 1 ? 'courses.solved.confirmOne' : 'courses.solved.confirm', { name: this.chapterLabel(chapter), count },
+      { confirm: this.translate.instant('courses.solved.markSolved'), harmless: true }).subscribe(ok => { if (ok) this.mark(true, { chapter: chapter.name }); });
+  }
+
+  /** Die angekreuzten Linien; die Auswahl ist danach erledigt. */
+  markSelected(solved: boolean): void { this.mark(solved, { lineIds: [...this.selectedLineIds] }); }
+
+  private mark(solved: boolean, target: { lineIds: number[] } | { chapter: string | null }): void {
+    this.busy = true;
+    this.subs.add(this.solvedActions.mark(this.bookId, solved, target).subscribe({
+      next: () => { this.busy = false; if (this.selecting) this.toggleSelecting(); this.load(); },
+      error: () => { this.busy = false; },
+    }));
+  }
+
+  /** Die angekreuzten Linien einem vorhandenen oder neuen Kapitel zuordnen. */
+  async moveSelected(): Promise<void> {
+    const d = this.detail, ids = [...this.selectedLineIds];
+    if (!d || !ids.length) return;
+    const { MoveLinesDialogComponent } = await import('./move-lines-dialog.component');
+    const data: MoveLinesDialogData = { count: ids.length, chapters: d.chapters.map(c => c.name).filter((n): n is string => !!n) };
+    this.subs.add(this.dialog.open<unknown, MoveLinesDialogData, MoveLinesDialogResult>(MoveLinesDialogComponent, { data, width: '480px', maxWidth: '94vw' })
+      .afterClosed().subscribe(r => {
+        if (!r) return;
+        this.busy = true;
+        this.subs.add(this.authoring.moveLines(this.bookId, ids, r.chapter).subscribe({
+          next: ({ moved }) => {
+            this.busy = false;
+            this.snackbar.info(this.translate.instant(`courses.move.${moved === 0 ? 'nothing' : moved === 1 ? 'doneOne' : 'done'}`,
+              { count: moved, name: r.chapter ?? this.translate.instant('courses.noChapter') }));
+            if (this.selecting) this.toggleSelecting();
+            this.load();
+          },
+          error: e => { this.busy = false; this.snackbar.warn(apiErrorText(e, this.translate, 'courses.move.failed')); },
+        }));
+      }));
+  }
+
+  /** Eigene, bearbeitbare Fassung dieses Kurses anlegen und dorthin wechseln. */
+  async copyCourse(): Promise<void> {
+    const d = this.detail;
+    if (!d) return;
+    const { CopyCourseDialogComponent } = await import('./copy-course-dialog.component');
+    const data: CopyCourseDialogData = { name: this.translate.instant('courses.copy.defaultName', { name: d.displayName }).slice(0, 200), hasProgress: d.solvedCount > 0 };
+    this.subs.add(this.dialog.open<unknown, CopyCourseDialogData, CopyCourseDialogResult>(CopyCourseDialogComponent, { data, width: '480px', maxWidth: '94vw' })
+      .afterClosed().subscribe(r => {
+        if (!r) return;
+        this.busy = true;
+        // Nicht an die Seite gebunden: die Kopie entsteht auch, wenn man inzwischen weggeht.
+        this.authoring.copyCourse(this.bookId, r.name, r.withProgress).subscribe({
+          next: copy => {
+            this.busy = false;
+            this.snackbar.success(this.translate.instant('courses.copy.done', { name: copy.displayName }));
+            this.openFirst = 'copy';
+            void this.router.navigate(['/courses', copy.bookId]);
+          },
+          error: e => { this.busy = false; this.snackbar.warn(apiErrorText(e, this.translate, 'courses.copy.failed')); },
+        });
+      }));
   }
 
   resetCourse(): void {

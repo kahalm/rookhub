@@ -174,6 +174,13 @@
                 <span>{{ 'courses.linkEbook' | translate }}</span>
               </button>
             }
+            <!-- Eigene, bearbeitbare Fassung; bei importierten Kursen der einzige Weg zum Linien-Editor. -->
+            @if (!d.isCalculation && d.totalLines > 0) {
+              <button mat-menu-item class="copy-course" [disabled]="busy" (click)="copyCourse()">
+                <mat-icon>file_copy</mat-icon>
+                <span>{{ (d.canManage && !d.canEditLines ? 'courses.copy.menuEdit' : 'courses.copy.menu') | translate }}</span>
+              </button>
+            }
             <!-- Persönlich: Info-/Erklärlinien im Durchlauf überspringen (nur wenn es welche gibt). -->
             @if (!d.isCalculation && d.infoLineCount > 0) {
               <button mat-menu-item class="skip-info-lines" (click)="toggleSkipInfoLines()">
@@ -267,6 +274,19 @@
                 }
               </button>
             }
+            @if (d.canEditLines) {
+              <a mat-stroked-button class="new-line" [routerLink]="['/courses', bookId, 'lines', 'new']" [attr.aria-label]="'courses.editor.titleNew' | translate">
+                <mat-icon>add</mat-icon>
+                <span class="label-long">{{ 'courses.editor.titleNew' | translate }}</span>
+                <span class="label-short">{{ 'courses.editor.newShort' | translate }}</span>
+              </a>
+            } @else if (d.canManage && !d.isCalculation && d.totalLines > 0) {
+              <!-- Importiert: an derselben Stelle der Weg zum Bearbeiten, sonst stand er nur im ⋮. -->
+              <button mat-stroked-button type="button" class="copy-edit" (click)="copyCourse()" [disabled]="busy" [attr.aria-label]="'courses.copy.menuEdit' | translate" [title]="'courses.copy.menuEdit' | translate">
+                <mat-icon>file_copy</mat-icon>
+                <span class="label-long">{{ 'courses.copy.menuEdit' | translate }}</span>
+              </button>
+            }
             @if (d.canManage) {
               <button mat-stroked-button class="add-chapter" (click)="addChapter()" [disabled]="busy"
                       [attr.aria-label]="'courses.detail.addChapter' | translate">
@@ -287,6 +307,11 @@
               <button mat-button type="button" (click)="clearSelection()">{{ 'courses.detail.clearSelection' | translate }}</button>
             }
             <span class="spacer"></span>
+            <button mat-stroked-button type="button" class="sel-solved" [disabled]="busy || selectedLineIds.size === 0" (click)="markSelected(true)"><mat-icon>check_circle</mat-icon>{{ 'courses.solved.short' | translate }}</button>
+            <button mat-stroked-button type="button" class="sel-unsolved" [disabled]="busy || selectedLineIds.size === 0" (click)="markSelected(false)"><mat-icon>radio_button_unchecked</mat-icon>{{ 'courses.solved.shortNot' | translate }}</button>
+            @if (d.canEditLines) {
+              <button mat-stroked-button type="button" class="sel-move" [disabled]="busy || selectedLineIds.size === 0" (click)="moveSelected()"><mat-icon>drive_file_move</mat-icon>{{ 'courses.move.action' | translate }}</button>
+            }
             <app-send-to-worksheet [asButton]="true" [labeled]="true" labelKey="worksheets.send.selection"
                                    [disabled]="selectedLineIds.size === 0"
                                    [newName]="d.displayName"
@@ -297,14 +322,14 @@
 
         @if (d.chapters.length === 0) {
           <p class="empty-state">
-            {{ (d.canManage ? 'courses.detail.emptyManage' : 'courses.detail.empty') | translate }}
+            {{ (d.canEditLines ? 'courses.editor.empty' : d.canManage ? 'courses.detail.emptyManage' : 'courses.detail.empty') | translate }}
           </p>
         } @else {
           <ul class="chapter-list">
             @for (ch of d.chapters; track key(ch)) {
               <li class="chapter" [attr.id]="ch.solverIndex != null ? 'chapter-' + ch.solverIndex : null">
                 <app-chapter-row [chapter]="ch" [bookId]="bookId" [label]="chapterLabel(ch)" [courseTitle]="d.displayName ?? ''"
-                  [isCalculation]="d.isCalculation" [canManage]="d.canManage" [isEmptyQuiz]="isEmptyQuiz"
+                  [isCalculation]="d.isCalculation" [canManage]="d.canManage" [canEditLines]="!!d.canEditLines" [isEmptyQuiz]="isEmptyQuiz"
                   [canCreateWeekly]="canCreateWeekly" [busy]="busy"
                   [expanded]="expanded[key(ch)] === true" [loadingLines]="loadingLines[key(ch)] === true"
                   [lines]="linesByChapter[key(ch)]" [renaming]="renamingKey === key(ch)" [(renameDraft)]="renameDraft"
@@ -313,7 +338,7 @@
                   (expandToggle)="toggleChapter(ch)" (addLines)="addLines(ch)" (startRename)="startRename(ch)"
                   (commitRename)="commitRename(ch)" (cancelRename)="cancelRename()" (openEdition)="openEdition(ch)"
                   (sendToWorksheet)="sendChapterToWorksheet(ch, $event)" (createWeekly)="createWeeklyFromChapter(ch)"
-                  (downloadChapterPgn)="downloadChapterPgn(ch)" (resetChapter)="resetChapter(ch)"
+                  (downloadChapterPgn)="downloadChapterPgn(ch)" (resetChapter)="resetChapter(ch)" (markSolved)="markChapterSolved(ch)"
                   (deleteChapter)="deleteChapter(ch)" (downloadLinePgn)="downloadLinePgn($event)"
                   (copyLineFen)="copyLineFen($event)"
                   [selecting]="selecting" [selectedIds]="selectedLineIds"

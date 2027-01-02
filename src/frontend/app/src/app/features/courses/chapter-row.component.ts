@@ -55,6 +55,8 @@ export class ChapterRowComponent {
   readonly label = input('');
   readonly isCalculation = input(false);
   readonly canManage = input(false);
+  /** Linien-Editor möglich (`canManage`, kein Quell-PGN, kein Kalkulationsbuch). */
+  readonly canEditLines = input(false);
   /** Kurs ohne lösbare Aufgaben — dann keine Kapitelbalken (siehe `CourseDetailComponent.isEmptyQuiz`). */
   readonly isEmptyQuiz = input(false);
   readonly canCreateWeekly = input(false);
@@ -94,6 +96,8 @@ export class ChapterRowComponent {
   readonly createWeekly = output<void>();
   readonly downloadChapterPgn = output<void>();
   readonly resetChapter = output<void>();
+  /** Alle Aufgaben des Kapitels als gelöst markieren. */
+  readonly markSolved = output<void>();
   readonly deleteChapter = output<void>();
   readonly downloadLinePgn = output<CourseLine>();
   readonly copyLineFen = output<CourseLine>();

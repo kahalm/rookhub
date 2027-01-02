@@ -2,7 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import {
-  AddCourseLinesResult, CourseEbookLinkResult, CourseLine, CourseLink, CourseListItem, ReprocessResult, ReprocessStatus,
+  AddCourseLinesResult, CourseEbookLinkResult, CourseLine, CourseLineContent, CourseLineEdit, CourseLink, CourseListItem, CourseSolvedChange, EditableCourse, ReprocessResult, ReprocessStatus,
 } from './course.types';
 
 /** Kurse anlegen und pflegen (Besitzer/Admin): Anlegen/Löschen, Themen, Kalkulations-Schalter, Verknüpfungen, Linien und Kapitel, Neu-Aufbereitung. */
@@ -73,6 +73,44 @@ export class CourseAuthoringApi {
   /** Fügt Stellungen aus einem Memo-Text als neue Linien ein (Kapitel entsteht bei Bedarf). */
   addLines(bookId: number, chapter: string | null, text: string): Observable<AddCourseLinesResult> {
     return this.http.post<AddCourseLinesResult>(`/api/courses/${bookId}/lines`, { chapter, text });
+  }
+
+  /** Kurse, in die der Aufrufer Linien schreiben kann, samt Kapiteln (Ziel von „In Kurs übernehmen“). */
+  getEditable(): Observable<EditableCourse[]> {
+    return this.http.get<EditableCourse[]>('/api/courses/editable');
+  }
+
+  /** Eine Linie zum Bearbeiten (mit Lösung, Kommentaren, Pfeilen). */
+  getLineEdit(bookId: number, lineId: number): Observable<CourseLineEdit> {
+    return this.http.get<CourseLineEdit>(`/api/courses/${bookId}/lines/${lineId}/edit`);
+  }
+
+  createLine(bookId: number, line: CourseLineContent): Observable<CourseLineEdit> {
+    return this.http.post<CourseLineEdit>(`/api/courses/${bookId}/lines/authored`, line);
+  }
+
+  /** 409, wenn die Linie seit `version` geändert wurde. */
+  updateLine(bookId: number, lineId: number, line: CourseLineContent, version: string): Observable<CourseLineEdit> {
+    return this.http.put<CourseLineEdit>(`/api/courses/${bookId}/lines/${lineId}`, { ...line, version });
+  }
+
+  /** Linien einem vorhandenen oder neuen Kapitel zuordnen (`null` = „ohne Kapitel“). */
+  moveLines(bookId: number, lineIds: number[], chapter: string | null): Observable<{ moved: number }> {
+    return this.http.put<{ moved: number }>(`/api/courses/${bookId}/lines/chapter`, { lineIds, chapter });
+  }
+
+  /** Legt einen eigenen, bearbeitbaren Kurs mit denselben Linien an. */
+  copyCourse(bookId: number, name: string, withProgress: boolean): Observable<CourseListItem> {
+    return this.http.post<CourseListItem>(`/api/courses/${bookId}/copy`, { name, withProgress });
+  }
+
+  /** Eigenen Fortschritt von Hand setzen, für genannte Linien oder ein Kapitel (`null` = „ohne Kapitel“). */
+  setSolved(bookId: number, solved: boolean, target: { lineIds: number[] } | { chapter: string | null }): Observable<CourseSolvedChange> {
+    return this.http.put<CourseSolvedChange>(`/api/courses/${bookId}/solved`, { solved, ...target });
+  }
+
+  undoSolved(bookId: number, token: string): Observable<void> {
+    return this.http.post<void>(`/api/courses/${bookId}/solved/undo/${token}`, {});
   }
 
   deleteLine(bookId: number, lineId: number): Observable<void> {

@@ -35,6 +35,9 @@ public abstract class MariaDbClassFixture : IAsyncLifetime
     private readonly bool _withApp;
     private string[] _tables = [];
 
+    /// <summary>Fährt diese Fixture die Anwendung hoch? Dann gehört die Testklasse in <see cref="ApiFactoryCollection"/>.</summary>
+    public bool WithApp => _withApp;
+
     protected MariaDbClassFixture(string prefix, bool withApp)
     {
         _prefix = prefix;

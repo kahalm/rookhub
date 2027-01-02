@@ -9,7 +9,8 @@ namespace RookHub.Api.Services.Courses;
 /// Baut aus den gespeicherten <see cref="BookPuzzle"/> (FEN + UCI-Hauptlinie) ein PGN — ein Spiel
 /// je Puzzle/Linie. UCI→SAN über die Schach-Lib (legale Züge je Halbzug abgleichen). Die
 /// Pro-Zug-Kommentare (<see cref="BookPuzzle.MoveComments"/>) werden als PGN-Kommentare
-/// <c>{…}</c> hinter den jeweiligen Halbzug eingebettet (Schlüssel <c>-1</c> = Einleitung).
+/// <c>{…}</c> hinter den jeweiligen Halbzug eingebettet (Schlüssel <c>-1</c> = Einleitung), dazu Pfeile und Felder
+/// (<c>[%cal]</c>/<c>[%csl]</c>), Alternativzüge (<c>[%alt]</c>) und Quizfragen (<c>[RookHubQuiz]</c>) — alles, was der Import liest.
 /// Puzzles, die sich nicht spielen lassen, werden übersprungen (Export bleibt robust).
 /// <para>Hinweis: Dieser Rekonstruktions-Export kennt KEINE Varianten (sie liegen nicht in der DB).
 /// Solange das Buch ein <see cref="BookSource.SourcePgn"/> hat, wird ohnehin dieses Roh-PGN ausgeliefert;
@@ -35,10 +36,18 @@ public static class CoursePgnExporter
         {
             var board = ChessBoard.LoadFromFen(p.Fen);
             var sans = new List<string>();
+            var alts = CourseLineContent.Json<List<string>>(p.AltMoves);
+            var altSans = new Dictionary<int, string>();
             foreach (var uci in p.Moves.Split(' ', StringSplitOptions.RemoveEmptyEntries))
             {
-                var mv = Array.Find(board.Moves(generateSan: true), m => ToUci(m) == uci);
+                var legal = board.Moves(generateSan: true);
+                var mv = Array.Find(legal, m => ToUci(m) == uci);
                 if (mv is null) break; // UCI passt zu keinem legalen Zug → hier abbrechen
+                if (alts.TryGetValue(sans.Count, out var list))
+                {
+                    var names = legal.Where(m => list.Contains(ToUci(m)) && !string.IsNullOrEmpty(m.San)).Select(m => m.San).ToList();
+                    if (names.Count > 0) altSans[sans.Count] = $"[%alt {string.Join(' ', names)}]";
+                }
                 sans.Add(string.IsNullOrEmpty(mv.San) ? uci : mv.San);
                 board.Move(mv);
             }
@@ -60,9 +69,15 @@ public static class CoursePgnExporter
             // Chessable-Verknüpfung erhalten: die oid ist der Schlüssel, über den die Extension eine
             // trainierte Linie ihrem RookHub-Gegenstück zuordnet (POST …/chessable/line-trained).
             // Ohne diesen Header verlor ein aus dem Kurs erzeugtes Repertoire die Verbindung.
+            if (!string.IsNullOrWhiteSpace(p.Quiz)) sb.Append(PgnWriter.Tag(BookQuizHeader.Header, p.Quiz));
             if (!string.IsNullOrWhiteSpace(p.ChessableOid))
                 sb.Append(PgnWriter.Tag("ChessableOid", p.ChessableOid));
             sb.Append('\n');
+            // Marken je Stellung im selben Kommentar wie der Text: ein eigener Kommentar davor nähme beim Einlesen der Einleitung den Platz.
+            var shapes = CourseLineContent.Json<List<PgnParser.MoveShape>>(p.MoveShapes);
+            foreach (var ply in shapes.Keys.Union(altSans.Keys).Where(k => k >= -1 && k < sans.Count).ToList())
+                comments[ply] = string.Join(' ', new[]
+                    { comments.GetValueOrDefault(ply), altSans.GetValueOrDefault(ply), ShapeMarkers(shapes.GetValueOrDefault(ply)) }.Where(x => !string.IsNullOrEmpty(x)));
             // Das Ergebnis hängt DIESER Aufrufer an, mit einem Leerzeichen davor — auch an eine
             // zug- und kommentarlose Info-Linie, deren Zugtext sonst leer wäre (Bestand: " *").
             // Info-Linie: derselbe [%info]-Vorspann wie im Roh-PGN — der Import erkennt sie daran wieder
@@ -76,6 +91,16 @@ public static class CoursePgnExporter
         {
             return null;
         }
+    }
+
+    /// <summary>Pfeile und Felder in der Schreibweise, die <see cref="PgnParser.ExtractMoveShapes"/> liest.</summary>
+    private static string? ShapeMarkers(List<PgnParser.MoveShape>? shapes)
+    {
+        if (shapes is not { Count: > 0 }) return null;
+        static string Color(string brush) => brush is "red" or "blue" or "yellow" ? brush[..1].ToUpperInvariant() : "G";
+        var squares = string.Join(',', shapes.Where(s => s.D is null).Select(s => Color(s.B) + s.O));
+        var arrows = string.Join(',', shapes.Where(s => s.D is not null).Select(s => Color(s.B) + s.O + s.D));
+        return string.Join(' ', new[] { squares.Length > 0 ? $"[%csl {squares}]" : "", arrows.Length > 0 ? $"[%cal {arrows}]" : "" }.Where(x => x.Length > 0));
     }
 
     /// <summary>MoveComments-JSON (<c>{ "plyIndex": "text" }</c>) → Dictionary; tolerant bei leer/kaputt.</summary>
