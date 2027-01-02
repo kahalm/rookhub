@@ -3462,7 +3462,7 @@
     "notFound": "Det här partiet finns inte eller har tagits bort.",
     "clubNoAccess": "Bara klubbens medlemmar kan se det här klubbpartiet.",
     "toMyGames": "Till mina partier",
-    "deleteConfirm": "Ta bort det här sparade partiet?",
+    "deleteConfirm": "Ta bort partiet ”{{name}}”? Den sparade analysen tas också bort.",
     "deleteError": "Kunde inte ta bort partiet.",
     "shared": {
       "notFound": "Det här delade partiet finns inte eller har tagits bort."

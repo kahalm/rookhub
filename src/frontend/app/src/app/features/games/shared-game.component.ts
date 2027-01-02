@@ -750,7 +750,7 @@ export class SharedGameComponent implements OnInit, DoCheck {
   remove(): void {
     const id = this.gameId;
     if (!this.own || !id) return;
-    this.actions.deleteGame(id).subscribe(() => void this.router.navigate(['/games'], { queryParams: this.listQuery }));
+    this.actions.deleteGame({ id, white: this.game?.white, black: this.game?.black }).subscribe(() => void this.router.navigate(['/games'], { queryParams: this.listQuery }));
   }
 
   /** Das PGN als Datei „Weiß_Schwarz_Datum.pgn". */

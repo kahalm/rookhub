@@ -3462,7 +3462,7 @@
     "notFound": "此对局不存在或已被删除。",
     "clubNoAccess": "只有俱乐部成员才能查看此俱乐部对局。",
     "toMyGames": "前往我的对局",
-    "deleteConfirm": "删除此已保存的对局？",
+    "deleteConfirm": "删除对局“{{name}}”？其已保存的分析也会一并删除。",
     "deleteError": "无法删除对局。",
     "shared": {
       "notFound": "此分享的对局不存在或已被删除。"
